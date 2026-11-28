@@ -1,7 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 /* =====================================================================
-   ÚLTIMO NÚCLEO — defensa de núcleo roguelike, low poly + post pixel art
+   GRASSMAGEDDON — defensa de núcleo roguelike, low poly + post pixel art
    ===================================================================== */
 
 /* ---------------- config ---------------- */

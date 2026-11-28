@@ -1,4 +1,4 @@
-# Último Núcleo — versión web
+# GRASSMAGEDDON — versión web
 
 Contenido:
 
@@ -14,21 +14,21 @@ Three.js y las fuentes se cargan desde internet (jsDelivr y Google Fonts), así 
 1. Entra en https://itch.io y crea una cuenta, o inicia sesión.
 2. Arriba a la derecha, abre tu nombre → **Upload new project**.
 3. Rellena estos campos:
-   - **Title:** Último Núcleo
+   - **Title:** GRASSMAGEDDON
    - **Kind of project:** HTML
-   - **Uploads:** sube `ultimo-nucleo-web.zip` y marca *This file will be played in the browser*.
+   - **Uploads:** sube `grassmageddon-web.zip` y marca *This file will be played in the browser*.
    - **Embed options:** 1280 × 720, y marca *Mobile friendly* y *Fullscreen button*.
    - **Visibility:**
      - *Restricted*: solo entran quienes tengan la contraseña o la clave de descarga. Va bien para amigos.
      - *Public*: lo puede ver todo el mundo.
-4. Pulsa **Save** y comparte el enlace `https://TU-USUARIO.itch.io/ultimo-nucleo`.
+4. Pulsa **Save** y comparte el enlace `https://TU-USUARIO.itch.io/grassmageddon`.
 
 ## Opción B: GitHub Pages (como pokesurvivor)
 
-1. Crea un repositorio nuevo, por ejemplo `ultimo-nucleo`.
+1. Crea un repositorio nuevo, por ejemplo `grassmageddon`.
 2. Sube `index.html` y `game.js` a la raíz.
 3. Ve a **Settings → Pages**. En *Source* elige *Deploy from a branch*, rama `main` y carpeta `/ (root)`.
-4. En uno o dos minutos estará en `https://TU-USUARIO.github.io/ultimo-nucleo/`.
+4. En uno o dos minutos estará en `https://TU-USUARIO.github.io/grassmageddon/`.
 
 ## Probar en local
 
