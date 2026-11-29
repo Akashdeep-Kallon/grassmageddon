@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="GRASSMAGEDDON: roguelike 3D low poly con estética pixel art. Defiende el núcleo de vida de la corrupción, destruye los nidos y sobrevive a cada horda.">
 <meta name="theme-color" content="#0a0a14">
 <meta property="og:title" content="GRASSMAGEDDON">
@@ -32,7 +32,7 @@
 }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; background: var(--ink); color: var(--bone); overflow: hidden; }
-body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-user-select: none; touch-action: none; }
+body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-user-select: none; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 
 /* ---------- shared HUD pieces ---------- */
@@ -247,40 +247,162 @@ body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-u
 .setrow small { display: block; font-weight: 400; font-size: 13px; color: #b9acd6; }
 .setrow input { width: 22px; height: 22px; accent-color: var(--core); cursor: pointer; }
 .new-record { margin: 0; font-family: var(--f-display); font-size: 14px; color: var(--core); }
-@media (max-width: 900px) {
-  #scr-menu { flex-direction: column; align-items: center; overflow-y: auto; justify-content: flex-start; background: linear-gradient(180deg, transparent 30%, rgba(5,3,14,.7)); }
-  .menu-left { padding: 70px 16px 0; flex: none; }
-  .menu-right { width: min(420px, 100%); padding: 12px 16px 48px; background: none; overflow: visible; }
-  .credits-line { display: none; }
-  .stage { width: 200px; height: 154px; }
-  .topbar .mbtn#btn-full { display: none; }
-}
-@media (max-height: 640px) and (min-width: 761px) {
+@media (max-height: 640px) {
   .menu-item { font-size: 17px; padding: 5px 10px 5px 30px; }
   .menu-item.play { font-size: 24px; }
   .stage { width: 208px; height: 160px; }
   .mlogo .t1 { font-size: clamp(34px, 5vw, 54px); }
 }
 
-/* touch joystick */
-#joy { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 2px solid rgba(236,228,210,.35); background: rgba(10,8,22,.35); pointer-events: none; display: none; }
-#joy i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(92,242,200,.55); }
-
 @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 @keyframes pulseRing { 50% { box-shadow: 0 3px 0 #05040b, 0 0 14px rgba(92,242,200,.55); } }
 @media (prefers-reduced-motion: reduce) { .ability.ready, #core-card.hurt { animation: none; } }
 
-@media (max-width: 760px) {
-  #hud-player { min-width: 0; padding: 6px 10px 6px 6px; transform: scale(.82); transform-origin: top left; }
-  #hud-wave { top: auto; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); min-width: 0; transform: translateX(-50%) scale(.82); transform-origin: bottom center; }
-  #hud-right { transform: scale(.72); transform-origin: top right; }
-  #hud-loadout { transform: scale(.75); transform-origin: bottom left; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
-  #hud-stats { display: none; }
-  .cards { grid-template-columns: minmax(0, 1fr); width: min(360px, 100%); }
-  .card { grid-template-columns: auto 1fr; justify-items: start; text-align: left; padding: 10px 12px; }
-  .card .ico { grid-row: span 4; width: 52px; height: 52px; }
-  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+
+/* essence (currency) + captured cores */
+#essence-card { display: flex; gap: 8px; align-items: center; padding: 5px 12px; font-family: var(--f-display); }
+#essence-card img { width: 18px; height: 18px; image-rendering: pixelated; }
+#essence-text { font-size: 16px; color: #ffd36a; font-variant-numeric: tabular-nums; }
+#essence-rate { font-size: 10px; color: var(--muted); }
+.lbl.sub { text-transform: none; letter-spacing: 0; font-family: var(--f-body); font-size: 11px; }
+.lbl.warn { color: #ff8a9a; }
+.dmg.ess { color: #ffd36a; font-size: 12px; }
+.ind.core::before { background: var(--core); filter: drop-shadow(0 0 4px var(--core)); }
+.ind.raid::before { background: #ff9a3a; filter: drop-shadow(0 0 4px #ff9a3a); }
+.ind.expand::before { background: #c07bff; filter: drop-shadow(0 0 4px #c07bff); }
+#toast { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(40,10,24,.88); border: 2px solid var(--blight); color: #ffd0da; font-family: var(--f-display); font-size: 12px; pointer-events: none; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+#toast.show { opacity: 1; }
+
+/* permanent upgrades */
+.seed-total { margin: 0 0 12px; font-size: 16px; }
+.seed-total b { color: #8ff07a; font-variant-numeric: tabular-nums; }
+.ulist { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; }
+.uitem { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 9px; background: rgba(0,0,0,.25); border: 2px solid rgba(228,220,240,.14); }
+.uitem > img { width: 40px; height: 40px; image-rendering: pixelated; background: #0b0918; border-radius: 8px; padding: 4px; box-sizing: border-box; }
+.utext b { display: block; font-size: 16px; }
+.utext span { font-size: 13px; color: #cfc6e0; }
+.pips { display: flex; gap: 3px; margin-top: 5px; }
+.pips i { width: 14px; height: 6px; border-radius: 2px; background: rgba(0,0,0,.45); }
+.pips i.on { background: #8ff07a; }
+.uitem .mbtn { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.uitem .mbtn:disabled { filter: grayscale(.7) brightness(.7); cursor: not-allowed; }
+.seed-ico { width: 14px; height: 14px; image-rendering: pixelated; }
+.ind.burrow::before { background: #ffd36a; filter: drop-shadow(0 0 4px #ffd36a); }
+
+/* ---------- build phase: Clash of Clans-like shop and info panel ---------- */
+body.building #hud-wave, body.building #hud-abilities, body.building #hud-loadout, body.building #hud-stats,
+body.building #streak, body.building #nest-card, body.building #hud-player, body.building #indicators, body.building #calm-timer { display: none !important; }
+#build-ui { position: fixed; inset: 0; pointer-events: none; z-index: 4; font-family: var(--f-body); }
+#build-ui > * { pointer-events: auto; }
+#build-top { position: absolute; top: 12px; left: 16px; right: 224px; margin: 0 auto; width: fit-content; display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 18px;
+  background: linear-gradient(180deg, var(--box1), var(--box2)); border: 3px solid var(--box-edge); border-radius: 14px;
+  box-shadow: 0 0 0 3px var(--edge-out), inset 0 0 0 2px var(--edge-in), 0 12px 30px rgba(0,0,0,.5); text-shadow: 2px 2px 0 var(--shadow); max-width: min(760px, calc(100vw - 256px)); }
+.bt-text { min-width: 0; flex: 1; }
+.bt-eyebrow { font-family: var(--f-display); font-size: 10px; letter-spacing: .12em; color: var(--core); text-transform: uppercase; }
+#build-title { margin: 2px 0; font-size: 22px; font-weight: 700; line-height: 1.1; }
+#build-sub { margin: 0; font-size: 13px; color: #cfc6e0; }
+.bt-ess { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #0b0918; border: 2px solid #6a4a18; flex: none; }
+.bt-ess img { width: 22px; height: 22px; image-rendering: pixelated; }
+.bt-ess b { font-family: var(--f-display); font-size: 22px; color: #ffd36a; font-variant-numeric: tabular-nums; }
+.bwave { flex: none; display: grid; justify-items: center; gap: 2px; font: inherit; font-weight: 700; font-size: 19px; color: #10300c; cursor: pointer;
+  padding: 10px 20px 8px; border-radius: 12px; border: 3px solid #f4ffe0; background: linear-gradient(180deg, #b8f070, #5fbf3a 60%, #3f8f24);
+  box-shadow: 0 0 0 3px var(--edge-out), 0 5px 0 var(--edge-out); text-shadow: 1px 1px 0 rgba(255,255,255,.4); }
+.bwave kbd { font-family: var(--f-display); font-size: 9px; color: #1a4010; opacity: .8; }
+.bwave:hover { filter: brightness(1.08); }
+.bwave:active { transform: translateY(3px); box-shadow: 0 0 0 3px var(--edge-out), 0 2px 0 var(--edge-out); }
+.bwave:focus-visible, .scard:focus-visible, .bbtn:focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
+#shop { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 10px; padding: 10px 12px; border-radius: 16px;
+  background: rgba(8,6,18,.82); border: 2px solid rgba(228,220,240,.25); box-shadow: 0 0 0 3px var(--edge-out); }
+.scard { position: relative; width: 112px; display: grid; justify-items: center; gap: 4px; padding: 8px 6px 7px; cursor: pointer; font: inherit; color: var(--bone);
+  border-radius: 12px; border: 3px solid var(--box-edge); background: linear-gradient(180deg, #3a2c6a, #1d1538);
+  box-shadow: 0 0 0 2px var(--edge-out), 0 5px 0 var(--edge-out); text-shadow: 2px 2px 0 var(--shadow); transition: transform .1s; }
+.scard:hover { transform: translateY(-4px); }
+.scard.on { border-color: #b8f070; background: linear-gradient(180deg, #3f6a2c, #1d3818); transform: translateY(-6px); }
+.scard.poor .sc-cost { color: #ff8a9a; }
+.scard.poor .sc-art { filter: grayscale(.6) brightness(.7); }
+.scard.nope { animation: shake .25s linear 2; }
+.sc-art { width: 64px; height: 56px; display: grid; place-items: center; border-radius: 10px; background: radial-gradient(circle at 50% 70%, #2e5a4a, #0b0918 75%); border: 2px solid #0b0918; }
+.sc-art img { width: 40px; height: 40px; image-rendering: pixelated; }
+.sc-name { font-size: 12px; font-weight: 700; text-align: center; line-height: 1.1; min-height: 2.2em; display: grid; place-items: center; }
+.sc-cost { display: flex; align-items: center; gap: 4px; font-family: var(--f-display); font-size: 13px; color: #ffd36a; padding: 1px 8px; border-radius: 999px; background: #0b0918; }
+.sc-cost img, .ess img { width: 13px; height: 13px; image-rendering: pixelated; }
+.sc-key { position: absolute; top: 4px; left: 6px; font-family: var(--f-display); font-size: 9px; color: var(--muted); }
+.sc-own { position: absolute; top: 4px; right: 6px; font-family: var(--f-display); font-size: 9px; color: #b8f070; }
+.sc-own.full { color: #ff8a9a; }
+body.selecting #shop { display: none; }
+#build-info { position: absolute; left: 50%; transform: translateX(-50%); bottom: 34px; width: min(340px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 14px;
+  background: linear-gradient(180deg, var(--box1), var(--box2)); border: 3px solid var(--box-edge);
+  box-shadow: 0 0 0 3px var(--edge-out), inset 0 0 0 2px var(--edge-in), 0 12px 30px rgba(0,0,0,.5); text-shadow: 2px 2px 0 var(--shadow); }
+.bi-head { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; }
+.bi-ico { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 10px; background: #0b0918; border: 2px solid #2b2347; }
+.bi-ico img { width: 36px; height: 36px; image-rendering: pixelated; }
+.bi-head h3 { margin: 0; font-size: 17px; }
+.bi-lv { font-family: var(--f-display); font-size: 10px; color: #ffd36a; }
+.bi-x { font: inherit; font-size: 22px; line-height: 1; color: var(--bone); background: none; border: 0; cursor: pointer; padding: 2px 6px; }
+.bi-desc { margin: 8px 0; font-size: 13px; color: #cfc6e0; }
+.bi-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid rgba(228,220,240,.12); font-size: 13px; }
+.bi-row b { font-variant-numeric: tabular-nums; }
+.bi-row em { font-style: normal; color: #b8f070; }
+.bi-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.bbtn { display: grid; justify-items: center; gap: 2px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; padding: 7px 6px; border-radius: 10px; border: 3px solid var(--box-edge); box-shadow: 0 0 0 2px var(--edge-out), 0 4px 0 var(--edge-out); text-shadow: 1px 1px 0 rgba(0,0,0,.4); }
+.bbtn .ess { display: flex; align-items: center; gap: 4px; font-family: var(--f-display); font-size: 11px; }
+.bbtn.up { color: #10300c; background: linear-gradient(180deg, #b8f070, #4fa830); text-shadow: none; }
+.bbtn.sell { color: #fff; background: linear-gradient(180deg, #e8556a, #9a2238); }
+.bbtn:disabled { filter: grayscale(.8) brightness(.7); cursor: not-allowed; }
+.bi-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); text-align: center; }
+.build-help { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; gap: 14px; font-size: 11px; color: #cfc6e0; text-shadow: 1px 1px 0 #000; white-space: nowrap; pointer-events: none !important; }
+.build-help kbd { font-family: var(--f-display); font-size: 9px; background: #1d1838; border: 1px solid var(--edge); border-radius: 4px; padding: 0 4px; }
+#build-tip { position: fixed; left: 0; top: 0; padding: 4px 10px; border-radius: 8px; background: rgba(60,8,24,.92); border: 2px solid var(--blight); color: #ffd0da; font-size: 12px; font-weight: 700; pointer-events: none !important; white-space: nowrap; }
+
+/* ---------- streak: tiers, bump, timer bar and a burst in the middle of the screen ---------- */
+#streak { display: grid; justify-items: end; line-height: 1; transition: opacity .2s; --st: #ffe08a; }
+#streak[data-tier="1"] { --st: #ff9a3a; } #streak[data-tier="2"] { --st: #ff3a7a; } #streak[data-tier="3"] { --st: #5cf2c8; }
+#streak-label { font-family: var(--f-display); font-size: 11px; letter-spacing: .1em; color: var(--st); text-transform: uppercase; text-shadow: 0 2px 0 #000; }
+#streak b { font-family: var(--f-display); font-size: 32px; padding-right: 4px; color: #fff; text-shadow: 0 3px 0 #000, 0 0 14px var(--st), 0 0 28px var(--st); }
+#streak[data-tier="2"] b, #streak[data-tier="3"] b { font-size: 38px; animation: stGlow .5s ease-in-out infinite alternate; }
+#streak.bump b { animation: stBump .22s ease-out; }
+.st-bar { width: 96px; height: 5px; margin-top: 4px; border-radius: 999px; background: rgba(0,0,0,.6); overflow: hidden; border: 1px solid #000; }
+.st-bar i { display: block; height: 100%; background: var(--st); transform-origin: right center; box-shadow: 0 0 6px var(--st); }
+#streak-burst { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); pointer-events: none; font-family: var(--f-display); font-weight: 700; font-size: clamp(30px, 6vw, 64px); color: #fff; white-space: nowrap; opacity: 0; --st: #ff9a3a; text-shadow: 0 4px 0 #000, 0 0 24px var(--st), 0 0 48px var(--st); }
+#streak-burst[data-tier="2"] { --st: #ff3a7a; } #streak-burst[data-tier="3"] { --st: #5cf2c8; }
+#streak-burst.go { animation: stBurst 1.3s ease-out forwards; }
+@keyframes stBump { 0% { transform: scale(1.55); } 100% { transform: scale(1); } }
+@keyframes stGlow { to { text-shadow: 0 3px 0 #000, 0 0 22px var(--st), 0 0 44px var(--st); } }
+@keyframes stBurst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2) rotate(-6deg); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-3deg); } 70% { opacity: 1; transform: translate(-50%, -54%) scale(1.04) rotate(-3deg); } 100% { opacity: 0; transform: translate(-50%, -64%) scale(.9) rotate(-3deg); } }
+
+/* ---------- game over: territory recap ---------- */
+#gameover .go-box { display: grid; grid-template-columns: auto minmax(0, 440px); gap: 22px; align-items: start; padding: 22px 24px; border-radius: 16px; max-height: calc(100vh - 32px); overflow: auto;
+  background: linear-gradient(180deg, var(--box1), var(--box2)); border: 3px solid var(--box-edge); box-shadow: 0 0 0 3px var(--edge-out), inset 0 0 0 2px var(--edge-in), 0 18px 50px rgba(0,0,0,.6); text-shadow: 2px 2px 0 var(--shadow); font-family: var(--f-body); animation: mpop .3s ease-out; }
+.go-map { display: grid; gap: 8px; justify-items: center; }
+.go-maphead { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.go-eyebrow { font-family: var(--f-display); font-size: 10px; letter-spacing: .12em; color: var(--core); text-transform: uppercase; }
+#go-claimed { font-family: var(--f-display); font-size: 12px; color: #c9fff2; }
+#go-canvas { width: 330px; height: 330px; max-width: 100%; border-radius: 14px; border: 3px solid #0b0918; box-shadow: 0 0 0 2px var(--edge-in); }
+.go-frame { font-family: var(--f-display); font-size: 13px; color: #fff; min-height: 1.2em; }
+.go-timeline { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.go-timeline input { width: 100%; accent-color: var(--core); }
+.go-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: #cfc6e0; }
+.lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.lg.c { background: #1f6a56; border: 1px solid #5cf2c8; } .lg.w { background: #3a2a5a; border: 1px solid #8c4dff; } .lg.l { background: #120f1e; border: 1px solid #2a2440; }
+.lg.n { background: #ff2a55; border-radius: 50%; } .lg.k { background: #5cf2c8; transform: rotate(45deg); }
+.go-side { display: grid; gap: 12px; text-align: left; }
+#gameover h2 { margin: 0; font-family: var(--f-display); font-size: clamp(22px, 3.4vw, 34px); line-height: 1.05; color: #fff; text-shadow: 0 4px 0 #3a1030, 0 0 20px rgba(208,42,85,.5); text-wrap: balance; }
+.go-sub { margin: -4px 0 0; font-size: 14px; color: #cfc6e0; }
+.go-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.go-stats .stat { padding: 7px 6px; text-align: center; border-radius: 10px; background: rgba(0,0,0,.28); border: 2px solid rgba(228,220,240,.14); }
+.go-stats .stat b { display: block; font-family: var(--f-display); font-size: 18px; color: #fff; font-variant-numeric: tabular-nums; }
+.go-stats .stat span { font-size: 11px; color: #b9acd6; line-height: 1.15; display: block; margin-top: 2px; }
+.go-chart { display: grid; gap: 6px; }
+#go-bars { display: flex; align-items: flex-end; gap: 4px; height: 104px; padding: 18px 8px 0; border-radius: 10px; background: rgba(0,0,0,.28); border: 2px solid rgba(228,220,240,.14); overflow-x: auto; }
+.gb { flex: 1 0 18px; max-width: 40px; height: 100%; display: grid; grid-template-rows: 1fr auto; justify-items: center; }
+.gb i { align-self: end; width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #a8fff0, #1f6a56); position: relative; animation: grow .6s ease-out both; transform-origin: bottom; }
+.gb i b { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-family: var(--f-display); font-size: 9px; color: #c9fff2; }
+.gb span { font-family: var(--f-display); font-size: 9px; color: var(--muted); padding: 2px 0; }
+@keyframes grow { from { transform: scaleY(0); } }
+.go-reward { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 10px; background: #10260e; border: 2px solid #4f8a3a; }
+.go-reward b { font-family: var(--f-display); font-size: 20px; color: #8ff07a; }
+.go-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 860px) { #gameover .go-box { grid-template-columns: minmax(0, 1fr); } .go-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
@@ -313,10 +435,11 @@ body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-u
     <div class="minimap-wrap"><canvas id="minimap" width="140" height="140"></canvas></div>
     <div id="core-card" class="panel">
       <div class="core-ico"></div>
-      <div><span class="lbl">Núcleo de vida</span><div class="bar core"><i id="core-fill"></i><span id="core-text">500 / 500</span></div></div>
+      <div><span class="lbl">Núcleo de vida</span><div class="bar core"><i id="core-fill"></i><span id="core-text">500 / 500</span></div><span id="core-count" class="lbl sub"></span></div>
     </div>
-    <div id="nest-card" class="panel"><span class="nest-ico"></span><span id="nest-text">Nidos 0 / 3</span></div>
-    <div id="streak" style="opacity:0"><span class="lbl">Racha</span><b id="streak-n">x3</b></div>
+    <div id="essence-card" class="panel"><img id="ess-ico" alt=""><b id="essence-text">0</b><span id="essence-rate">+1,0/s</span></div>
+    <div id="nest-card" class="panel"><span class="nest-ico"></span><span id="nest-text">Sin nidos</span></div>
+    <div id="streak" data-tier="-1" style="opacity:0"><span id="streak-label">Racha</span><b id="streak-n">x3</b><span class="st-bar"><i id="streak-bar"></i></span></div>
   </div>
 
   <div id="hud-loadout">
@@ -331,16 +454,34 @@ body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-u
 
   <div id="hud-stats">
     <span>Bajas <b id="kills">0</b></span>
-    <span>Nidos destruidos <b id="nests-killed">0</b></span>
+    <span>Nidos capturados <b id="nests-killed">0</b></span>
     <span id="mute-hint">M silencia · Esc pausa</span>
   </div>
 </div>
 
+
+<!-- ====== Fase de construcción (entre hordas) ====== -->
+<div id="build-ui" hidden>
+  <div id="build-top">
+    <div class="bt-text">
+      <span class="bt-eyebrow">Fase de construcción</span>
+      <h2 id="build-title">Prepara tus defensas</h2>
+      <p id="build-sub"></p>
+    </div>
+    <div class="bt-ess" title="Esencia: la generan tus núcleos durante cada horda"><img id="build-ess-ico" alt=""><b id="build-ess">0</b></div>
+    <button id="btn-wave" class="bwave" type="button">¡Empezar horda!<kbd>Enter</kbd></button>
+  </div>
+  <div id="build-info" hidden></div>
+  <div id="shop" role="toolbar" aria-label="Tienda de defensas"></div>
+  <div class="build-help"><span><kbd>1</kbd>–<kbd>5</kbd> elegir</span><span><kbd>Clic</kbd> colocar</span><span><kbd>Arrastrar</kbd> mover</span><span><kbd>Clic der.</kbd>/<kbd>Esc</kbd> cancelar</span><span><kbd>WASD</kbd> mover</span><span><kbd>Rueda</kbd>/<kbd>Q</kbd><kbd>E</kbd> girar 90°</span><span><kbd>Shift</kbd>+<kbd>Rueda</kbd> zoom</span></div>
+  <div id="build-tip" hidden></div>
+</div>
 <div id="fx-layer"></div>
 <div id="indicators"></div>
 <div id="banner"><h2></h2><p></p></div>
 <div id="calm-timer" hidden></div>
-<div id="joy"><i></i></div>
+<div id="toast" role="status"></div>
+<div id="streak-burst" aria-hidden="true"></div>
 
 <!-- ====== Pulsa para empezar: el páramo se ve de fondo ====== -->
 <div id="tap-start" class="tapstart" role="button" tabindex="0" aria-label="Pulsa para empezar">
@@ -368,8 +509,9 @@ body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-u
     <div class="mbox">
       <div class="menu-list">
         <button class="menu-item play" type="button" data-go="play" data-ico="bond">Jugar<small>Defiende el núcleo</small></button>
+        <button class="menu-item" type="button" data-go="upgrades" data-ico="seed">Mejoras<small>Gasta semillas en mejoras permanentes</small></button>
         <button class="menu-item" type="button" data-go="arsenal" data-ico="orbit">Arsenal<small>Armas y reliquias de la guardiana</small></button>
-        <button class="menu-item" type="button" data-go="guide" data-ico="book">Cómo se juega<small>Corrupción, nidos y hordas</small></button>
+        <button class="menu-item" type="button" data-go="guide" data-ico="book">Cómo se juega<small>Regiones, nidos y núcleos</small></button>
         <button class="menu-item" type="button" data-go="settings" data-ico="gear">Ajustes<small>Sonido y efectos de pantalla</small></button>
       </div>
     </div>
@@ -378,11 +520,21 @@ body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-u
 </section>
 
 <div id="topbar" class="topbar" hidden>
-  <div class="mpill" title="Mejor horda alcanzada"><span class="pico" id="pill-ico"></span><span id="pill-best">Mejor horda 0</span></div>
+  <div class="mpill" title="Semillas: la moneda global, para las mejoras del menú"><span class="pico" id="pill-ico"></span><span id="pill-best">0 semillas</span></div>
   <button id="btn-sound" class="mbtn small ghost" type="button">Sonido: sí</button>
   <button id="btn-full" class="mbtn small ghost" type="button">Pantalla completa</button>
 </div>
 <div id="credits-line" class="credits-line" hidden>Proyecto original · Hecho con Three.js · Fuentes Pixelify Sans y Silkscreen (OFL) · v0.2</div>
+
+<!-- ====== Mejoras permanentes ====== -->
+<section id="scr-upgrades" class="mscr dim" hidden>
+  <div class="mbox wide">
+    <div class="mrow between"><h2>Mejoras</h2><button class="mbtn small ghost" type="button" data-back>Volver</button></div>
+    <p class="msub">Las semillas se ganan al terminar cada partida, según la horda alcanzada, los nidos capturados y los enemigos abatidos. Estas mejoras duran para siempre. La esencia que generan los núcleos es otra moneda: se gasta en defensas entre hordas, dentro de la partida.</p>
+    <p class="seed-total">Tienes <b id="up-seeds">0</b> semillas</p>
+    <div class="ulist" id="up-list"></div>
+  </div>
+</section>
 
 <!-- ====== Arsenal ====== -->
 <section id="scr-arsenal" class="mscr dim" hidden>
@@ -401,11 +553,16 @@ body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-u
   <div class="mbox wide">
     <div class="mrow between"><h2>Cómo se juega</h2><button class="mbtn small ghost" type="button" data-back>Volver</button></div>
     <ol class="guide">
-      <li><b>La plaga avanza.</b> Cada horda, la corrupción brota en los bordes del páramo y se extiende hacia el centro casilla a casilla. Pisarla te quema y te frena.</li>
-      <li><b>El núcleo aguanta lo que puede.</b> Pierde vida si la corrupción toca su plaza o si los enemigos llegan hasta él. Si se apaga, se acaba la partida.</li>
-      <li><b>Los nidos alimentan la plaga.</b> Brotan dentro de la corrupción y sueltan enemigos sin parar. Las flechas rojas del borde de la pantalla te dicen dónde están.</li>
-      <li><b>Destrúyelos todos.</b> Cada nido destruido limpia su zona. Cuando cae el último, el núcleo empuja la corrupción hacia atrás y te ofrece una bendición.</li>
-      <li><b>Hazte más fuerte.</b> Las armas disparan solas. Recoge cristales para subir de nivel y elige una mejora entre tres. Cada 5 hordas despierta una Colmena Madre.</li>
+      <li><b>El páramo está dividido en regiones hexagonales.</b> Empiezas en la región del núcleo de vida y solo puedes pisar las seis que la rodean. El resto está cubierto de niebla.</li>
+      <li><b>Cada horda trae más nidos.</b> La primera, uno solo; después, uno más por horda. Brotan en las seis regiones que rodean la tuya, en su lado exterior, nunca pegados al núcleo de vida. Cuando las hayas capturado, aparecen más lejos, abriéndose paso entre la niebla, y extienden la corrupción hacia tus núcleos y pisarla te quema.</li>
+      <li><b>El enjambre piensa.</b> Cada nido tiene una guarnición que lo defiende y reúne grupos de ataque que marchan juntos contra el núcleo que más les conviene: el que más esencia da, el más cercano o el más dañado. Las flechas naranjas marcan esos grupos. Los rastreros saltan sobre ti, los brutos cargan en línea recta (la franja roja avisa: esquívala y quedarán aturdidos) y los escupidores apuntan a donde vas.</li>
+      <li><b>Los nidos no se quedan quietos.</b> Si tardas, evolucionan y mandan crías más duras, y envían grupos a fundar colonias en las regiones vecinas (flechas violetas): cázalos por el camino. Cuando a un nido le queda poca vida entra en frenesí: endurece su caparazón unos segundos, suelta crías, llama a todo el enjambre cercano y lanza ondas de choque (el anillo rojo avisa justo antes).</li>
+      <li><b>El núcleo de vida nunca está a salvo.</b> Desde la horda 3, algunos grupos excavan bajo tierra y salen junto a él (flechas amarillas y una grieta que brilla antes de que asomen), y caen esporas de la plaga cerca de él.</li>
+      <li><b>Destruye un nido para capturarlo.</b> Se convierte en un núcleo tuyo y abre las regiones de alrededor. Pero sus crías salen de los restos y lo atacan en cuanto nace: defiéndelo.</li>
+      <li><b>Hay dos monedas.</b> La esencia la generan tus núcleos durante cada horda, mientras no estén bajo ataque ni rodeados de corrupción, y se gasta en defensas en la fase de construcción. Las semillas son la moneda global: se ganan al terminar cada partida y se gastan en Mejoras, en el menú. Si el enjambre destruye un núcleo capturado, lo convierte de nuevo en un nido. Si cae el núcleo de vida, se acaba la partida.</li>
+      <li><b>Entre hordas, construye.</b> Antes de cada horda hay una fase de construcción sin prisa: gasta la esencia en torres, morteros, faros purificadores, muros y trampas dentro de tus regiones. Coloca con el ratón sobre la cuadrícula, arrastra para mover, toca un edificio para mejorarlo o venderlo, y pulsa «¡Empezar horda!» cuando estés listo. El enjambre rodea o rompe lo que le estorba, y los brutos van a por tus defensas.</li>
+      <li><b>Las defensas no capturan nidos.</b> Solo Vela puede destruirlos, y cuántas defensas puedes tener depende de cuántas regiones has capturado. Si tardas demasiado en una horda (más tiempo cuantos más nidos trae), la plaga se impacienta: sus ataques son cada vez más grandes y frecuentes, y crecen también cuantas más defensas tengas. Vela puede saltar por encima de sus propios muros.</li>
+      <li><b>La horda termina</b> cuando capturas todos sus nidos y acabas con el enjambre. Entonces la corrupción retrocede y eliges una bendición. La guardiana sube de nivel con los cristales de exp.</li>
     </ol>
     <div class="controls">
       <span><kbd>WASD</kbd>Moverse</span>
@@ -451,15 +608,29 @@ body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-u
 </div>
 
 <div id="gameover" class="screen" hidden>
-  <div class="screen-inner">
-    <h2 id="go-title">El núcleo ha caído</h2>
-    <p class="tagline" id="go-sub"></p>
-    <div class="stats-grid" id="go-stats"></div>
-    <p class="new-record" id="go-record" hidden></p>
-    <div class="row">
-      <button id="btn-retry" class="btn" type="button">Intentarlo de nuevo</button>
-      <button id="btn-menu" class="btn ghost" type="button">Volver al menú</button>
-    </div>
+  <div class="go-box">
+    <section class="go-map" aria-label="Cómo creció tu territorio">
+      <div class="go-maphead"><span class="go-eyebrow">Tu territorio</span><span id="go-claimed"></span></div>
+      <canvas id="go-canvas" width="330" height="330"></canvas>
+      <div class="go-frame" id="go-frame"></div>
+      <div class="go-timeline">
+        <button id="go-play" class="mbtn small ghost" type="button">Pausa</button>
+        <input type="range" id="go-scrub" min="0" max="0" value="0" aria-label="Momento de la partida">
+      </div>
+      <div class="go-legend"><span><i class="lg c"></i>Tuyo</span><span><i class="lg w"></i>Frontera</span><span><i class="lg l"></i>Niebla</span><span><i class="lg n"></i>Nido</span><span><i class="lg k"></i>Núcleo</span></div>
+    </section>
+    <section class="go-side">
+      <h2 id="go-title">El núcleo ha caído</h2>
+      <p class="go-sub" id="go-sub"></p>
+      <div class="go-stats" id="go-stats"></div>
+      <div class="go-chart"><span class="go-eyebrow">Regiones tuyas en cada horda</span><div id="go-bars"></div></div>
+      <div class="go-reward"><span>Semillas ganadas</span><b id="go-seeds">+0</b></div>
+      <p class="new-record" id="go-record" hidden></p>
+      <div class="go-btns">
+        <button id="btn-retry" class="btn" type="button">Intentarlo de nuevo</button>
+        <button id="btn-menu" class="btn ghost" type="button">Volver al menú</button>
+      </div>
+    </section>
   </div>
 </div>
 

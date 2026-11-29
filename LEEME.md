@@ -17,7 +17,7 @@ Three.js y las fuentes se cargan desde internet (jsDelivr y Google Fonts), así 
    - **Title:** GRASSMAGEDDON
    - **Kind of project:** HTML
    - **Uploads:** sube `grassmageddon-web.zip` y marca *This file will be played in the browser*.
-   - **Embed options:** 1280 × 720, y marca *Mobile friendly* y *Fullscreen button*.
+   - **Embed options:** 1280 × 720 y marca *Fullscreen button*. Es un juego para PC (teclado), así que deja *Mobile friendly* sin marcar.
    - **Visibility:**
      - *Restricted*: solo entran quienes tengan la contraseña o la clave de descarga. Va bien para amigos.
      - *Public*: lo puede ver todo el mundo.
