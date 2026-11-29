@@ -33,7 +33,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = randi(i
 /* ---------------- saved settings + records (per browser) ---------------- */
 function loadJSON(key, defaults) { try { return Object.assign({}, defaults, JSON.parse(localStorage.getItem(key) || '{}')); } catch (e) { return { ...defaults }; } }
 function saveJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* storage blocked: keep in memory */ } }
-const REC_DEF = { runs: 0, bestWave: 0, bestTime: 0, bestLevel: 0, nests: 0, kills: 0, essence: 0 };
+const REC_DEF = { runs: 0, bestWave: 0, bestTime: 0, bestLevel: 0, nests: 0, kills: 0, essence: 0, top: [] };
 const SET = loadJSON('un.settings', { sound: true, shake: true, dmg: true });
 let REC = loadJSON('un.records', REC_DEF);
 /* two currencies: essence is earned and spent inside a run; seeds are the global currency, banked at the end
@@ -79,24 +79,30 @@ const ICONS = {
   beacon: ['...yy...', '..ywwy..', '...yy...', '..s..s..', '...ss...', '...ss...', '..ssss..', '.kkkkkk.'],
   wall: ['........', 'g.G.g.G.', 'bbbbbbbb', 'bkbbbkbb', 'bbbbbbbb', 'bbbkbbbk', 'bbbbbbbb', '........'],
   trap: ['........', '........', '.s..s..s', '.s..s..s', 'ss.ss.ss', 'kkkkkkkk', '........', '........'],
+  nest: ['...rr...', '..rRRr..', '.PprrpP.', 'PPpRRpPP', 'PPPPPPPP', '.kPPPPk.', '..kkkk..', '........'],
+  crawler: ['........', '.P....P.', '..PPPP..', '.PrPPrP.', 'PPPPPPPP', '.P.PP.P.', 'P..PP..P', '........'],
+  brute: ['..r..r..', '.PPPPPP.', 'PPrPPrPP', 'PPPPPPPP', 'kPPPPPPk', 'kPPPPPPk', '.PP..PP.', '.kk..kk.'],
+  spitter: ['...pp...', '..pwpp..', '..pppp..', '.PPPPPP.', '.PrPPrP.', '..PPPP..', '.P.PP.P.', 'P..PP..P'],
+  hex: ['..CCCC..', '.CccccC.', 'CccccccC', 'CccwwccC', 'CccwwccC', 'CccccccC', '.CccccC.', '..CCCC..'],
+  trophy: ['yyyyyyyy', 'yoyywyoy', '.yyywyy.', '..yyyy..', '...yy...', '...yy...', '..oooo..', '.oooooo.'],
   essence: ['...yy...', '..ywyy..', '.ywyyyy.', 'ywyyyyyo', 'yyyyyyyo', '.yyyyoo.', '..yyyo..', '...oo...'],
 };
 const iconCache = {};
 function iconURL(name) {
   if (iconCache[name]) return iconCache[name];
+  if (name === 'vela') { const c = document.createElement('canvas'); c.width = c.height = 16; paintVela(c.getContext('2d')); return (iconCache[name] = c.toDataURL()); }
   const rows = ICONS[name]; const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d');
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(x, y, 1, 1); } }));
   return (iconCache[name] = c.toDataURL());
 }
-function drawPortrait() {
-  const rows = [
-    '......PPPP......', '....PPPPPPPP....', '...PPPPPPPPPP...', '..PPPPkkkkPPPP..', '..PPPkkkkkkPPP..', '.PPPkkkkkkkkPPP.',
-    '.PPPkkckkckkPPP.', '.PPPkkckkckkPPP.', '.PPPkkkkkkkkPPP.', '.PPPPkkkkkkPPPP.', '..PPPPkkkkPPPP..', '..sPPPPPPPPPPs..',
-    '.sssPPPPPPPPsss.', 'sssssPPooPPsssss', 'ssssssPooPssssss', 'ssssssssssssssss'];
-  const pal = { P: '#463a66', k: '#0d0b18', c: '#7ffcff', s: '#2c3550', o: '#ffb347' };
-  const g = $('portrait').getContext('2d');
-  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } }));
-}
+const VELA_ROWS = [
+  '......PPPP......', '....PPPPPPPP....', '...PPPPPPPPPP...', '..PPPPkkkkPPPP..', '..PPPkkkkkkPPP..', '.PPPkkkkkkkkPPP.',
+  '.PPPkkckkckkPPP.', '.PPPkkckkckkPPP.', '.PPPkkkkkkkkPPP.', '.PPPPkkkkkkPPPP.', '..PPPPkkkkPPPP..', '..sPPPPPPPPPPs..',
+  '.sssPPPPPPPPsss.', 'sssssPPooPPsssss', 'ssssssPooPssssss', 'ssssssssssssssss'];
+const VELA_PAL = { P: '#463a66', k: '#0d0b18', c: '#7ffcff', s: '#2c3550', o: '#ffb347' };
+function paintVela(g) { g.clearRect(0, 0, 16, 16); VELA_ROWS.forEach((row, y) => [...row].forEach((ch, x) => { if (VELA_PAL[ch]) { g.fillStyle = VELA_PAL[ch]; g.fillRect(x, y, 1, 1); } })); }
+function drawVelaTo(id) { const c = $(id); if (c) paintVela(c.getContext('2d')); }
+function drawPortrait() { drawVelaTo('portrait'); }
 
 /* ---------------- audio (tiny synth) ---------------- */
 const Snd = { ctx: null, master: null, muted: false, last: {}, noise: null };
@@ -865,15 +871,19 @@ function applyOption(o) {
 let luOptions = [];
 function openLevelUp(blessing = false) {
   G.state = 'levelup'; G.blessing = blessing; luOptions = rollOptions();
+  $('levelup').querySelector('.lu').classList.toggle('bless', blessing);
+  $('lu-eyebrow').textContent = blessing ? `Horda ${G.wave} superada` : `Nivel ${P.level}`;
   $('lu-title').textContent = blessing ? 'Bendición del Núcleo' : '¡Subes de nivel!';
-  $('lu-sub').textContent = blessing ? 'La horda cae. El núcleo te ofrece un don · teclas 1, 2, 3' : `Nivel ${P.level} · elige una mejora · teclas 1, 2, 3`;
+  $('lu-sub').textContent = blessing ? 'El núcleo te ofrece un don · teclas 1, 2, 3' : 'Elige una mejora · teclas 1, 2, 3';
   const wrap = $('lu-cards'); wrap.innerHTML = '';
   luOptions.forEach((o, k) => {
     const def = o.kind === 'weapon' ? WEAPONS[o.id] : o.kind === 'passive' ? PASSIVES[o.id] : { name: 'Elixir de Savia', icon: 'potion' };
     const desc = o.kind === 'weapon' ? def.desc[o.lvl - 1] : o.kind === 'passive' ? def.desc : 'Cura 40 de vida y repara 60 cada núcleo.';
-    const tag = o.kind === 'heal' ? '<span class="tag new">Consumible</span>' : o.lvl === 1 ? `<span class="tag new">Nuevo · ${o.kind === 'weapon' ? 'arma' : 'pasiva'}</span>` : `<span class="tag">Nv ${o.lvl - 1} → ${o.lvl}</span>`;
-    const b = document.createElement('button'); b.className = 'card'; b.type = 'button'; b.id = 'lu-card-' + k;
-    b.innerHTML = `<div class="ico"><img src="${iconURL(def.icon)}" alt=""></div>${tag}<h3>${def.name}</h3><p>${desc}</p><span class="key">Tecla ${k + 1}</span>`;
+    const cls = o.kind === 'heal' ? 'heal' : o.kind === 'passive' ? 'relic' : o.lvl > 1 ? 'w-up' : '';
+    const tag = o.kind === 'heal' ? 'Consumible' : o.lvl === 1 ? (o.kind === 'weapon' ? '¡Arma nueva!' : '¡Reliquia nueva!') : `Nivel ${o.lvl - 1} → ${o.lvl}`;
+    const pips = o.kind === 'heal' ? '<span></span>' : `<span class="lc-pips">${Array.from({ length: MAX_LV }, (_, j) => `<i class="${j < o.lvl - 1 ? 'on' : j === o.lvl - 1 ? 'new' : ''}"></i>`).join('')}</span>`;
+    const b = document.createElement('button'); b.className = 'lcard ' + cls; b.type = 'button'; b.id = 'lu-card-' + k;
+    b.innerHTML = `<span class="lc-top"><span><img src="${iconURL(def.icon)}" alt=""></span></span><span class="lc-tag">${tag}</span><h3>${def.name}</h3><p>${desc}</p>${pips}<span class="lc-key">Tecla ${k + 1}</span>`;
     b.addEventListener('click', () => pickOption(k));
     wrap.appendChild(b);
   });
@@ -1691,19 +1701,54 @@ function selectBuilding(b) {
   $('bi-up').onclick = () => upgradeBuilding(b);
   $('bi-sell').onclick = () => sellBuilding(b);
 }
+const shopDrag = { on: false, x: 0, s: 0, moved: false };
+function shopMore(k) {
+  const d = DEF[k], num = (v) => String(v).replace('.', ',');
+  const rows = [['Coste', d.cost, (v) => v, 'c'], ['Vida', d.hp, num], ['Daño', d.dmg, num], ['Alcance', d.range, num], ['Área', d.splash, num], ['Cadencia', d.rate, (v) => num(v.toFixed(1)) + ' s'], ['Ralentiza', d.slow, (v) => Math.round(v * 100) + '%']].filter((r) => r[1]);
+  const owned = defCount(k), lim = defLimit(k), full = owned >= lim;
+  return `<span class="sc-more"><span><span class="sc-tag">Tamaño ${d.size}×${d.size} · hasta nivel ${MAX_BLV}</span><span class="sc-desc">${d.desc}</span>
+    <span class="sc-tab"><span></span><em>Nv 1</em><em>Nv 2</em><em>Nv 3</em>${rows.map(([l, a, f, c]) => `<span>${l}</span>${a.map((v) => `<b class="${c || ''}">${f(v)}</b>`).join('')}`).join('')}</span>
+    <span class="sc-lim${full ? ' full' : ''}">${full ? 'Límite alcanzado: captura más regiones' : `Puedes construir ${lim - owned} más`}</span></span></span>`;
+}
 function renderShop() {
   const shop = $('shop'); if (!shop) return;
+  shop.parentElement.parentElement.style.setProperty('--n', DEF_KEYS.length);
   shop.innerHTML = DEF_KEYS.map((k, n) => {
     const d = DEF[k], cost = d.cost[0], owned = defCount(k), lim = defLimit(k), full = owned >= lim, poor = G.essence < cost || full;
     return `<button class="scard${B.placing === k ? ' on' : ''}${poor ? ' poor' : ''}" type="button" id="shop-${k}" data-b="${k}">
       <span class="sc-key">${n + 1}</span><span class="sc-own${full ? ' full' : ''}">${owned}/${lim}</span>
-      <span class="sc-art"><img src="${iconURL(d.icon)}" alt=""></span>
-      <span class="sc-name">${d.name}</span>
-      <span class="sc-cost"><img src="${iconURL('essence')}" alt="">${cost}</span></button>`;
+      <span class="sc-art"><img src="${iconURL(d.icon)}" alt="" draggable="false"></span>
+      <span class="sc-name">${d.name}</span>${shopMore(k)}
+      <span class="sc-cost"><img src="${iconURL('essence')}" alt="" draggable="false">${cost}</span></button>`;
   }).join('');
-  shop.querySelectorAll('[data-b]').forEach((c) => c.addEventListener('click', () => (B.placing === c.dataset.b ? cancelPlace() : startPlace(c.dataset.b))));
+  shop.querySelectorAll('[data-b]').forEach((c) => c.addEventListener('click', () => { if (shopDrag.moved) return; B.placing === c.dataset.b ? cancelPlace() : startPlace(c.dataset.b); }));
+  const on = shop.querySelector('.scard.on'); if (on) shopReveal(on);
+  syncShopArrows();
   $('build-ess').textContent = Math.floor(G.essence).toLocaleString('es');
 }
+function shopReveal(el) {
+  const s = $('shop'), l = el.offsetLeft, r = l + el.offsetWidth;
+  if (l < s.scrollLeft) s.scrollTo({ left: l, behavior: 'smooth' });
+  else if (r > s.scrollLeft + s.clientWidth) s.scrollTo({ left: r - s.clientWidth, behavior: 'smooth' });
+}
+function syncShopArrows() {
+  const s = $('shop'); $('shop-prev').disabled = s.scrollLeft <= 2; $('shop-next').disabled = s.scrollLeft + s.clientWidth >= s.scrollWidth - 2;
+  if (!s.querySelector('.scard:hover')) $('shop-wrap').classList.toggle('fits', $('shop-prev').disabled && $('shop-next').disabled);
+}
+function shopStep(dir) { const s = $('shop'), c = s.querySelector('.scard'); s.scrollBy({ left: dir * (c ? c.offsetWidth + 8 : 120), behavior: 'smooth' }); }
+$('shop-prev').addEventListener('click', () => shopStep(-1));
+$('shop-next').addEventListener('click', () => shopStep(1));
+$('shop').addEventListener('scroll', syncShopArrows);
+addEventListener('resize', () => { if (!$('build-ui').hidden) syncShopArrows(); });
+$('shop').addEventListener('transitionend', syncShopArrows);
+$('shop').addEventListener('wheel', (e) => { if ($('shop').scrollWidth <= $('shop').clientWidth + 2) return; e.preventDefault(); $('shop').scrollBy({ left: e.deltaY + e.deltaX, behavior: 'smooth' }); }, { passive: false });
+$('shop').addEventListener('pointerdown', (e) => { if (e.button !== 0) return; Object.assign(shopDrag, { on: true, x: e.clientX, s: $('shop').scrollLeft, moved: false }); });
+addEventListener('pointermove', (e) => {
+  if (!shopDrag.on) return; const dx = e.clientX - shopDrag.x;
+  if (!shopDrag.moved && Math.abs(dx) > 6) { shopDrag.moved = true; $('shop').classList.add('dragging'); }
+  if (shopDrag.moved) $('shop').scrollLeft = shopDrag.s - dx;
+});
+addEventListener('pointerup', () => { if (!shopDrag.on) return; shopDrag.on = false; $('shop').classList.remove('dragging'); setTimeout(() => (shopDrag.moved = false), 0); });
 
 /* ---------- build phase ---------- */
 function enterBuild() {
@@ -1712,7 +1757,7 @@ function enterBuild() {
   document.body.classList.add('building'); $('build-ui').hidden = false; $('calm-timer').hidden = true;
   $('build-title').textContent = G.wave === 0 ? 'Prepara tus defensas' : `Horda ${G.wave} superada`;
   $('build-sub').textContent = G.wave === 0 ? 'Gasta tu esencia inicial antes de que llegue la primera horda.' : `Construye o mejora antes de la horda ${G.wave + 1}. El enjambre no atacará hasta que empieces.`;
-  buildGrid(); renderShop(); selectBuilding(null);
+  buildGrid(); renderShop(); selectBuilding(null); drawMinimap(); updateBuildSide(); requestAnimationFrame(() => { $('shop').scrollLeft = 0; syncShopArrows(); });
 }
 function exitBuild() {
   if (G.phase !== 'build') return;
@@ -1744,6 +1789,13 @@ function updateBuild(dt) {
   }
   if (B.grid) B.grid.visible = true;
   $('build-ess').textContent = Math.floor(G.essence).toLocaleString('es');
+  B.sideT = (B.sideT || 0) - dt; if (B.sideT <= 0) { B.sideT = 0.2; updateBuildSide(); }
+}
+function updateBuildSide() {
+  $('bs-core-fill').style.transform = `scaleX(${mainCore.hp / mainCore.maxHp})`; $('bs-core-text').textContent = `${Math.ceil(mainCore.hp)} / ${mainCore.maxHp}`;
+  const reg = hexes.filter((h) => h.state === CLAIMED).length;
+  $('bs-facts').innerHTML = [[reg, reg === 1 ? 'Región' : 'Regiones'], [cores.length, cores.length === 1 ? 'Núcleo' : 'Núcleos'], [buildings.length, 'Defensas']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  const g = $('bs-map').getContext('2d'); g.clearRect(0, 0, 140, 140); g.drawImage(mm, 0, 0, 140, 140);
 }
 function tryPlaceHere() {
   const type = B.placing; if (!type || !B.fp) return false;
@@ -2221,11 +2273,13 @@ function updateFx(dt) {
 }
 
 /* ---------------- camera ---------------- */
-let titleAng = 0;
+let titleAng = 0, titleShift = 0;
 function updateCamera(dt) {
   if (G.state === 'title') {
     titleAng += dt * 0.06; const r = 26;
-    camTarget.set(0, 0, 0); camera.position.set(Math.cos(titleAng) * r, 17, Math.sin(titleAng) * r); camera.lookAt(0, 1.5, 0);
+    titleShift = lerp(titleShift, document.getElementById('scr-menu').hidden ? 0 : 1, 1 - Math.exp(-dt * 3));
+    const d = 5.5 * titleShift * Math.min(1.4, innerWidth / innerHeight / 1.78), ox = -Math.sin(titleAng) * d, oz = Math.cos(titleAng) * d; // camera-left of the core
+    camTarget.set(0, 0, 0); camera.position.set(Math.cos(titleAng) * r + ox, 17, Math.sin(titleAng) * r + oz); camera.lookAt(ox, 1.5, oz);
     scene.fog.near = 30; scene.fog.far = 60; B.zoomNow = 1;
   } else {
     const k = 1 - Math.exp(-dt * 7), building = G.phase === 'build' && G.state !== 'over';
@@ -2243,7 +2297,7 @@ function updateCamera(dt) {
 }
 
 /* ---------------- HUD ---------------- */
-const hud = { hpFill: $('hp-fill'), hpText: $('hp-text'), xpFill: $('xp-fill'), lvl: $('lvl-badge'), wavePill: $('wave-pill'), timer: $('timer'), phase: $('phase-pill'), corrFill: $('corr-fill'), corrPct: $('corr-pct'), coreFill: $('core-fill'), coreText: $('core-text'), coreCard: $('core-card'), coreCount: $('core-count'), nestText: $('nest-text'), nestMini: $('nest-mini'), streak: $('streak'), streakN: $('streak-n'), kills: $('kills'), nk: $('nests-killed'), essText: $('essence-text'), essRate: $('essence-rate'), dashCd: document.querySelector('#ab-dash .cd'), purgeCd: document.querySelector('#ab-purge .cd'), abPurge: $('ab-purge') };
+const hud = { hpFill: $('hp-fill'), hpText: $('hp-text'), xpFill: $('xp-fill'), lvl: $('lvl-badge'), wavePill: $('wave-pill'), timer: $('timer'), phase: $('phase-pill'), corePill: $('core-pill'), corePct: $('core-pct'), coreFill: $('core-fill'), coreWarn: $('core-warn'), nestMini: $('nest-mini'), rec: $('hb-rec'), streak: $('streak'), streakN: $('streak-n'), essText: $('essence-text'), essRate: $('essence-rate'), dashCd: document.querySelector('#ab-dash .cd'), purgeCd: document.querySelector('#ab-purge .cd'), abPurge: $('ab-purge') };
 function renderLoadout() {
   const ws = $('weapon-slots'), ps = $('passive-slots'); ws.innerHTML = ''; ps.innerHTML = '';
   const wk = Object.keys(P.weapons), pk = Object.keys(P.passives);
@@ -2251,32 +2305,29 @@ function renderLoadout() {
   for (let k = 0; k < MAX_PASSIVES; k++) { const id = pk[k]; const d = document.createElement('div'); d.className = 'slot' + (id ? '' : ' empty'); if (id) { d.innerHTML = `<img src="${iconURL(PASSIVES[id].icon)}" alt=""><span class="lv">${P.passives[id]}</span>`; d.title = PASSIVES[id].name; } ps.appendChild(d); }
 }
 let lastCoreHp = 0;
+const corrPct = () => Math.round((ccount / Math.max(1, passCount)) * 100);
 function updateHud(dt) {
   hud.hpFill.style.transform = `scaleX(${P.hp / P.maxHp})`; hud.hpText.textContent = `${Math.ceil(P.hp)} / ${P.maxHp}`;
   hud.xpFill.style.transform = `scaleX(${P.xp / P.xpNext})`; hud.lvl.textContent = P.level;
-  hud.coreFill.style.transform = `scaleX(${mainCore.hp / mainCore.maxHp})`; hud.coreText.textContent = `${Math.ceil(mainCore.hp)} / ${mainCore.maxHp}`;
+  const cf = mainCore.hp / mainCore.maxHp;
+  hud.coreFill.style.transform = `scaleX(${cf})`; hud.corePct.textContent = Math.max(0, Math.ceil(cf * 100)) + '%';
   hud.dashCd.style.setProperty('--p', P.dashCd / (1.9 * P.cdMul)); hud.purgeCd.style.setProperty('--p', P.purgeCd / (16 * P.cdMul));
   hud.abPurge.classList.toggle('ready', P.purgeCd <= 0);
   hud.essText.textContent = Math.floor(G.essence).toLocaleString('es');
   G.hudT -= dt; if (G.hudT > 0) return; G.hudT = 0.1;
+  hud.corePill.classList.toggle('low', cf < 0.35);
   const coresHp = cores.reduce((a, c) => a + c.hp, 0);
-  if (coresHp < lastCoreHp - 0.5) { hud.coreCard.classList.remove('hurt'); void hud.coreCard.offsetWidth; hud.coreCard.classList.add('hurt'); }
+  if (coresHp < lastCoreHp - 0.5) { hud.corePill.classList.remove('hurt'); void hud.corePill.offsetWidth; hud.corePill.classList.add('hurt'); }
   lastCoreHp = coresHp;
-  const outs = cores.length - 1, hurtOuts = cores.filter((c) => !c.main && c.hurtT > 0).length;
-  hud.coreCount.textContent = outs ? `+${outs} ${outs === 1 ? 'núcleo capturado' : 'núcleos capturados'}${hurtOuts ? ` · ${hurtOuts} bajo ataque` : ''}` : 'Sin núcleos capturados';
-  hud.coreCount.classList.toggle('warn', hurtOuts > 0);
+  const hurtOuts = cores.filter((c) => !c.main && c.hurtT > 0).length;
+  hud.coreWarn.hidden = !hurtOuts; if (hurtOuts) hud.coreWarn.textContent = hurtOuts === 1 ? '¡Un núcleo capturado bajo ataque!' : `¡${hurtOuts} núcleos capturados bajo ataque!`;
   hud.essRate.textContent = `+${essenceRate().toFixed(1).replace('.', ',')}/s`;
-  hud.wavePill.textContent = `HORDA ${G.wave}`;
+  hud.wavePill.textContent = `Horda ${G.wave}`;
   hud.timer.textContent = fmtTime(G.phase === 'calm' ? G.calmT : G.waveTime);
+  hud.rec.textContent = REC.bestWave ? `Récord: horda ${REC.bestWave}` : 'Sin récord todavía';
   const ph = G.phase === 'invasion' ? ['INVASIÓN', ''] : G.phase === 'build' ? ['CONSTRUCCIÓN', 'calm'] : G.phase === 'calm' ? ['CALMA', 'calm'] : ['PURIFICANDO', 'purge'];
   hud.phase.textContent = ph[0]; hud.phase.className = 'pill phase ' + ph[1];
-  const pct = Math.round((ccount / Math.max(1, passCount)) * 100); hud.corrFill.style.transform = `scaleX(${ccount / Math.max(1, passCount)})`; hud.corrPct.textContent = pct + '%';
-  if (G.phase === 'invasion') {
-    if (nests.length) { hud.nestText.textContent = `${nests.length} ${nests.length === 1 ? 'nido por capturar' : 'nidos por capturar'}`; hud.nestMini.textContent = `${nests.length} ${nests.length === 1 ? 'nido' : 'nidos'}`; }
-    else { hud.nestText.textContent = `Acaba con el enjambre: ${enemies.length}`; hud.nestMini.textContent = `${enemies.length} restantes`; }
-  } else { hud.nestText.textContent = 'Sin nidos'; hud.nestMini.textContent = '—'; }
-
-  hud.kills.textContent = G.kills; hud.nk.textContent = G.nestsKilled;
+  hud.nestMini.textContent = G.phase !== 'invasion' ? '' : nests.length ? `${nests.length} ${nests.length === 1 ? 'nido por capturar' : 'nidos por capturar'}` : `Quedan ${enemies.length}`;
 }
 let toastTimer = null;
 function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200); }
@@ -2384,23 +2435,35 @@ function gameOver(reason) {
   $('go-sub').textContent = reason === 'core' ? 'La plaga cubrió el núcleo de vida. El páramo se apaga.' : 'Sin nadie que lo defienda, el núcleo no resistirá mucho más.';
   snapTerritory(reason === 'core' ? 'El núcleo cae' : 'La guardiana cae');
   const maxReg = Math.max(...G.history.map((h) => h.claimed));
-  const st = [['Horda alcanzada', G.wave], ['Tiempo', fmtTime(G.time)], ['Nivel', P.level], ['Regiones máximas', maxReg], ['Nidos capturados', G.nestsKilled], ['Enemigos abatidos', G.kills.toLocaleString('es')], ['Mejor racha', 'x' + (G.bestStreak || 0)], ['Defensas construidas', G.built || 0]];
   const prevBest = REC.bestWave; recordRun();
-  $('go-stats').innerHTML = st.map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
-  $('go-seeds').textContent = '+' + (G.seedsEarned || 0);
+  const S = [['Tiempo', 'hourglass', Math.floor(G.time), fmtTime, '#ffd36a'], ['Nivel', 'bolt', P.level, null, '#ffb347'], ['Regiones máximas', 'hex', maxReg, null, '#5cf2c8'], ['Nidos capturados', 'nest', G.nestsKilled, null, '#ff3d68'],
+    ['Enemigos abatidos', 'crawler', G.kills, null, '#9a62ff'], ['Mejor racha', 'nova', G.bestStreak || 0, (v) => 'x' + v, '#ff9a3a'], ['Defensas construidas', 'tower', G.built || 0, null, '#9be86a'], ['Corrupción final', 'purge', corrPct(), (v) => v + '%', '#c07bff']];
+  $('go-stats').innerHTML = S.map(([l, ic, , , c], i) => `<div class="go-stat" style="--i:${i};--sc:${c}"><img src="${iconURL(ic)}" alt=""><b id="go-s${i}">0</b><span>${l}</span></div>`).join('');
+  S.forEach(([, , v, f], i) => countUp($('go-s' + i), v, f ? (x) => f(Math.round(x)) : undefined, 1000, 450 + i * 60));
+  countUp($('go-wave'), G.wave, undefined, 900, 250);
+  $('go-wave-sub').textContent = G.wave > prevBest && G.wave > 1 ? '¡Tu mejor marca!' : `Récord: horda ${REC.bestWave}`;
+  countUp($('go-seeds'), G.seedsEarned || 0, (x) => '+' + Math.round(x), 1100, 500);
+  $('go-seed-total').textContent = `Tienes ${META.seeds.toLocaleString('es')} para gastar en Mejoras`;
+  const ash = $('go-ash'); if (!ash.childElementCount) ash.innerHTML = Array.from({ length: 26 }, () => `<i style="--x:${(Math.random() * 100).toFixed(1)}%;--s:${(2 + Math.random() * 4).toFixed(1)}px;--d:${(6 + Math.random() * 8).toFixed(1)}s;--t:${(-Math.random() * 12).toFixed(1)}s;--dx:${(Math.random() * 80 - 40).toFixed(0)}px"></i>`).join('');
   $('go-scrub').max = G.history.length - 1; buildRecapBars(); drawRecap(0); setTimeout(() => setRecapPlaying(true), 400);
   const rec = $('go-record'); rec.hidden = !(G.wave > prevBest && G.wave > 1); rec.textContent = `¡Nuevo récord: horda ${G.wave}!`;
   $('gameover').hidden = false; sfx('lost'); setTimeout(() => $('btn-retry').focus({ preventScroll: true }), 50);
   for (const el of indPool) el.hidden = true;
 }
+function countUp(el, to, fmt = (v) => Math.round(v).toLocaleString('es'), dur = 1000, delay = 0) {
+  el.textContent = fmt(0); const t0 = performance.now() + delay;
+  const step = (t) => { const k = clamp((t - t0) / dur, 0, 1); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && !$('gameover').hidden) requestAnimationFrame(step); else el.textContent = fmt(to); };
+  requestAnimationFrame(step);
+}
 function togglePause(force) {
-  if (G.state === 'play' && force !== false) { G.state = 'paused'; $('pause').hidden = false; $('btn-resume').focus({ preventScroll: true }); }
-  else if (G.state === 'paused' && force !== true) { G.state = 'play'; $('pause').hidden = true; }
+  if (G.state === 'play' && force !== false) { G.state = 'paused'; renderPause(); $('pause').hidden = false; $('btn-resume').focus({ preventScroll: true }); }
+  else if (G.state === 'paused' && force !== true) { G.state = 'play'; $('pause').hidden = true; PANELS.forEach((id) => ($(id).hidden = true)); }
 }
 function recordRun() {
   if (G.recorded || G.wave < 1) return; G.recorded = true;
   REC.runs++; REC.bestWave = Math.max(REC.bestWave, G.wave); REC.bestTime = Math.max(REC.bestTime, Math.floor(G.time));
   REC.bestLevel = Math.max(REC.bestLevel, P.level); REC.nests += G.nestsKilled; REC.kills += G.kills;
+  REC.top = [...(REC.top || []), { w: G.wave, t: Math.floor(G.time), k: G.kills, n: G.nestsKilled, l: P.level }].sort((a, b) => b.w - a.w || b.k - a.k).slice(0, 6);
   saveJSON('un.records', REC);
   G.seedsEarned = seedsForRun(); META.seeds += G.seedsEarned; saveJSON('un.meta', META);
 }
@@ -2409,23 +2472,38 @@ function recordRun() {
 const PANELS = ['scr-upgrades', 'scr-arsenal', 'scr-guide', 'scr-settings'];
 function leaveBuildUi() { cancelPlace(); selectBuilding(null); if (B.grid) B.grid.visible = false; document.body.classList.remove('building'); $('build-ui').hidden = true; }
 function hideMenu() { ['scr-menu', 'topbar', 'credits-line', ...PANELS].forEach((id) => ($(id).hidden = true)); }
+const titleFor = (w) => (w < 3 ? 'Guardiana novata' : w < 6 ? 'Guardiana del páramo' : w < 10 ? 'Azote de la plaga' : 'Leyenda del núcleo');
 function renderMenuStats() {
-  const r = REC;
-  $('menu-stats').innerHTML = r.runs
-    ? `Partidas <b>${r.runs}</b> · Mejor horda <b>${r.bestWave}</b><br>Mejor tiempo <b>${fmtTime(r.bestTime)}</b> · Mejor nivel <b>${r.bestLevel}</b><br>Nidos capturados <b>${r.nests.toLocaleString('es')}</b> · Abatidos <b>${r.kills.toLocaleString('es')}</b>`
-    : 'Aún no has defendido el núcleo.<br>Tus récords aparecerán aquí.';
-  $('pill-best').textContent = `${META.seeds.toLocaleString('es')} semillas`;
-  const stars = Math.min(5, 1 + Math.floor(r.bestWave / 3)); $('menu-stars').textContent = '★'.repeat(stars) + '☆'.repeat(5 - stars);
+  const r = REC, top = r.top || [];
+  $('menu-top').innerHTML = top.length
+    ? top.map((x, i) => `<li class="gb-run r${i + 1}"><span class="gb-rank">${i + 1}</span><span><b>Horda ${x.w}</b><small>${fmtTime(x.t)} · nivel ${x.l} · ${x.n} ${x.n === 1 ? 'nido' : 'nidos'}</small></span><span class="gb-k">${x.k.toLocaleString('es')}<small>bajas</small></span></li>`).join('')
+    : '<li class="gb-empty"><b>Aún no hay partidas</b>Juega una y tu mejor resultado aparecerá aquí.</li>';
+  $('menu-stats').innerHTML = [['Partidas', r.runs], ['Mejor horda', r.bestWave], ['Nidos capturados', r.nests], ['Enemigos abatidos', r.kills]]
+    .map(([l, v]) => `<div><b>${(+v || 0).toLocaleString('es')}</b><span>${l}</span></div>`).join('');
+  $('pill-best').textContent = META.seeds.toLocaleString('es'); $('pill-wave').textContent = 'Horda ' + r.bestWave;
+  const goal = r.bestWave + 1;
+  $('goal-title').textContent = r.bestWave ? `Llega a la horda ${goal}` : 'Supera tu primera horda';
+  $('goal-num').textContent = `${r.bestWave} / ${goal}`; $('goal-bar').style.width = (r.bestWave / goal) * 100 + '%';
+  const ups = Object.keys(META_UP).reduce((a, id) => a + metaLv(id), 0), upMax = Object.values(META_UP).reduce((a, u) => a + u.max, 0);
+  $('side-up').textContent = `${ups}/${upMax} compradas`;
+  const gs = [['heart', 'Vida', 120 + 10 * metaLv('vigor'), metaLv('vigor')], ['bolt', 'Daño', 100 + 5 * metaLv('power') + '%', metaLv('power')], ['dash', 'Velocidad', 100 + 3 * metaLv('haste') + '%', metaLv('haste')], ['bond', 'Núcleo', 1000 + 60 * metaLv('roots'), metaLv('roots')]];
+  $('gh-stats').innerHTML = gs.map(([ic, l, v, up]) => `<div class="gh-stat"><img src="${iconURL(ic)}" alt=""><span>${l}</span><b class="${up ? 'up' : ''}">${v}</b></div>`).join('');
+  $('tb-title').textContent = titleFor(r.bestWave);
 }
 function showMenu() {
   G.state = 'title'; PANELS.forEach((id) => ($(id).hidden = true));
   $('scr-menu').hidden = false; $('topbar').hidden = false; $('credits-line').hidden = false;
-  renderMenuStats(); syncSoundBtn();
-  setTimeout(() => document.querySelector('#scr-menu .menu-item.play')?.focus({ preventScroll: true }), 30);
+  renderMenuStats(); syncSoundBtn(); drawVelaTo('tb-portrait');
+  setTimeout(() => document.querySelector('.gm-play')?.focus({ preventScroll: true }), 30);
 }
 function openPanel(id) {
-  $('scr-menu').hidden = true; PANELS.forEach((p) => ($(p).hidden = p !== id));
-  setTimeout(() => $(id).querySelector('[data-back]')?.focus({ preventScroll: true }), 30);
+  if (G.state === 'title') $('scr-menu').hidden = true;
+  PANELS.forEach((p) => ($(p).hidden = p !== id));
+  setTimeout(() => $(id).querySelector('[data-back], #gd-next')?.focus({ preventScroll: true }), 30);
+}
+function closePanel() {
+  PANELS.forEach((p) => ($(p).hidden = true));
+  if (G.state === 'paused') { renderPause(); $('btn-resume').focus({ preventScroll: true }); } else showMenu();
 }
 function leaveTap() {
   if ($('tap-start').hidden) return;
@@ -2461,23 +2539,189 @@ function applyMetaUpgrades() {
   P.cdMul *= 1 - 0.03 * metaLv('focus'); P.pickup *= 1 + 0.1 * metaLv('reach');
   mainCore.maxHp = 1000 + 60 * metaLv('roots'); mainCore.hp = mainCore.maxHp;
 }
-function buildArsenal() {
-  const item = (icon, name, desc) => `<div class="aitem"><img src="${iconURL(icon)}" alt=""><div><b>${name}</b><span>${desc}</span></div></div>`;
-  $('ars-weapons').innerHTML = Object.values(WEAPONS).map((w) => item(w.icon, w.name, w.desc[0])).join('');
-  $('ars-passives').innerHTML = Object.values(PASSIVES).map((p) => item(p.icon, p.name, p.desc)).join('');
+
+/* arsenal: one encyclopedia with four tabs */
+const SWARM_INFO = [
+  ['crawler', 'Rastrero', 'Rápido', 'Corre en manada. Se agacha un instante, parpadea en rojo y salta sobre ti.'],
+  ['spitter', 'Escupidor', 'A distancia', 'Se mueve de lado y dispara a donde vas a estar. Desde la horda 4, en ráfagas de tres.'],
+  ['brute', 'Bruto', 'Duro', 'Marca una franja roja y carga en línea recta. Si falla, queda aturdido. Golpea núcleos y defensas.'],
+  ['nest', 'Nido', 'Objetivo', 'Cría enemigos y extiende la corrupción. Evoluciona, se expande y entra en frenesí. Destrúyelo para capturarlo.'],
+  ['nest', 'Colmena Madre', 'Jefe · cada 5 hordas', 'Un nido enorme y dorado que cría brutos y aguanta mucho más.'],
+];
+const ARS = {
+  weapons: { lead: 'Empiezas con el Orbe Arcano. El resto aparece al subir de nivel: hasta <b>4 armas</b>, cada una hasta nivel 5.', c: 'var(--c-teal)', items: () => Object.values(WEAPONS).map((w) => [w.icon, w.name, 'Arma', w.desc[0]]) },
+  relics: { lead: 'Las reliquias son mejoras pasivas que eliges al subir de nivel: hasta <b>5</b>, cada una hasta nivel 5.', c: 'var(--c-violet)', items: () => Object.values(PASSIVES).map((p) => [p.icon, p.name, 'Reliquia', p.desc]) },
+  builds: { lead: 'Se construyen entre hordas con la <b>esencia</b> de tus núcleos y suben hasta nivel 3. Cuántas puedes tener depende de tus regiones.', c: 'var(--c-green)', items: () => DEF_KEYS.map((k) => [DEF[k].icon, DEF[k].name, `${DEF[k].cost[0]} de esencia`, DEF[k].desc]) },
+  swarm: { lead: 'Conoce a la plaga antes de que ella te conozca a ti.', c: 'var(--c-crimson)', items: () => SWARM_INFO },
+};
+function buildArsenal(tab = 'weapons') {
+  const a = ARS[tab];
+  $('ars-tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  $('ars-lead').innerHTML = a.lead;
+  $('ars-list').innerHTML = a.items().map(([icon, name, tag, desc]) => `<div class="acard" style="--ac:${a.c}"><span><img src="${iconURL(icon)}" alt=""></span><div><b>${name}</b><em>${tag}</em><p>${desc}</p></div></div>`).join('');
 }
-document.querySelectorAll('#scr-menu .menu-item').forEach((b) => {
-  b.insertAdjacentHTML('afterbegin', `<span class="mi-ico"><img src="${iconURL(b.dataset.ico)}" alt=""></span>`);
-  b.addEventListener('click', () => {
-    const go = b.dataset.go; sfx('pickup');
-    if (go === 'play') { initAudio(); applySound(); newGame(); }
-    else if (go === 'upgrades') { buildUpgrades(); openPanel('scr-upgrades'); }
-    else if (go === 'arsenal') { buildArsenal(); openPanel('scr-arsenal'); }
-    else if (go === 'guide') openPanel('scr-guide');
-    else if (go === 'settings') { $('set-shake').checked = SET.shake; $('set-dmg').checked = SET.dmg; syncSoundBtn(); $('set-msg').textContent = ''; openPanel('scr-settings'); }
-  });
-});
-document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', showMenu));
+$('ars-tabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { buildArsenal(b.dataset.tab); sfx('pickup'); }));
+
+/* =====================================================================
+   GUIDE — chapters with an illustrated slide each step
+   ===================================================================== */
+const GCH = [
+  { name: 'Lo básico', ico: 'bond', c: '#2fd3a8', bg: '#1d4a40' },
+  { name: 'La horda', ico: 'nest', c: '#ff4d6d', bg: '#4a1a2c' },
+  { name: 'El territorio', ico: 'hex', c: '#9a5cff', bg: '#2c1f52' },
+  { name: 'El enjambre', ico: 'crawler', c: '#ff9a3a', bg: '#4a2a14' },
+  { name: 'Construcción', ico: 'tower', c: '#6fd24a', bg: '#1f4218' },
+  { name: 'Progreso', ico: 'seed', c: '#4f8bff', bg: '#1d2a5a' },
+];
+// art items: [icon, x%, y%, size px, label, class] or {t: 'big'|'chip'|'key'|'hex', v, x, y, c}
+const GUIDE = [
+  { ch: 0, title: 'Defiende el núcleo de vida', lead: 'El <b>núcleo de vida</b> está en el centro del páramo. Si se apaga, la partida termina. Vela, la guardiana, es la única que puede salvarlo.',
+    pts: [['dash', 'Muévete con <b>WASD</b>. Tus armas disparan solas.'], ['bond', 'El núcleo genera <b>esencia</b> y se defiende con un rayo corto, pero no aguanta solo.'], ['heart', 'Si Vela cae, también se acaba la partida: cuida tu vida.']],
+    art: [['bond', 50, 42, 120, 'Núcleo de vida', 'pulse'], ['vela', 25, 74, 80, 'Vela', 'bob'], ['crawler', 80, 72, 56, '', 'bob'], ['crawler', 72, 18, 44, '', 'bob']] },
+  { ch: 0, title: 'Embestida y Purga', lead: 'Dos habilidades con recarga que te sacarán de más de un apuro.',
+    pts: [['dash', '<b>Embestida</b> (Espacio): un acelerón en el que nada te toca. Úsala para esquivar cargas.'], ['purge', '<b>Purga</b> (R): limpia la corrupción de alrededor, daña y empuja al enjambre.'], ['hourglass', 'Verás su recarga en los dos botones redondos de abajo.']],
+    art: [['dash', 30, 40, 96, '', 'bob'], { t: 'key', v: 'Espacio', x: 30, y: 72 }, ['purge', 70, 40, 110, '', 'pulse'], { t: 'key', v: 'R', x: 70, y: 72 }] },
+  { ch: 0, title: 'Cristales y niveles', lead: 'Los enemigos sueltan <b>cristales</b>. Recógelos para subir de nivel y elegir una mejora.',
+    pts: [['salt', 'Pasa cerca de los cristales: se acercan solos.'], ['edge', 'Cada nivel eliges 1 de 3 cartas: armas nuevas, mejoras o reliquias.'], ['bolt', 'Hasta <b>4 armas</b> y <b>5 reliquias</b>, cada una hasta nivel 5.']],
+    art: [['salt', 22, 30, 44, '', 'bob'], ['salt', 38, 62, 36, '', 'bob'], ['salt', 16, 70, 40, '', 'bob'], ['vela', 52, 46, 84, '', ''], { t: 'chip', v: '¡Nivel 3!', x: 52, y: 16 }, ['bolt', 80, 30, 52, 'Arma', ''], ['heart', 80, 68, 52, 'Reliquia', '']] },
+  { ch: 1, title: 'Hordas y nidos', lead: 'Cada horda trae <b>nidos</b>: uno en la primera y uno más en cada horda. Brotan en las regiones de alrededor y no paran de criar.',
+    pts: [['nest', 'Los nidos extienden la corrupción y sueltan enemigos.'], ['trophy', 'La horda termina cuando capturas todos sus nidos y acabas con el enjambre.'], ['potion', 'Al terminar, la corrupción retrocede, Vela se cura y eliges una bendición.']],
+    art: [['nest', 20, 44, 56, 'Horda 1', 'bob'], ['nest', 50, 44, 72, 'Horda 2', 'bob'], ['nest', 80, 44, 92, 'Horda 3', 'bob'], { t: 'chip', v: '+1 nido por horda', x: 50, y: 82 }] },
+  { ch: 1, title: 'Captura los nidos', lead: 'Destruir un nido es <b>capturarlo</b>: en su lugar nace un núcleo tuyo.',
+    pts: [['bond', 'El núcleo nuevo genera esencia y amplía tu territorio.'], ['hex', 'Su región pasa a ser tuya y se abren las regiones vecinas.'], ['crawler', 'Sus crías salen de los restos y atacan el núcleo recién nacido: defiéndelo.']],
+    art: [['nest', 24, 46, 96, 'Nido', 'pulse'], { t: 'chip', v: '→', x: 50, y: 46 }, ['bond', 76, 46, 96, 'Tu núcleo', 'bob'], ['crawler', 64, 80, 40, '', 'bob'], ['crawler', 88, 78, 40, '', 'bob']] },
+  { ch: 1, title: 'Frenesí', lead: 'Cuando a un nido le queda poca vida, se defiende con todo.',
+    pts: [['nest', 'Endurece su <b>caparazón</b> unos segundos y apenas recibe daño.'], ['brute', 'Suelta crías y llama a todo el enjambre cercano.'], ['purge', 'Lanza <b>ondas de choque</b>: el anillo rojo avisa justo antes. Aléjate.']],
+    art: [{ t: 'hex', x: 50, y: 48, c: 'rgba(255,77,109,.25)', s: 230 }, ['nest', 50, 48, 120, '', 'pulse'], { t: 'chip', v: '35% de vida', x: 50, y: 84 }] },
+  { ch: 2, title: 'Regiones y niebla', lead: 'El páramo son <b>37 regiones hexagonales</b>. Empiezas con la tuya y solo puedes pisar las seis de alrededor.',
+    pts: [['hex', 'Turquesa: tus regiones. Violeta: la frontera. Oscuro: niebla.'], ['nest', 'Los nidos se abren paso entre la niebla.'], ['bond', 'Al capturar nidos, la niebla se levanta y tu territorio crece.']],
+    art: [{ t: 'hex', x: 50, y: 50, c: '#2fd3a8' }, { t: 'hex', x: 50, y: 25, c: '#6a3ac8' }, { t: 'hex', x: 50, y: 75, c: '#6a3ac8' }, { t: 'hex', x: 29, y: 37, c: '#6a3ac8' }, { t: 'hex', x: 71, y: 37, c: '#6a3ac8' }, { t: 'hex', x: 29, y: 63, c: '#6a3ac8' }, { t: 'hex', x: 71, y: 63, c: '#6a3ac8' }, { t: 'hex', x: 8, y: 50, c: '#141024' }, { t: 'hex', x: 92, y: 50, c: '#141024' }, { t: 'hex', x: 8, y: 24, c: '#141024' }, { t: 'hex', x: 92, y: 76, c: '#141024' }, ['bond', 50, 50, 44, '', 'pulse']] },
+  { ch: 2, title: 'La corrupción', lead: 'La plaga avanza <b>casilla a casilla</b> hacia tus núcleos, siguiendo los mismos caminos que el enjambre.',
+    pts: [['nova', 'Pisarla quema a Vela y la frena.'], ['purge', 'Límpiala con la Purga, la Nova Sagrada, las bombas o el Faro Purificador.'], ['bond', 'Si toca la plaza de un núcleo, le hace daño y deja de dar esencia.']],
+    art: [{ t: 'chip', v: 'Corrupción', x: 26, y: 22, c: '#ff4d6d' }, ['nest', 22, 56, 80, '', 'pulse'], ['purge', 58, 56, 72, '', 'bob'], ['bond', 84, 56, 72, '', '']] },
+  { ch: 2, title: 'Esencia y núcleos perdidos', lead: 'Tus núcleos generan <b>esencia</b> durante cada horda, mientras no los ataquen ni los rodee la corrupción.',
+    pts: [['essence', 'La esencia se gasta en defensas entre hordas.'], ['nest', 'Si el enjambre destruye un núcleo capturado, vuelve a ser un nido.'], ['heart', 'Si cae el núcleo de vida, se acaba todo.']],
+    art: [['essence', 50, 42, 120, '', 'bob'], { t: 'chip', v: '+1,5 / s', x: 50, y: 80, c: '#ffd36a' }] },
+  { ch: 3, title: 'Conoce al enjambre', lead: 'Tres tipos de crías, y todas avisan antes de atacar.',
+    pts: [['crawler', '<b>Rastrero</b>: rápido; se agacha y salta sobre ti.'], ['spitter', '<b>Escupidor</b>: mantiene la distancia y apunta a donde vas.'], ['brute', '<b>Bruto</b>: marca una franja roja y carga. Esquívala y quedará aturdido.']],
+    art: [['crawler', 20, 46, 72, 'Rastrero', 'bob'], ['spitter', 50, 46, 80, 'Escupidor', 'bob'], ['brute', 80, 46, 96, 'Bruto', 'bob']] },
+  { ch: 3, title: 'Ataques organizados', lead: 'El enjambre no ataca al azar: elige el núcleo que más le conviene y marcha en grupo.',
+    pts: [['crawler', 'Cada nido tiene guarnición y manda <b>grupos de ataque</b>: flechas naranjas.'], ['trophy', 'Desde la horda 3, algunos excavan y salen junto al núcleo de vida: flecha amarilla.'], ['nest', 'Los nidos viejos evolucionan y mandan colonos a fundar nidos nuevos: flecha violeta.']],
+    art: [{ t: 'chip', v: '➤ Ataque', x: 30, y: 26, c: '#ff9a3a' }, { t: 'chip', v: '➤ Excavan', x: 70, y: 46, c: '#ffd36a' }, { t: 'chip', v: '➤ Colonos', x: 34, y: 70, c: '#c07bff' }, ['bond', 80, 80, 56, '', 'pulse']] },
+  { ch: 3, title: 'La plaga se impacienta', lead: 'Si tardas demasiado en una horda, el enjambre se enfada. Más tiempo de margen cuantos más nidos trae.',
+    pts: [['hourglass', 'Pasado el margen, aparece un aviso y la presión no deja de subir.'], ['brute', 'Los ataques son más grandes, más frecuentes y la corrupción corre más.'], ['bond', 'Esperar tras tus muros no funciona: ve a por los nidos.']],
+    art: [['hourglass', 50, 42, 120, '', 'pulse'], { t: 'chip', v: 'Presión ×3', x: 50, y: 82, c: '#ff4d6d' }] },
+  { ch: 4, title: 'Fase de construcción', lead: 'Entre horda y horda tienes tiempo sin prisa para <b>construir</b> con tu esencia, al estilo Clash of Clans.',
+    pts: [['tower', 'Elige una defensa en la tienda y colócala sobre la cuadrícula.'], ['gear', 'Arrastra para mover; toca un edificio para mejorarlo o venderlo.'], ['trophy', 'Pulsa <b>¡Empezar horda!</b> cuando estés listo.']],
+    art: [['tower', 14, 44, 60, '50', ''], ['mortar', 32, 44, 60, '90', ''], ['beacon', 50, 44, 60, '70', ''], ['wall', 68, 44, 60, '10', ''], ['trap', 86, 44, 60, '30', ''], { t: 'chip', v: '¡Empezar horda!', x: 50, y: 82, c: '#6fd24a' }] },
+  { ch: 4, title: 'Defensas y límites', lead: 'Las defensas protegen tus núcleos, pero la victoria sigue siendo cosa de Vela.',
+    pts: [['tower', 'Torres y morteros no dañan nidos: solo Vela puede capturarlos.'], ['wall', 'Vela salta sus muros; el enjambre los rodea o los rompe.'], ['hex', 'Cuantas más regiones capturas, más defensas puedes tener.']],
+    art: [['tower', 30, 42, 100, 'Torre', 'bob'], ['wall', 62, 52, 64, '', ''], ['wall', 74, 52, 64, '', ''], ['vela', 68, 26, 64, '¡Salto!', 'bob']] },
+  { ch: 5, title: 'Racha', lead: 'Encadena bajas en menos de 2,5 segundos y la racha subirá de nivel con su propio color.',
+    pts: [['bolt', 'Racha, <b>¡Imparable!</b>, <b>¡Masacre!</b> y <b>¡Leyenda!</b>'], ['nova', 'Cada nivel nuevo trae un destello y un anillo alrededor de Vela.'], ['essence', 'Una racha de x10 o más te da esencia al terminar.']],
+    art: [{ t: 'big', v: '×25', x: 50, y: 42 }, { t: 'chip', v: '¡Masacre!', x: 50, y: 78, c: '#ff4d6d' }] },
+  { ch: 5, title: 'Semillas y mejoras', lead: 'Ganes o pierdas, cada partida te da <b>semillas</b>: la moneda del menú.',
+    pts: [['seed', 'Más semillas cuanto más lejos llegas y más nidos capturas.'], ['heart', 'Gástalas en <b>Mejoras</b> permanentes: vida, daño, velocidad, núcleo…'], ['trophy', 'Tus mejores partidas quedan en el menú principal.']],
+    art: [['seed', 34, 44, 120, '', 'bob'], ['trophy', 72, 44, 96, '', 'pulse'], { t: 'chip', v: '+73', x: 34, y: 82, c: '#8ff07a' }] },
+];
+const GD = { i: 0, then: null, seen: new Set() };
+function artHTML(a) {
+  if (Array.isArray(a)) {
+    const [ico, x, y, s, label, cls] = a;
+    return `<div class="ga ${cls || ''}" style="left:${x}%;top:${y}%"><img src="${iconURL(ico)}" alt="" style="width:${s}px;height:${s}px">${label ? `<span class="ga-l">${label}</span>` : ''}</div>`;
+  }
+  const pos = `left:${a.x}%;top:${a.y}%`;
+  if (a.t === 'big') return `<div class="ga" style="${pos}"><span class="ga-big">${a.v}</span></div>`;
+  if (a.t === 'chip') return `<div class="ga" style="${pos}"><span class="ga-chip" style="${a.c ? `border-color:${a.c};color:${a.c}` : ''}">${a.v}</span></div>`;
+  if (a.t === 'key') return `<div class="ga" style="${pos}"><span class="ga-key">${a.v}</span></div>`;
+  if (a.t === 'hex') return `<div class="ga" style="${pos}"><span class="ga-hex" style="background:${a.c};${a.s ? `width:${a.s}px;height:${a.s * 0.88}px` : ''}"></span></div>`;
+  return '';
+}
+function renderGuide() {
+  const s = GUIDE[GD.i], ch = GCH[s.ch], gd = $('gd');
+  GD.seen.add(GD.i);
+  gd.style.setProperty('--pc', ch.c); gd.style.setProperty('--pd', ch.bg); gd.style.setProperty('--tc', ch.c);
+  $('gd-tabs').innerHTML = GCH.map((c, k) => {
+    const idx = GUIDE.filter((g) => g.ch === k).map((g) => GUIDE.indexOf(g));
+    const done = idx.every((n) => GD.seen.has(n)) && k !== s.ch;
+    return `<button class="gd-tab${k === s.ch ? ' on' : ''}${done ? ' done' : ''}" type="button" data-ch="${k}" style="--tc:${c.c}" title="${c.name}"><img src="${iconURL(c.ico)}" alt=""><span>${c.name}</span></button>`;
+  }).join('');
+  $('gd-tabs').querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => { GD.i = GUIDE.findIndex((g) => g.ch === +b.dataset.ch); renderGuide(); sfx('pickup'); }));
+  const art = $('gd-art'); art.style.setProperty('--ac-bg', ch.bg); art.style.backgroundColor = ch.bg; art.innerHTML = s.art.map(artHTML).join('');
+  $('gd-chap-ico').src = iconURL(ch.ico); $('gd-chap').textContent = `Capítulo ${s.ch + 1} · ${ch.name}`;
+  const inCh = GUIDE.filter((g) => g.ch === s.ch); $('gd-count').textContent = `${inCh.indexOf(s) + 1}/${inCh.length}`;
+  $('gd-title').textContent = s.title; $('gd-lead').innerHTML = s.lead;
+  $('gd-points').innerHTML = s.pts.map(([ico, html]) => `<li><span><img src="${iconURL(ico)}" alt=""></span><div>${html}</div></li>`).join('');
+  $('gd-dots').innerHTML = GUIDE.map((g, k) => `<i class="${k === GD.i ? 'now' : GD.seen.has(k) ? 'seen' : ''}" style="--dc:${GCH[g.ch].c}"></i>`).join('');
+  $('gd-step').textContent = `${GD.i + 1} / ${GUIDE.length}`;
+  $('gd-back').disabled = GD.i === 0;
+  const last = GD.i === GUIDE.length - 1;
+  $('gd-next').textContent = last ? (GD.then === 'play' ? '¡A jugar!' : 'Terminar') : 'Siguiente';
+}
+function openGuide(then = null) { GD.i = 0; GD.then = then; GD.seen = new Set(); openPanel('scr-guide'); renderGuide(); }
+function guideStep(d) {
+  if (d > 0 && GD.i === GUIDE.length - 1) { closeGuide(); return; }
+  GD.i = clamp(GD.i + d, 0, GUIDE.length - 1); renderGuide(); sfx('pickup');
+}
+function closeGuide() {
+  SET.guideSeen = true; saveJSON('un.settings', SET);
+  const then = GD.then; GD.then = null;
+  if (then === 'play') { $('scr-guide').hidden = true; initAudio(); applySound(); newGame(); } else closePanel();
+}
+$('gd-next').addEventListener('click', () => guideStep(1));
+$('gd-back').addEventListener('click', () => guideStep(-1));
+$('gd-skip').addEventListener('click', closeGuide);
+
+/* =====================================================================
+   PAUSE — the run at a glance
+   ===================================================================== */
+function renderPause() {
+  drawVelaTo('ps-portrait'); $('ps-lvl').textContent = P.level;
+  const ph = G.phase === 'build' ? 'construcción' : G.phase === 'invasion' ? 'invasión' : 'calma';
+  $('ps-where').textContent = `Horda ${G.wave} · ${ph}`;
+  $('ps-hp').style.transform = `scaleX(${P.hp / P.maxHp})`; $('ps-hp-t').textContent = `${Math.ceil(P.hp)} / ${P.maxHp}`;
+  $('ps-xp').style.transform = `scaleX(${P.xp / P.xpNext})`; $('ps-xp-t').textContent = `${Math.floor(P.xp)} / ${P.xpNext}`;
+  const tiles = [['Tiempo', fmtTime(G.time)], ['Bajas', G.kills.toLocaleString('es')], ['Nidos capturados', G.nestsKilled], ['Mejor racha', 'x' + (G.bestStreak || 0)],
+    ['Esencia', `${Math.floor(G.essence)} · +${essenceRate().toFixed(1).replace('.', ',')}/s`], ['Núcleos', cores.length], ['Regiones', hexes.filter((h) => h.state === CLAIMED).length], ['Corrupción', corrPct() + '%']];
+  $('ps-tiles').innerHTML = tiles.map(([l, v]) => `<div class="ps-tile"><b>${v}</b><span>${l}</span></div>`).join('');
+  const item = (icon, name, lv, desc) => `<div class="ps-item"><span><img src="${iconURL(icon)}" alt=""></span><div><b>${name}<em>Nv ${lv}</em></b><p>${desc}</p></div></div>`;
+  const wk = Object.keys(P.weapons), rk = Object.keys(P.passives);
+  $('ps-wn').textContent = `${wk.length} de ${MAX_WEAPONS}`; $('ps-rn').textContent = `${rk.length} de ${MAX_PASSIVES}`;
+  $('ps-weapons').innerHTML = wk.map((id) => item(WEAPONS[id].icon, WEAPONS[id].name, P.weapons[id], WEAPONS[id].desc[0])).join('');
+  $('ps-relics').innerHTML = rk.length ? rk.map((id) => item(PASSIVES[id].icon, PASSIVES[id].name, P.passives[id], PASSIVES[id].desc)).join('') : '<p class="ps-empty">Aún no llevas reliquias. Aparecen en las cartas al subir de nivel.</p>';
+  const pct = (v) => Math.round(v * 100) + '%';
+  const rows = [
+    ['Vida máxima', P.maxHp, 120, (v) => v],
+    ['Daño', P.dmgMul, 1, pct],
+    ['Recarga', P.cdMul, 1, pct, true],
+    ['Área', P.area, 1, pct],
+    ['Velocidad', P.speed / 6.2, 1, pct],
+    ['Radio de recogida', P.pickup, 3.2, (v) => v.toFixed(1)],
+    ['Regeneración', P.regen, 0.5, (v) => v.toFixed(1) + '/s'],
+    ['Resistencia a la corrupción', P.corrRes, 0, pct],
+    ['Reparación de núcleos', G_CORE.regen, 0, (v) => v.toFixed(1) + '/s'],
+  ];
+  $('ps-stats').innerHTML = rows.map(([l, v, base, f, lower]) => {
+    const better = lower ? v < base - 1e-6 : v > base + 1e-6, worse = lower ? v > base + 1e-6 : v < base - 1e-6;
+    return `<div class="ps-stat"><span>${l}</span><b class="${better ? 'up' : worse ? 'down' : ''}">${f(v)}</b></div>`;
+  }).join('');
+}
+$('btn-pguide').addEventListener('click', () => { openGuide(null); });
+$('btn-psettings').addEventListener('click', () => { openSettings(); });
+
+/* ---------------- menu wiring ---------------- */
+function openSettings() { $('set-shake').checked = SET.shake; $('set-dmg').checked = SET.dmg; syncSoundBtn(); $('set-msg').textContent = ''; openPanel('scr-settings'); }
+document.querySelectorAll('img[data-ico]').forEach((i) => (i.src = iconURL(i.dataset.ico)));
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+  const go = b.dataset.go; sfx('pickup');
+  if (go === 'play') { if (!SET.guideSeen) openGuide('play'); else { initAudio(); applySound(); newGame(); } }
+  else if (go === 'upgrades') { buildUpgrades(); openPanel('scr-upgrades'); }
+  else if (go === 'arsenal') { buildArsenal(b.dataset.tab || 'weapons'); openPanel('scr-arsenal'); }
+  else if (go === 'guide') openGuide(null);
+  else if (go === 'settings') openSettings();
+}));
+document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', closePanel));
+$('set-guide').addEventListener('click', () => openGuide(null));
 $('tap-start').addEventListener('click', leaveTap);
 $('btn-sound').addEventListener('click', () => { SET.sound = !SET.sound; saveJSON('un.settings', SET); applySound(); });
 $('btn-full').addEventListener('click', () => {
@@ -2510,6 +2754,12 @@ function renderStage(dt) {
 addEventListener('keydown', (e) => {
   if (e.repeat && (e.code === 'Space' || e.code === 'KeyR')) return;
   if (!$('tap-start').hidden) { if (!['Tab', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'ControlLeft', 'MetaLeft'].includes(e.code)) { e.preventDefault(); leaveTap(); } return; }
+  const openP = PANELS.find((id) => !$(id).hidden);
+  if (openP) {
+    if (openP === 'scr-guide') { if (e.code === 'ArrowRight') guideStep(1); else if (e.code === 'ArrowLeft') guideStep(-1); else if (e.code === 'Escape') closeGuide(); }
+    else if (e.code === 'Escape') closePanel();
+    return;
+  }
   if (G.state === 'title') { if (e.code === 'Escape' && $('scr-menu').hidden) showMenu(); return; }
   keys.add(e.code);
   if (G.state === 'levelup' && ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].includes(e.code)) { pickOption(+e.code.slice(-1) - 1); e.preventDefault(); return; }
@@ -2658,7 +2908,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { G, P, B, DEF, defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { G, P, B, DEF, levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();
