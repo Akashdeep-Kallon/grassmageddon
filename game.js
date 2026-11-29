@@ -381,13 +381,13 @@ const hexLineGeo = new THREE.BufferGeometry();
 }
 // the borders stay hidden: they only show in a circle around the guardian, and flash map-wide when a region changes hands
 const hexLineMat = new THREE.ShaderMaterial({
-  uniforms: { uP: { value: new THREE.Vector3() }, uFlash: { value: 0 }, uOn: { value: 0 } },
+  uniforms: { uP: { value: new THREE.Vector3() }, uFlash: { value: 0 }, uOn: { value: 0 }, uAll: { value: 0 } },
   vertexShader: 'attribute vec3 lcol; varying vec3 vC; varying vec3 vW; void main(){ vC = lcol; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: 'uniform vec3 uP; uniform float uFlash; uniform float uOn; varying vec3 vC; varying vec3 vW; void main(){ float d = distance(vW.xz, uP.xz); float a = (smoothstep(8.5, 2.5, d) * 0.8 + uFlash) * uOn; if (a < 0.02) discard; gl_FragColor = vec4(vC * (1.0 + uFlash * 0.6), clamp(a, 0.0, 1.0)); }',
+  fragmentShader: 'uniform vec3 uP; uniform float uFlash; uniform float uOn; uniform float uAll; varying vec3 vC; varying vec3 vW; void main(){ float d = distance(vW.xz, uP.xz); float a = (max(smoothstep(8.5, 2.5, d) * 0.8, uAll) + uFlash) * uOn; if (a < 0.02) discard; gl_FragColor = vec4(vC * (1.0 + uFlash * 0.6), clamp(a, 0.0, 1.0)); }',
   transparent: true, depthWrite: false,
 });
 const hexLines = new THREE.LineSegments(hexLineGeo, hexLineMat);
-hexLines.frustumCulled = false; scene.add(hexLines);
+hexLines.frustumCulled = false; hexLines.renderOrder = 4; scene.add(hexLines); // drawn after the fog, so locked borders show through it in the build phase
 function colorHexLines() {
   const a = hexLineGeo.attributes.lcol.array;
   hexes.forEach((h, n) => { const c = HEX_COL[h.state]; for (let v = 0; v < 12; v++) { const o = (n * 12 + v) * 3; a[o] = c.r; a[o + 1] = c.g; a[o + 2] = c.b; } });
@@ -2209,6 +2209,10 @@ function updateFx(dt) {
   G.lineFlash = Math.max(0, (G.lineFlash || 0) - dt * 0.5);
   hexLineMat.uniforms.uFlash.value = G.lineFlash * G.lineFlash * 0.7;
   hexLineMat.uniforms.uOn.value = G.state === 'title' || G.state === 'over' ? 0 : 1;
+  // build phase: every hexagon border shows and the fog thins out so the whole map reads at a glance
+  const editing = G.phase === 'build' && (G.state === 'play' || G.state === 'paused');
+  G.hexAll = lerp(G.hexAll || 0, editing ? 0.85 : 0, Math.min(1, dt * 6)); hexLineMat.uniforms.uAll.value = G.hexAll;
+  fogLayers.forEach((f, k) => (f.uniforms.uAlpha.value = [0.95, 0.6][k] * (1 - 0.5 * G.hexAll)));
   hexLineMat.uniforms.uP.value.set(P.x, 0, P.z);
   updateParticles(dt); updateDmgNums(dt);
   G.shake = Math.max(0, G.shake - dt * 1.8); G.hurt = Math.max(0, G.hurt - dt * 1.6); G.flash = Math.max(0, G.flash - dt * 2.2);
