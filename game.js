@@ -658,7 +658,7 @@ const staticColliders = [];
   }
 }
 
-/* ---------------- cores (home core + captured nests) ---------------- */
+/* ---------------- cores (home core + beacons placed by the player) ---------------- */
 const cores = [];
 let mainCore = null;
 const G_CORE = { regen: 0, aura: 0 }; // shared upgrades from the "Vínculo del Núcleo" relic
@@ -932,8 +932,8 @@ function hurtCore(c, d, src = 'swarm') {
     const n = spawnNest(c.x, c.z, false);
     n.hp = n.maxHp * 0.7; n.guardT = 0;
     for (let k = 0; k < 3 + Math.floor(G.wave / 2); k++) { const a = (k * TAU) / 4; spawnEnemy(pickType(false, n.tier), c.x + Math.cos(a) * 2.5, c.z + Math.sin(a) * 2.5, { mode: 'guard', nest: n, home: [c.x, c.z], delay: 0.5 + k * 0.1 }); }
-    snapTerritory('Núcleo perdido');
-    banner('El enjambre ha tomado un núcleo', 'Ahora es un nido: destrúyelo para recuperarlo', false, 2.6); sfx('lost'); G.shake = 0.6;
+    snapTerritory('Baliza perdida');
+    banner('El enjambre ha tomado una baliza', 'Ahora es un nido: destrúyelo y recuperarás la baliza', false, 2.6); sfx('lost'); G.shake = 0.6;
   }
 }
 
@@ -1077,35 +1077,29 @@ function enterFrenzy(n) {
   for (let k = 0; k < brood; k++) { const a = (k / brood) * TAU; spawnEnemy(pickType(n.boss, n.tier), n.x + Math.cos(a) * (n.r + 1.2), n.z + Math.sin(a) * (n.r + 1.2), { mode: 'aggro', nest: n, home: [n.x, n.z], delay: 0.2 + k * 0.08 }); }
   for (const e of enemies) if (e.mode !== 'aggro' && Math.hypot(e.x - n.x, e.z - n.z) < 28) { e.back = e.mode; e.mode = 'aggro'; }
 }
-/* a destroyed nest is captured: it becomes an outpost core, its region is claimed,
-   the regions around it open up, and the brood inside bursts out in retaliation */
-function captureNest(n, idx) {
+/* a destroyed nest is gone for good: crystals, a burst of purity and one beacon (baliza) to place
+   between hordes. The brood inside bursts out and goes for your cores. */
+function destroyNest(n, idx) {
   const s = n.boss ? 1.6 : 1;
   emit(n.x, 1, n.z, n.boss ? 90 : 55, [0xff2a55, 0x8c4dff, 0xffb347, 0x1a0a22], { speed: 9, up: 9, life: 1.1, size: 0.3 });
   emit(n.x, 1, n.z, 30, [0x5cf2c8, 0xffffff], { speed: 7, up: 6, life: 1, size: 0.18, grav: 2 });
-  ring(n.x, n.z, 7 * s, 0x5cf2c8, 0.7); ring(n.x, n.z, 4 * s, 0xff2a55, 0.4);
+  ring(n.x, n.z, 7 * s, 0xffd36a, 0.7); ring(n.x, n.z, 4 * s, 0xff2a55, 0.4);
   for (let k = 0; k < (n.boss ? 10 : 5); k++) dropGem(n.x + rand(-1.5, 1.5), n.z + rand(-1.5, 1.5), n.boss ? 8 : 4, 'big');
   if (Math.random() < 0.5 || n.boss) dropGem(n.x, n.z + 1.5, 0, 'heart');
   scene.remove(n.m.g); nests.splice(idx, 1);
-  // its guards and any group still forming turn on the new core
+  // its guards and any group still forming go for your cores
   for (const e of enemies) if (e.nest === n) { e.nest = null; if (e.mode === 'guard' || e.mode === 'gather') e.mode = 'attack'; e.back = 'attack'; }
   purifyCircle(n.x, n.z, HEX_R * 0.8, 6);
-  const h = hexes[n.hex];
-  if (h) {
-    if (h.state !== CLAIMED) setHexState(h, CLAIMED);
-    let opened = 0; for (const k of h.nb) if (hexes[k].state === LOCKED) { setHexState(hexes[k], WILD); opened++; }
-    G.lastOpened = opened;
-  }
-  const c = addCore(n.x, n.z, false); c.born = 1;
-  snapTerritory(n.boss ? 'Colmena Madre capturada' : 'Nido capturado');
-  // retaliation: the brood hatches around the remains and goes for the new core
+  G.posts = (G.posts || 0) + 1;
+  snapTerritory(n.boss ? 'Colmena Madre destruida' : 'Nido destruido');
+  // retaliation: the brood hatches around the remains
   const brood = Math.min(30, Math.round((5 + G.wave * 2) * (n.boss ? 1.6 : 1)));
   for (let k = 0; k < brood; k++) {
     const a = (k / brood) * TAU + rand(0.3), d = rand(4.5, 7);
     spawnEnemy(k % 4 === 3 && G.wave >= 2 ? 'spitter' : k % 7 === 6 && G.wave >= 3 ? 'brute' : 'crawler', n.x + Math.cos(a) * d, n.z + Math.sin(a) * d, { mode: 'attack', delay: 0.6 + k * 0.06, home: [n.x + Math.cos(a) * 3, n.z + Math.sin(a) * 3] });
   }
   G.nestsKilled++; G.nestsKilled_wave++; G.shake = 0.7; G.flash = 0.5; sfx('nest'); sfx('horn');
-  banner(n.boss ? '¡Colmena Madre capturada!' : '¡Nido capturado!', `Ahora es un núcleo · sus crías contraatacan${G.lastOpened ? ` · ${G.lastOpened} regiones nuevas` : ''}`, true, 2.6);
+  banner(n.boss ? '¡Colmena Madre destruida!' : '¡Nido destruido!', `+1 baliza (tienes ${G.posts}) · colócala entre hordas · sus crías contraatacan`, true, 2.6);
 }
 function nestsIn(h) { let k = 0; for (const n of nests) if (n.hex === h.idx) k++; return k; }
 /* where nests grow: in the six regions around the home one, but on their outer side, never pressed
@@ -1121,7 +1115,7 @@ function pickNestSpot(boss = false) {
     if (!cand.length) continue;
     const score = (h) => {
       let s = nests.length ? (0.9 * Math.min(...nests.map((n) => Math.abs(angDiff(ang(n), ang(h)))))) / Math.PI : 0.45; // a new side: attacks come from several directions
-      if (h.nb.some((k) => cores.some((c) => !c.main && c.hex === k))) s += 0.5; // pressure on a captured core
+      if (h.nb.some((k) => cores.some((c) => !c.main && c.hex === k))) s += 0.5; // pressure on a beacon
       if (h.state === WILD) s += 0.25;
       if (Math.hypot(h.x - P.x, h.z - P.z) < 14) s -= 0.6; // not right on top of the guardian
       return s - 0.9 * nestsIn(h) - (distC(h.x, h.z) / 60) * 0.5 + rand(0, 0.45);
@@ -1184,7 +1178,7 @@ function updateGroups(dt) {
         g.launched = true;
         if (g.burrow) { startBurrow(g); continue; }
         for (const e of enemies) if (e.group === g) { if (e.mode === 'gather') e.mode = 'attack'; if (e.back === 'gather') e.back = 'attack'; e.group = null; }
-        const where = !cores.includes(g.target) ? 'tus núcleos' : g.target.main ? 'el núcleo de vida' : 'un núcleo capturado';
+        const where = !cores.includes(g.target) ? 'tus núcleos' : g.target.main ? 'el núcleo de vida' : 'una baliza';
         toast(`${G.firstRaid ? 'Un grupo de ataque marcha hacia' : '¡Primer ataque! Un grupo marcha hacia'} ${where}`); G.firstRaid = true; sfx('horn');
       }
     } else if (g.buried) updateBurrow(g, dt);
@@ -1300,7 +1294,7 @@ function updateNests(dt) {
     n.m.sac.material = n.flash > 0 ? nestMats.flash : n.frenzy || n.boss || n.tier >= 3 ? nestMats.sacBoss : nestMats.sac;
     n.m.fg.scale.x = Math.max(0.001, n.hp / n.maxHp); n.m.fg.position.x = (-(1 - n.m.fg.scale.x) * n.m.w) / 2;
     n.m.bar.quaternion.copy(camera.quaternion);
-    if (n.hp <= 0) { captureNest(n, k); continue; }
+    if (n.hp <= 0) { destroyNest(n, k); continue; }
     if (G.phase !== 'invasion') continue;
     if (n.frenzy) {
       n.shieldT = Math.max(0, n.shieldT - dt);
@@ -1483,7 +1477,7 @@ const DEF = {
     desc: 'Lanza bombas lentas con daño en área a los grupos. No puede disparar de cerca.' },
   beacon: { name: 'Faro Purificador', icon: 'beacon', size: 2, cost: [70, 105, 155], hp: [110, 150, 200], range: [5, 6, 7], rate: [3, 2.7, 2.4], slow: [0.35, 0.42, 0.5],
     desc: 'Limpia la corrupción a su alrededor y ralentiza al enjambre.' },
-  wall: { name: 'Muro de Zarzas', icon: 'wall', size: 1, cost: [10, 15, 25], hp: [160, 270, 420],
+  wall: { name: 'Muro de Zarzas', icon: 'wall', size: 1, cost: [3, 8, 14], hp: [160, 270, 420],
     desc: 'Bloquea el paso: el enjambre lo rodea o lo rompe, y se pincha al golpearlo.' },
   trap: { name: 'Trampa de Espinas', icon: 'trap', size: 1, cost: [30, 45, 70], dmg: [40, 60, 85], range: [1.6, 1.8, 2], rate: [4, 3.5, 3],
     desc: 'Escondida en el suelo: estalla cuando pasa el enjambre y se rearma sola.' },
@@ -1575,9 +1569,49 @@ function footprint(wx, wz, size) {
 /* how much you may build grows with your territory, like the limits per town hall in Clash of Clans */
 function defLimit(type) {
   const r = hexes.filter((h) => h.state === CLAIMED).length - 1;
-  return { tower: 2 + r, mortar: 1 + Math.floor(r / 2), beacon: 1 + Math.floor(r / 2), wall: 24 + 12 * r, trap: 3 + r }[type];
+  return { tower: 2 + r, mortar: 1 + Math.floor(r / 2), beacon: 1 + Math.floor(r / 2), wall: 64 + 16 * r, trap: 3 + r }[type];
 }
 const defCount = (type) => buildings.filter((b) => b.type === type).length;
+/* beacons (balizas): one charge per destroyed nest, placed between hordes in a region next to your
+   territory, one per region. Each one claims its region, earns essence and opens the fog around it,
+   but it is one more thing to defend — and each structure costs more than the last one. */
+const POST = { name: 'Baliza', icon: 'bond', hp: 300, rate: 0.75, desc: 'Reclama la región donde la pongas: genera esencia, abre las regiones vecinas y sube el límite de defensas. Si el enjambre la destruye, se convierte en un nido.' };
+const SHOP_KEYS = ['post', ...DEF_KEYS];
+const PRICE_GROW = { tower: 0.3, mortar: 0.35, beacon: 0.3, wall: 0.02, trap: 0.2 };
+const postPrice = () => 40 + 30 * (cores.length - 1);
+function priceOf(type) { return type === 'post' ? postPrice() : Math.round(DEF[type].cost[0] * (1 + PRICE_GROW[type] * defCount(type))); }
+function postReason(x, z) {
+  const i = tileAt(x, z); if (i < 0 || !inMap[i]) return 'Fuera del páramo';
+  const h = hexes[hexOf[i]];
+  if (h.state === CLAIMED) return 'Esta región ya es tuya: una baliza por región';
+  if (h.state === LOCKED || !h.nb.some((k) => hexes[k].state === CLAIMED)) return 'Solo en regiones junto a tu territorio';
+  if (nests.some((n) => n.hex === h.idx)) return 'Hay un nido en esta región';
+  if (Math.hypot(x - h.x, z - h.z) > HEX_R * 0.62) return 'Acércala al centro de la región';
+  let busy = false; forTilesInCircle(x, z, (OUT_PLAZA + 0.6) * TILE, (t) => { if (t >= 0 && tileB[t]) busy = true; });
+  if (busy) return 'Hay una defensa en medio';
+  for (const c of staticColliders) if (Math.hypot(c.x - x, c.z - z) < c.r + 2) return 'Ese espacio ya está ocupado';
+  if (!G.posts) return 'No te quedan balizas: destruye nidos';
+  if (G.essence < postPrice()) return 'Te falta esencia';
+  return '';
+}
+function placePost(x, z) {
+  const h = hexes[hexAt(x, z)], cost = postPrice();
+  G.essence -= cost; G.posts--;
+  purifyCircle(x, z, HEX_R * 0.6, 6);
+  setHexState(h, CLAIMED);
+  let opened = 0; for (const k of h.nb) if (hexes[k].state === LOCKED) { setHexState(hexes[k], WILD); opened++; }
+  const c = addCore(x, z, false); c.born = 1;
+  ring(x, z, 7, 0x5cf2c8, 0.7); emit(x, 1, z, 40, [0x5cf2c8, 0xffffff, 0xffd36a], { speed: 7, up: 7, life: 1, size: 0.2 });
+  sfx('nest'); G.flash = 0.3; G.shake = 0.3;
+  snapTerritory('Baliza colocada'); buildGrid();
+  toast(`Región reclamada${opened ? ` · ${opened} ${opened === 1 ? 'región nueva' : 'regiones nuevas'} a la vista` : ''}`);
+}
+function makePostGhost() {
+  const g = new THREE.Group(), m = buildCoreMesh(false);
+  m.g.traverse((o) => { if (o.isMesh) { o.material = ghostOk; o.castShadow = false; } });
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(OUT_PLAZA * TILE + 0.5, 28), padOk); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.14;
+  g.add(m.g, pad); g.userData = { model: m.g, pad }; scene.add(g); return g;
+}
 const atLimit = (type) => defCount(type) >= defLimit(type);
 function defensePower() { let p = 0; for (const b of buildings) if (b.type === 'tower' || b.type === 'mortar') p += b.lvl * (b.type === 'mortar' ? 1.5 : 1); else if (b.type === 'beacon') p += 0.5 * b.lvl; return p; }
 function placeReason(fp, ignore = null) {
@@ -1598,10 +1632,10 @@ function occupy(b, on) {
   if (b.type !== 'trap') { refreshPassable(); refreshFlow(); }
   updateWallArms();
 }
-function placeBuilding(type, fp) {
+function placeBuilding(type, fp, paid = DEF[type].cost[0]) {
   const d = DEF[type], parts = buildDefenseMesh(type);
   parts.g.position.set(fp.x, 0, fp.z); scene.add(parts.g);
-  const b = { type, lvl: 1, x: fp.x, z: fp.z, tiles: fp.tiles, size: d.size, rad: d.size * TILE * 0.5, hp: d.hp ? d.hp[0] : 1, maxHp: d.hp ? d.hp[0] : 1, cd: rand(0.5), parts, invested: d.cost[0], armed: true, popT: 0, hurtT: 0, born: 0 };
+  const b = { type, lvl: 1, x: fp.x, z: fp.z, tiles: fp.tiles, size: d.size, rad: d.size * TILE * 0.5, hp: d.hp ? d.hp[0] : 1, maxHp: d.hp ? d.hp[0] : 1, cd: rand(0.5), parts, invested: paid, armed: true, popT: 0, hurtT: 0, born: 0 };
   buildings.push(b); G.built = (G.built || 0) + 1; occupy(b, true); setLevelLook(b);
   emit(fp.x, 0.4, fp.z, 12, [0x8a6a4a, 0x5cf2c8], { speed: 3, up: 3, life: 0.5 }); sfx('coin');
   return b;
@@ -1671,8 +1705,14 @@ function cancelPlace() {
 }
 function startPlace(type) {
   if (G.phase !== 'build') return;
-  const cost = DEF[type].cost[0];
-  if (atLimit(type)) { toast(`Límite de ${DEF[type].name.toLowerCase()}: ${defLimit(type)}. Captura más regiones para construir más.`); sfx('hurt'); return; }
+  const nope = () => { sfx('hurt'); const c = $('shop-' + type); c?.classList.remove('nope'); void c?.offsetWidth; c?.classList.add('nope'); };
+  if (type === 'post') {
+    if (!G.posts) { toast('No te quedan balizas: cada nido que destruyas te da una'); nope(); return; }
+    if (G.essence < postPrice()) { toast(`Te falta esencia: la baliza cuesta ${postPrice()}`); nope(); return; }
+    cancelPlace(); selectBuilding(null); B.placing = 'post'; B.ghost = makePostGhost(); renderShop(); return;
+  }
+  const cost = priceOf(type);
+  if (atLimit(type)) { toast(`Límite de ${DEF[type].name.toLowerCase()}: ${defLimit(type)}. Coloca balizas para reclamar más regiones.`); sfx('hurt'); return; }
   if (G.essence < cost) { toast(`Te falta esencia: ${DEF[type].name} cuesta ${cost}`); sfx('hurt'); const c = $('shop-' + type); c?.classList.remove('nope'); void c?.offsetWidth; c?.classList.add('nope'); return; }
   cancelPlace(); selectBuilding(null);
   B.placing = type; B.ghost = makeGhost(type); renderShop();
@@ -1703,20 +1743,28 @@ function selectBuilding(b) {
 }
 const shopDrag = { on: false, x: 0, s: 0, moved: false };
 function shopMore(k) {
+  if (k === 'post') {
+    const n = cores.length - 1, price = postPrice();
+    return `<span class="sc-more"><span><span class="sc-tag">Una por región · 1 por nido destruido</span><span class="sc-desc">${POST.desc}</span>
+    <span class="sc-tab two"><span>Esencia</span><b class="c">+${String(POST.rate).replace('.', ',')}/s</b><span>Vida</span><b>${POST.hp}</b><span>Coste ahora</span><b class="c">${price}</b><span>La siguiente</span><b class="c">${price + 30}</b></span>
+    <span class="sc-lim${G.posts ? '' : ' full'}">${G.posts ? `Tienes ${G.posts} para colocar · ${n} ${n === 1 ? 'colocada' : 'colocadas'}` : 'Destruye nidos para conseguir balizas'}</span></span></span>`;
+  }
   const d = DEF[k], num = (v) => String(v).replace('.', ',');
-  const rows = [['Coste', d.cost, (v) => v, 'c'], ['Vida', d.hp, num], ['Daño', d.dmg, num], ['Alcance', d.range, num], ['Área', d.splash, num], ['Cadencia', d.rate, (v) => num(v.toFixed(1)) + ' s'], ['Ralentiza', d.slow, (v) => Math.round(v * 100) + '%']].filter((r) => r[1]);
+  const cost = [priceOf(k), d.cost[1], d.cost[2]];
+  const rows = [['Coste', cost, (v) => v, 'c'], ['Vida', d.hp, num], ['Daño', d.dmg, num], ['Alcance', d.range, num], ['Área', d.splash, num], ['Cadencia', d.rate, (v) => num(v.toFixed(1)) + ' s'], ['Ralentiza', d.slow, (v) => Math.round(v * 100) + '%']].filter((r) => r[1]);
   const owned = defCount(k), lim = defLimit(k), full = owned >= lim;
-  return `<span class="sc-more"><span><span class="sc-tag">Tamaño ${d.size}×${d.size} · hasta nivel ${MAX_BLV}</span><span class="sc-desc">${d.desc}</span>
-    <span class="sc-tab"><span></span><em>Nv 1</em><em>Nv 2</em><em>Nv 3</em>${rows.map(([l, a, f, c]) => `<span>${l}</span>${a.map((v) => `<b class="${c || ''}">${f(v)}</b>`).join('')}`).join('')}</span>
-    <span class="sc-lim${full ? ' full' : ''}">${full ? 'Límite alcanzado: captura más regiones' : `Puedes construir ${lim - owned} más`}</span></span></span>`;
+  return `<span class="sc-more"><span><span class="sc-tag">Tamaño ${d.size}×${d.size} · cada una cuesta más</span><span class="sc-desc">${d.desc}</span>
+    <span class="sc-tab"><span></span><em>Nueva</em><em>Nv 2</em><em>Nv 3</em>${rows.map(([l, a, f, c]) => `<span>${l}</span>${a.map((v) => `<b class="${c || ''}">${f(v)}</b>`).join('')}`).join('')}</span>
+    <span class="sc-lim${full ? ' full' : ''}">${full ? 'Límite alcanzado: coloca balizas' : `Puedes construir ${lim - owned} más · la siguiente costará ${Math.round(d.cost[0] * (1 + PRICE_GROW[k] * (owned + 1)))}`}</span></span></span>`;
 }
 function renderShop() {
   const shop = $('shop'); if (!shop) return;
-  shop.parentElement.parentElement.style.setProperty('--n', DEF_KEYS.length);
-  shop.innerHTML = DEF_KEYS.map((k, n) => {
-    const d = DEF[k], cost = d.cost[0], owned = defCount(k), lim = defLimit(k), full = owned >= lim, poor = G.essence < cost || full;
-    return `<button class="scard${B.placing === k ? ' on' : ''}${poor ? ' poor' : ''}" type="button" id="shop-${k}" data-b="${k}">
-      <span class="sc-key">${n + 1}</span><span class="sc-own${full ? ' full' : ''}">${owned}/${lim}</span>
+  shop.parentElement.parentElement.style.setProperty('--n', SHOP_KEYS.length);
+  shop.innerHTML = SHOP_KEYS.map((k, n) => {
+    const post = k === 'post', d = post ? POST : DEF[k], cost = priceOf(k);
+    const owned = post ? 0 : defCount(k), lim = post ? 0 : defLimit(k), full = post ? !G.posts : owned >= lim, poor = G.essence < cost || full;
+    return `<button class="scard${post ? ' post' : ''}${B.placing === k ? ' on' : ''}${poor ? ' poor' : ''}" type="button" id="shop-${k}" data-b="${k}">
+      <span class="sc-key">${n + 1}</span><span class="sc-own${full ? ' full' : ''}">${post ? '×' + (G.posts || 0) : `${owned}/${lim}`}</span>
       <span class="sc-art"><img src="${iconURL(d.icon)}" alt="" draggable="false"></span>
       <span class="sc-name">${d.name}</span>${shopMore(k)}
       <span class="sc-cost"><img src="${iconURL('essence')}" alt="" draggable="false">${cost}</span></button>`;
@@ -1780,9 +1828,14 @@ function updateBuild(dt) {
   B.camX = clamp(B.camX + mvx * 24 * dt * B.zoom * 0.6, -62, 62); B.camZ = clamp(B.camZ + mvz * 24 * dt * B.zoom * 0.6, -62, 62);
   const w = mouseWorld(), tip = $('build-tip');
   const type = B.drag ? B.drag.type : B.placing;
-  if (type && w && B.ghost) {
+  if (type === 'post' && w && B.ghost) {
+    const i = tileAt(w[0], w[1]), x = i >= 0 ? tx(i) : w[0], z = i >= 0 ? tz(i) : w[1], reason = postReason(x, z);
+    B.fp = { x, z, post: true }; B.reason = reason;
+    B.ghost.position.set(x, 0, z); tintGhost(B.ghost, !reason);
+    if (reason) { tip.hidden = false; tip.textContent = reason; tip.style.transform = `translate(${B.mx + 16}px, ${B.my + 14}px)`; } else tip.hidden = true;
+  } else if (type && w && B.ghost) {
     const fp = footprint(w[0], w[1], DEF[type].size);
-    const reason = placeReason(fp, B.drag) || (!B.drag && atLimit(type) ? 'Límite alcanzado: captura más regiones' : '') || (!B.drag && G.essence < DEF[type].cost[0] ? 'Te falta esencia' : '');
+    const reason = placeReason(fp, B.drag) || (!B.drag && atLimit(type) ? 'Límite alcanzado: coloca balizas' : '') || (!B.drag && G.essence < priceOf(type) ? 'Te falta esencia' : '');
     B.fp = fp; B.reason = reason;
     B.ghost.position.set(fp.x, 0, fp.z); tintGhost(B.ghost, !reason);
     if (reason) { tip.hidden = false; tip.textContent = reason; tip.style.transform = `translate(${B.mx + 16}px, ${B.my + 14}px)`; } else tip.hidden = true;
@@ -1794,16 +1847,17 @@ function updateBuild(dt) {
 function updateBuildSide() {
   $('bs-core-fill').style.transform = `scaleX(${mainCore.hp / mainCore.maxHp})`; $('bs-core-text').textContent = `${Math.ceil(mainCore.hp)} / ${mainCore.maxHp}`;
   const reg = hexes.filter((h) => h.state === CLAIMED).length;
-  $('bs-facts').innerHTML = [[reg, reg === 1 ? 'Región' : 'Regiones'], [cores.length, cores.length === 1 ? 'Núcleo' : 'Núcleos'], [buildings.length, 'Defensas']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('bs-facts').innerHTML = [[reg, reg === 1 ? 'Región' : 'Regiones'], [G.posts || 0, G.posts === 1 ? 'Baliza' : 'Balizas'], [buildings.length, 'Defensas']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   const g = $('bs-map').getContext('2d'); g.clearRect(0, 0, 140, 140); g.drawImage(mm, 0, 0, 140, 140);
 }
 function tryPlaceHere() {
   const type = B.placing; if (!type || !B.fp) return false;
   if (B.reason) { sfx('hurt'); return false; }
-  const cost = DEF[type].cost[0];
-  G.essence -= cost; placeBuilding(type, B.fp);
+  if (type === 'post') { placePost(B.fp.x, B.fp.z); cancelPlace(); return true; }
+  const cost = priceOf(type);
+  G.essence -= cost; placeBuilding(type, B.fp, cost);
   // walls and traps keep the tool in hand, like painting walls in Clash of Clans
-  if ((type === 'wall' || type === 'trap') && G.essence >= cost && !atLimit(type)) renderShop(); else cancelPlace();
+  if ((type === 'wall' || type === 'trap') && G.essence >= priceOf(type) && !atLimit(type)) renderShop(); else cancelPlace();
   return true;
 }
 canvas.addEventListener('mousemove', (e) => {
@@ -1853,7 +1907,7 @@ addEventListener('mouseup', (e) => { if (e.button === 1) B.rotDrag = false; });
 function targetFrom(x, z, range, minR = 0) {
   let best = null, bd = range;
   for (const e of enemies) { if (e.spawnT > 0) continue; const d = Math.hypot(e.x - x, e.z - z); if (d < bd && d >= minR) { bd = d; best = e; } }
-  return best; // nests are left alone on purpose: only Vela can capture them
+  return best; // nests are left alone on purpose: only Vela can destroy them
 }
 function nearestSolid(x, z) { let best = null, bd = Infinity; for (const b of buildings) { if (b.type === 'trap') continue; const d = Math.hypot(b.x - x, b.z - z) - b.rad; if (d < bd) { bd = d; best = b; } } return best; }
 function updateBuildings(dt) {
@@ -1955,7 +2009,7 @@ function updateWave(dt) {
     G.waveTime += dt;
     // nobody wins by waiting behind walls: past a grace time (longer when the horde brings more nests) the swarm gets angrier and angrier
     const over = Math.max(0, G.waveTime - (70 + 22 * G.nestQuota)); G.pressure = 1 + over / 60;
-    if (over > 0 && !G.pressureWarned) { G.pressureWarned = true; banner('La plaga se impacienta', 'Mientras no captures sus nidos, cada ataque será más fuerte', false, 2.8); sfx('horn'); }
+    if (over > 0 && !G.pressureWarned) { G.pressureWarned = true; banner('La plaga se impacienta', 'Mientras no destruyas sus nidos, cada ataque será más fuerte', false, 2.8); sfx('horn'); }
     G.spreadAcc += dt * G.spreadRate * Math.sqrt(ccount + 12) * Math.min(3, G.pressure);
     const steps = Math.floor(G.spreadAcc); G.spreadAcc -= steps; spreadStep(steps);
     if (G.pendingNests > 0) {
@@ -1968,7 +2022,7 @@ function updateWave(dt) {
     }
     if (G.wave >= 3) { G.sporeT -= dt; if (G.sporeT <= 0) { G.sporeT = Math.max(16, 34 - G.wave * 1.5) * rand(0.8, 1.2); dropSpores(); } }
     updateSpores(dt);
-    // the horde is over once every nest is captured and the last of the swarm is dead (buried raids included)
+    // the horde is over once every nest is destroyed and the last of the swarm is dead (buried raids included)
     if (G.pendingNests === 0 && nests.length === 0 && parties.length === 0 && enemies.length === 0 && !groups.some((g) => g.buried)) beginPurge();
   } else if (G.phase === 'purging') {
     G.purgeT += dt; const dur = 3, t = Math.min(1, G.purgeT / dur), R = t * 60;
@@ -2320,14 +2374,14 @@ function updateHud(dt) {
   if (coresHp < lastCoreHp - 0.5) { hud.corePill.classList.remove('hurt'); void hud.corePill.offsetWidth; hud.corePill.classList.add('hurt'); }
   lastCoreHp = coresHp;
   const hurtOuts = cores.filter((c) => !c.main && c.hurtT > 0).length;
-  hud.coreWarn.hidden = !hurtOuts; if (hurtOuts) hud.coreWarn.textContent = hurtOuts === 1 ? '¡Un núcleo capturado bajo ataque!' : `¡${hurtOuts} núcleos capturados bajo ataque!`;
+  hud.coreWarn.hidden = !hurtOuts; if (hurtOuts) hud.coreWarn.textContent = hurtOuts === 1 ? '¡Una baliza bajo ataque!' : `¡${hurtOuts} balizas bajo ataque!`;
   hud.essRate.textContent = `+${essenceRate().toFixed(1).replace('.', ',')}/s`;
   hud.wavePill.textContent = `Horda ${G.wave}`;
   hud.timer.textContent = fmtTime(G.phase === 'calm' ? G.calmT : G.waveTime);
   hud.rec.textContent = REC.bestWave ? `Récord: horda ${REC.bestWave}` : 'Sin récord todavía';
   const ph = G.phase === 'invasion' ? ['INVASIÓN', ''] : G.phase === 'build' ? ['CONSTRUCCIÓN', 'calm'] : G.phase === 'calm' ? ['CALMA', 'calm'] : ['PURIFICANDO', 'purge'];
   hud.phase.textContent = ph[0]; hud.phase.className = 'pill phase ' + ph[1];
-  hud.nestMini.textContent = G.phase !== 'invasion' ? '' : nests.length ? `${nests.length} ${nests.length === 1 ? 'nido por capturar' : 'nidos por capturar'}` : `Quedan ${enemies.length}`;
+  hud.nestMini.textContent = G.phase !== 'invasion' ? '' : nests.length ? `${nests.length} ${nests.length === 1 ? 'nido por destruir' : 'nidos por destruir'}` : `Quedan ${enemies.length}`;
 }
 let toastTimer = null;
 function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200); }
@@ -2419,13 +2473,13 @@ function newGame() {
   for (const m of titleNests) scene.remove(m.g); titleNests.length = 0;
   clearEntities(); initMap(); resetPlayer(); applyMetaUpgrades(); rebuildBlades();
   lastCoreHp = mainCore.hp;
-  Object.assign(G, { state: 'play', phase: 'build', wave: 0, time: 0, waveTime: 0, calmT: 0, kills: 0, nestsKilled: 0, nestsKilled_wave: 0, nestQuota: 0, nestsSpawned: 0, pendingNests: 0, streak: 0, streakT: 0, pendingLevels: 0, blessing: false, shake: 0, hurt: 0, essence: 0, firstRaid: false, recorded: false, dmgTaken: {}, coreDmg: {}, history: [], bestStreak: 0, built: 0 });
+  Object.assign(G, { state: 'play', phase: 'build', wave: 0, time: 0, waveTime: 0, calmT: 0, kills: 0, nestsKilled: 0, nestsKilled_wave: 0, nestQuota: 0, nestsSpawned: 0, pendingNests: 0, posts: 0, streak: 0, streakT: 0, pendingLevels: 0, blessing: false, shake: 0, hurt: 0, essence: 0, firstRaid: false, recorded: false, dmgTaken: {}, coreDmg: {}, history: [], bestStreak: 0, built: 0 });
   setRecapPlaying(false);
   camTarget.set(P.x, 0, P.z);
   ['gameover', 'pause', 'levelup'].forEach((id) => ($(id).hidden = true));
   hideMenu();
   $('hud').hidden = false; renderLoadout();
-  G.essence = 60; enterBuild();
+  G.essence = 260; enterBuild(); // enough to ring the core with walls, or a few towers: your call
   banner('Defiende el núcleo', 'Construye tus primeras defensas', true, 2.2);
 }
 function gameOver(reason) {
@@ -2436,7 +2490,7 @@ function gameOver(reason) {
   snapTerritory(reason === 'core' ? 'El núcleo cae' : 'La guardiana cae');
   const maxReg = Math.max(...G.history.map((h) => h.claimed));
   const prevBest = REC.bestWave; recordRun();
-  const S = [['Tiempo', 'hourglass', Math.floor(G.time), fmtTime, '#ffd36a'], ['Nivel', 'bolt', P.level, null, '#ffb347'], ['Regiones máximas', 'hex', maxReg, null, '#5cf2c8'], ['Nidos capturados', 'nest', G.nestsKilled, null, '#ff3d68'],
+  const S = [['Tiempo', 'hourglass', Math.floor(G.time), fmtTime, '#ffd36a'], ['Nivel', 'bolt', P.level, null, '#ffb347'], ['Regiones máximas', 'hex', maxReg, null, '#5cf2c8'], ['Nidos destruidos', 'nest', G.nestsKilled, null, '#ff3d68'],
     ['Enemigos abatidos', 'crawler', G.kills, null, '#9a62ff'], ['Mejor racha', 'nova', G.bestStreak || 0, (v) => 'x' + v, '#ff9a3a'], ['Defensas construidas', 'tower', G.built || 0, null, '#9be86a'], ['Corrupción final', 'purge', corrPct(), (v) => v + '%', '#c07bff']];
   $('go-stats').innerHTML = S.map(([l, ic, , , c], i) => `<div class="go-stat" style="--i:${i};--sc:${c}"><img src="${iconURL(ic)}" alt=""><b id="go-s${i}">0</b><span>${l}</span></div>`).join('');
   S.forEach(([, , v, f], i) => countUp($('go-s' + i), v, f ? (x) => f(Math.round(x)) : undefined, 1000, 450 + i * 60));
@@ -2478,7 +2532,7 @@ function renderMenuStats() {
   $('menu-top').innerHTML = top.length
     ? top.map((x, i) => `<li class="gb-run r${i + 1}"><span class="gb-rank">${i + 1}</span><span><b>Horda ${x.w}</b><small>${fmtTime(x.t)} · nivel ${x.l} · ${x.n} ${x.n === 1 ? 'nido' : 'nidos'}</small></span><span class="gb-k">${x.k.toLocaleString('es')}<small>bajas</small></span></li>`).join('')
     : '<li class="gb-empty"><b>Aún no hay partidas</b>Juega una y tu mejor resultado aparecerá aquí.</li>';
-  $('menu-stats').innerHTML = [['Partidas', r.runs], ['Mejor horda', r.bestWave], ['Nidos capturados', r.nests], ['Enemigos abatidos', r.kills]]
+  $('menu-stats').innerHTML = [['Partidas', r.runs], ['Mejor horda', r.bestWave], ['Nidos destruidos', r.nests], ['Enemigos abatidos', r.kills]]
     .map(([l, v]) => `<div><b>${(+v || 0).toLocaleString('es')}</b><span>${l}</span></div>`).join('');
   $('pill-best').textContent = META.seeds.toLocaleString('es'); $('pill-wave').textContent = 'Horda ' + r.bestWave;
   const goal = r.bestWave + 1;
@@ -2545,13 +2599,13 @@ const SWARM_INFO = [
   ['crawler', 'Rastrero', 'Rápido', 'Corre en manada. Se agacha un instante, parpadea en rojo y salta sobre ti.'],
   ['spitter', 'Escupidor', 'A distancia', 'Se mueve de lado y dispara a donde vas a estar. Desde la horda 4, en ráfagas de tres.'],
   ['brute', 'Bruto', 'Duro', 'Marca una franja roja y carga en línea recta. Si falla, queda aturdido. Golpea núcleos y defensas.'],
-  ['nest', 'Nido', 'Objetivo', 'Cría enemigos y extiende la corrupción. Evoluciona, se expande y entra en frenesí. Destrúyelo para capturarlo.'],
+  ['nest', 'Nido', 'Objetivo', 'Cría enemigos y extiende la corrupción. Evoluciona, se expande y entra en frenesí. Destrúyelo y ganarás una baliza.'],
   ['nest', 'Colmena Madre', 'Jefe · cada 5 hordas', 'Un nido enorme y dorado que cría brutos y aguanta mucho más.'],
 ];
 const ARS = {
   weapons: { lead: 'Empiezas con el Orbe Arcano. El resto aparece al subir de nivel: hasta <b>4 armas</b>, cada una hasta nivel 5.', c: 'var(--c-teal)', items: () => Object.values(WEAPONS).map((w) => [w.icon, w.name, 'Arma', w.desc[0]]) },
   relics: { lead: 'Las reliquias son mejoras pasivas que eliges al subir de nivel: hasta <b>5</b>, cada una hasta nivel 5.', c: 'var(--c-violet)', items: () => Object.values(PASSIVES).map((p) => [p.icon, p.name, 'Reliquia', p.desc]) },
-  builds: { lead: 'Se construyen entre hordas con la <b>esencia</b> de tus núcleos y suben hasta nivel 3. Cuántas puedes tener depende de tus regiones.', c: 'var(--c-green)', items: () => DEF_KEYS.map((k) => [DEF[k].icon, DEF[k].name, `${DEF[k].cost[0]} de esencia`, DEF[k].desc]) },
+  builds: { lead: 'Se construyen entre hordas con la <b>esencia</b> de tus núcleos y suben hasta nivel 3. Cuántas puedes tener depende de tus regiones, y <b>cada estructura nueva cuesta más</b> que la anterior.', c: 'var(--c-green)', items: () => [[POST.icon, POST.name, '1 por nido destruido', POST.desc], ...DEF_KEYS.map((k) => [DEF[k].icon, DEF[k].name, `Desde ${DEF[k].cost[0]} de esencia`, DEF[k].desc])] },
   swarm: { lead: 'Conoce a la plaga antes de que ella te conozca a ti.', c: 'var(--c-crimson)', items: () => SWARM_INFO },
 };
 function buildArsenal(tab = 'weapons') {
@@ -2585,22 +2639,22 @@ const GUIDE = [
     pts: [['salt', 'Pasa cerca de los cristales: se acercan solos.'], ['edge', 'Cada nivel eliges 1 de 3 cartas: armas nuevas, mejoras o reliquias.'], ['bolt', 'Hasta <b>4 armas</b> y <b>5 reliquias</b>, cada una hasta nivel 5.']],
     art: [['salt', 22, 30, 44, '', 'bob'], ['salt', 38, 62, 36, '', 'bob'], ['salt', 16, 70, 40, '', 'bob'], ['vela', 52, 46, 84, '', ''], { t: 'chip', v: '¡Nivel 3!', x: 52, y: 16 }, ['bolt', 80, 30, 52, 'Arma', ''], ['heart', 80, 68, 52, 'Reliquia', '']] },
   { ch: 1, title: 'Hordas y nidos', lead: 'Cada horda trae <b>nidos</b>: uno en la primera y uno más en cada horda. Brotan en las regiones de alrededor y no paran de criar.',
-    pts: [['nest', 'Los nidos extienden la corrupción y sueltan enemigos.'], ['trophy', 'La horda termina cuando capturas todos sus nidos y acabas con el enjambre.'], ['potion', 'Al terminar, la corrupción retrocede, Vela se cura y eliges una bendición.']],
+    pts: [['nest', 'Los nidos extienden la corrupción y sueltan enemigos.'], ['trophy', 'La horda termina cuando destruyes todos sus nidos y acabas con el enjambre.'], ['potion', 'Al terminar, la corrupción retrocede, Vela se cura y eliges una bendición.']],
     art: [['nest', 20, 44, 56, 'Horda 1', 'bob'], ['nest', 50, 44, 72, 'Horda 2', 'bob'], ['nest', 80, 44, 92, 'Horda 3', 'bob'], { t: 'chip', v: '+1 nido por horda', x: 50, y: 82 }] },
-  { ch: 1, title: 'Captura los nidos', lead: 'Destruir un nido es <b>capturarlo</b>: en su lugar nace un núcleo tuyo.',
-    pts: [['bond', 'El núcleo nuevo genera esencia y amplía tu territorio.'], ['hex', 'Su región pasa a ser tuya y se abren las regiones vecinas.'], ['crawler', 'Sus crías salen de los restos y atacan el núcleo recién nacido: defiéndelo.']],
-    art: [['nest', 24, 46, 96, 'Nido', 'pulse'], { t: 'chip', v: '→', x: 50, y: 46 }, ['bond', 76, 46, 96, 'Tu núcleo', 'bob'], ['crawler', 64, 80, 40, '', 'bob'], ['crawler', 88, 78, 40, '', 'bob']] },
+  { ch: 1, title: 'Destruye los nidos', lead: 'Cada nido que destruyes te da <b>una baliza</b> para colocar entre hordas.',
+    pts: [['bond', 'La baliza reclama la región donde la pongas y genera esencia.'], ['hex', 'Solo una por región, y junto a tu territorio. Al ponerla se abren las regiones vecinas.'], ['crawler', 'Al morir el nido, sus crías salen de los restos y van a por tus núcleos.']],
+    art: [['nest', 24, 46, 96, 'Nido', 'pulse'], { t: 'chip', v: '→', x: 50, y: 46 }, ['bond', 76, 46, 96, '+1 baliza', 'bob'], ['crawler', 64, 80, 40, '', 'bob'], ['crawler', 88, 78, 40, '', 'bob']] },
   { ch: 1, title: 'Frenesí', lead: 'Cuando a un nido le queda poca vida, se defiende con todo.',
     pts: [['nest', 'Endurece su <b>caparazón</b> unos segundos y apenas recibe daño.'], ['brute', 'Suelta crías y llama a todo el enjambre cercano.'], ['purge', 'Lanza <b>ondas de choque</b>: el anillo rojo avisa justo antes. Aléjate.']],
     art: [{ t: 'hex', x: 50, y: 48, c: 'rgba(255,77,109,.25)', s: 230 }, ['nest', 50, 48, 120, '', 'pulse'], { t: 'chip', v: '35% de vida', x: 50, y: 84 }] },
   { ch: 2, title: 'Regiones y niebla', lead: 'El páramo son <b>37 regiones hexagonales</b>. Empiezas con la tuya y solo puedes pisar las seis de alrededor.',
-    pts: [['hex', 'Turquesa: tus regiones. Violeta: la frontera. Oscuro: niebla.'], ['nest', 'Los nidos se abren paso entre la niebla.'], ['bond', 'Al capturar nidos, la niebla se levanta y tu territorio crece.']],
+    pts: [['hex', 'Turquesa: tus regiones. Violeta: la frontera. Oscuro: niebla.'], ['nest', 'Los nidos se abren paso entre la niebla.'], ['bond', 'Al colocar balizas, la niebla se levanta y tu territorio crece.']],
     art: [{ t: 'hex', x: 50, y: 50, c: '#2fd3a8' }, { t: 'hex', x: 50, y: 25, c: '#6a3ac8' }, { t: 'hex', x: 50, y: 75, c: '#6a3ac8' }, { t: 'hex', x: 29, y: 37, c: '#6a3ac8' }, { t: 'hex', x: 71, y: 37, c: '#6a3ac8' }, { t: 'hex', x: 29, y: 63, c: '#6a3ac8' }, { t: 'hex', x: 71, y: 63, c: '#6a3ac8' }, { t: 'hex', x: 8, y: 50, c: '#141024' }, { t: 'hex', x: 92, y: 50, c: '#141024' }, { t: 'hex', x: 8, y: 24, c: '#141024' }, { t: 'hex', x: 92, y: 76, c: '#141024' }, ['bond', 50, 50, 44, '', 'pulse']] },
   { ch: 2, title: 'La corrupción', lead: 'La plaga avanza <b>casilla a casilla</b> hacia tus núcleos, siguiendo los mismos caminos que el enjambre.',
     pts: [['nova', 'Pisarla quema a Vela y la frena.'], ['purge', 'Límpiala con la Purga, la Nova Sagrada, las bombas o el Faro Purificador.'], ['bond', 'Si toca la plaza de un núcleo, le hace daño y deja de dar esencia.']],
     art: [{ t: 'chip', v: 'Corrupción', x: 26, y: 22, c: '#ff4d6d' }, ['nest', 22, 56, 80, '', 'pulse'], ['purge', 58, 56, 72, '', 'bob'], ['bond', 84, 56, 72, '', '']] },
-  { ch: 2, title: 'Esencia y núcleos perdidos', lead: 'Tus núcleos generan <b>esencia</b> durante cada horda, mientras no los ataquen ni los rodee la corrupción.',
-    pts: [['essence', 'La esencia se gasta en defensas entre hordas.'], ['nest', 'Si el enjambre destruye un núcleo capturado, vuelve a ser un nido.'], ['heart', 'Si cae el núcleo de vida, se acaba todo.']],
+  { ch: 2, title: 'Esencia y balizas perdidas', lead: 'Tu núcleo y tus balizas generan <b>esencia</b> durante cada horda, mientras no los ataquen ni los rodee la corrupción.',
+    pts: [['essence', 'La esencia se gasta en defensas entre hordas.'], ['nest', 'Si el enjambre destruye una baliza, se convierte en un nido.'], ['heart', 'Si cae el núcleo de vida, se acaba todo.']],
     art: [['essence', 50, 42, 120, '', 'bob'], { t: 'chip', v: '+1,5 / s', x: 50, y: 80, c: '#ffd36a' }] },
   { ch: 3, title: 'Conoce al enjambre', lead: 'Tres tipos de crías, y todas avisan antes de atacar.',
     pts: [['crawler', '<b>Rastrero</b>: rápido; se agacha y salta sobre ti.'], ['spitter', '<b>Escupidor</b>: mantiene la distancia y apunta a donde vas.'], ['brute', '<b>Bruto</b>: marca una franja roja y carga. Esquívala y quedará aturdido.']],
@@ -2613,15 +2667,18 @@ const GUIDE = [
     art: [['hourglass', 50, 42, 120, '', 'pulse'], { t: 'chip', v: 'Presión ×3', x: 50, y: 82, c: '#ff4d6d' }] },
   { ch: 4, title: 'Fase de construcción', lead: 'Entre horda y horda tienes tiempo sin prisa para <b>construir</b> con tu esencia, al estilo Clash of Clans.',
     pts: [['tower', 'Elige una defensa en la tienda y colócala sobre la cuadrícula.'], ['gear', 'Arrastra para mover; toca un edificio para mejorarlo o venderlo.'], ['trophy', 'Pulsa <b>¡Empezar horda!</b> cuando estés listo.']],
-    art: [['tower', 14, 44, 60, '50', ''], ['mortar', 32, 44, 60, '90', ''], ['beacon', 50, 44, 60, '70', ''], ['wall', 68, 44, 60, '10', ''], ['trap', 86, 44, 60, '30', ''], { t: 'chip', v: '¡Empezar horda!', x: 50, y: 82, c: '#6fd24a' }] },
+    art: [['tower', 14, 44, 60, '50', ''], ['mortar', 32, 44, 60, '90', ''], ['beacon', 50, 44, 60, '70', ''], ['wall', 68, 44, 60, '3', ''], ['trap', 86, 44, 60, '30', ''], { t: 'chip', v: '¡Empezar horda!', x: 50, y: 82, c: '#6fd24a' }] },
   { ch: 4, title: 'Defensas y límites', lead: 'Las defensas protegen tus núcleos, pero la victoria sigue siendo cosa de Vela.',
-    pts: [['tower', 'Torres y morteros no dañan nidos: solo Vela puede capturarlos.'], ['wall', 'Vela salta sus muros; el enjambre los rodea o los rompe.'], ['hex', 'Cuantas más regiones capturas, más defensas puedes tener.']],
+    pts: [['tower', 'Torres y morteros no dañan nidos: solo Vela puede destruirlos.'], ['wall', 'Vela salta sus muros; el enjambre los rodea o los rompe.'], ['hex', 'Cuantas más regiones reclamas, más defensas puedes tener.']],
     art: [['tower', 30, 42, 100, 'Torre', 'bob'], ['wall', 62, 52, 64, '', ''], ['wall', 74, 52, 64, '', ''], ['vela', 68, 26, 64, '¡Salto!', 'bob']] },
+  { ch: 4, title: '¿Más balizas o mejor defensa?', lead: 'Cada baliza da esencia, pero es un punto más que defender. Y <b>cada estructura nueva cuesta más</b> que la anterior.',
+    pts: [['essence', 'Muchas balizas: más esencia por horda, pero un territorio grande y difícil de cubrir.'], ['wall', 'Pocas balizas: menos esencia, pero una zona pequeña y bien protegida.'], ['nest', 'Una baliza que cae se convierte en nido. Tú decides cuánto arriesgar.']],
+    art: [['bond', 26, 40, 84, 'Baliza', 'bob'], { t: 'chip', v: '+0,75/s', x: 26, y: 78, c: '#ffd36a' }, ['tower', 74, 40, 84, '', ''], { t: 'chip', v: '50 → 65 → 80', x: 74, y: 78, c: '#ff9a3a' }] },
   { ch: 5, title: 'Racha', lead: 'Encadena bajas en menos de 2,5 segundos y la racha subirá de nivel con su propio color.',
     pts: [['bolt', 'Racha, <b>¡Imparable!</b>, <b>¡Masacre!</b> y <b>¡Leyenda!</b>'], ['nova', 'Cada nivel nuevo trae un destello y un anillo alrededor de Vela.'], ['essence', 'Una racha de x10 o más te da esencia al terminar.']],
     art: [{ t: 'big', v: '×25', x: 50, y: 42 }, { t: 'chip', v: '¡Masacre!', x: 50, y: 78, c: '#ff4d6d' }] },
   { ch: 5, title: 'Semillas y mejoras', lead: 'Ganes o pierdas, cada partida te da <b>semillas</b>: la moneda del menú.',
-    pts: [['seed', 'Más semillas cuanto más lejos llegas y más nidos capturas.'], ['heart', 'Gástalas en <b>Mejoras</b> permanentes: vida, daño, velocidad, núcleo…'], ['trophy', 'Tus mejores partidas quedan en el menú principal.']],
+    pts: [['seed', 'Más semillas cuanto más lejos llegas y más nidos destruyes.'], ['heart', 'Gástalas en <b>Mejoras</b> permanentes: vida, daño, velocidad, núcleo…'], ['trophy', 'Tus mejores partidas quedan en el menú principal.']],
     art: [['seed', 34, 44, 120, '', 'bob'], ['trophy', 72, 44, 96, '', 'pulse'], { t: 'chip', v: '+73', x: 34, y: 82, c: '#8ff07a' }] },
 ];
 const GD = { i: 0, then: null, seen: new Set() };
@@ -2681,8 +2738,8 @@ function renderPause() {
   $('ps-where').textContent = `Horda ${G.wave} · ${ph}`;
   $('ps-hp').style.transform = `scaleX(${P.hp / P.maxHp})`; $('ps-hp-t').textContent = `${Math.ceil(P.hp)} / ${P.maxHp}`;
   $('ps-xp').style.transform = `scaleX(${P.xp / P.xpNext})`; $('ps-xp-t').textContent = `${Math.floor(P.xp)} / ${P.xpNext}`;
-  const tiles = [['Tiempo', fmtTime(G.time)], ['Bajas', G.kills.toLocaleString('es')], ['Nidos capturados', G.nestsKilled], ['Mejor racha', 'x' + (G.bestStreak || 0)],
-    ['Esencia', `${Math.floor(G.essence)} · +${essenceRate().toFixed(1).replace('.', ',')}/s`], ['Núcleos', cores.length], ['Regiones', hexes.filter((h) => h.state === CLAIMED).length], ['Corrupción', corrPct() + '%']];
+  const tiles = [['Tiempo', fmtTime(G.time)], ['Bajas', G.kills.toLocaleString('es')], ['Nidos destruidos', G.nestsKilled], ['Mejor racha', 'x' + (G.bestStreak || 0)],
+    ['Esencia', `${Math.floor(G.essence)} · +${essenceRate().toFixed(1).replace('.', ',')}/s`], ['Balizas', `${cores.length - 1} · ${G.posts || 0} libres`], ['Regiones', hexes.filter((h) => h.state === CLAIMED).length], ['Corrupción', corrPct() + '%']];
   $('ps-tiles').innerHTML = tiles.map(([l, v]) => `<div class="ps-tile"><b>${v}</b><span>${l}</span></div>`).join('');
   const item = (icon, name, lv, desc) => `<div class="ps-item"><span><img src="${iconURL(icon)}" alt=""></span><div><b>${name}<em>Nv ${lv}</em></b><p>${desc}</p></div></div>`;
   const wk = Object.keys(P.weapons), rk = Object.keys(P.passives);
@@ -2764,8 +2821,8 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (G.state === 'levelup' && ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].includes(e.code)) { pickOption(+e.code.slice(-1) - 1); e.preventDefault(); return; }
   if (G.state === 'play' && G.phase === 'build') {
-    const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
-    if (n >= 0) { const t = DEF_KEYS[n]; if (B.placing === t) cancelPlace(); else startPlace(t); return; }
+    const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].indexOf(e.code);
+    if (n >= 0) { const t = SHOP_KEYS[n]; if (B.placing === t) cancelPlace(); else startPlace(t); return; }
     if (e.code === 'Enter') { e.preventDefault(); exitBuild(); return; }
     if (e.code === 'KeyQ' || e.code === 'KeyE') { turnCam(e.code === 'KeyQ' ? -1 : 1); return; }
     if (e.code === 'Escape' && (B.placing || B.sel)) { cancelPlace(); selectBuilding(null); return; }

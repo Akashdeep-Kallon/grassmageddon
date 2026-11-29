@@ -919,6 +919,21 @@ body.selecting #build-side .bs-help-wrap { display: none; }
 .car-arrow:disabled { opacity: .3; filter: grayscale(1); cursor: default; }
 .car-arrow:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 #shop-wrap.fits .car-arrow { display: none; }
+
+/* beacon card in the carousel */
+#shop .scard.post { background: linear-gradient(160deg, #ffe3a8, #b88a44 40%, #5a4020 70%, #e3bf7a); }
+#shop .scard.post::before { background: var(--r-grain), radial-gradient(circle at 50% 30%, rgba(92,242,200,.22), transparent 65%), linear-gradient(180deg, #1c2030, #0b0d16); }
+#shop .scard.post .sc-own { font-size: 11px; color: #ffd36a; }
+#shop .scard.post .sc-own.full { color: #ff8aa6; }
+#shop .scard.post.on { background: linear-gradient(160deg, #d8fff4, #3fd0aa 50%, #b8fff0); }
+#shop-wrap { --cw: 92px; --cx: 200px; }
+#shop-wrap.fits #shop { justify-content: center; }
+.sc-tab { grid-template-columns: 1fr repeat(3, 40px); }
+.sc-tab.two { grid-template-columns: 1fr 64px; }
+@media (max-width: 1240px) {
+  #shop-wrap { left: calc((100% - var(--side) - 24px) / 2); }
+  #shop { max-width: calc(100vw - var(--side) - 150px); }
+}
 </style>
 </head>
 <body>
@@ -993,7 +1008,7 @@ body.selecting #build-side .bs-help-wrap { display: none; }
     <div id="build-info" class="rq" hidden></div>
     <div class="bs-help-wrap">
       <span class="rh">Controles</span>
-      <div class="build-help"><span><kbd>1</kbd>–<kbd>5</kbd> elegir</span><span><kbd>Clic</kbd> colocar</span><span><kbd>Arrastrar</kbd> mover</span><span><kbd>Clic der.</kbd> cancelar</span><span><kbd>WASD</kbd> cámara</span><span><kbd>Q</kbd><kbd>E</kbd> girar 90°</span><span><kbd>Rueda</kbd> girar</span><span><kbd>Shift</kbd>+<kbd>Rueda</kbd> zoom</span></div>
+      <div class="build-help"><span><kbd>1</kbd>–<kbd>6</kbd> elegir</span><span><kbd>Clic</kbd> colocar</span><span><kbd>Arrastrar</kbd> mover</span><span><kbd>Clic der.</kbd> cancelar</span><span><kbd>WASD</kbd> cámara</span><span><kbd>Q</kbd><kbd>E</kbd> girar 90°</span><span><kbd>Rueda</kbd> girar</span><span><kbd>Shift</kbd>+<kbd>Rueda</kbd> zoom</span></div>
     </div>
     <button id="btn-wave" class="bwave" type="button">¡Empezar horda!<kbd>Enter</kbd></button>
   </aside>
@@ -1026,7 +1041,7 @@ body.selecting #build-side .bs-help-wrap { display: none; }
   <div class="gm-left">
     <div>
       <h1 class="gm-logo"><span class="gm-l1">GRASS</span><span class="gm-l2">MAGEDDON</span></h1>
-      <p class="gm-tag">Defiende el núcleo <i>◆</i> captura los nidos <i>◆</i> v0.4</p>
+      <p class="gm-tag">Defiende el núcleo <i>◆</i> destruye los nidos <i>◆</i> v0.5</p>
     </div>
 
     <div class="gm-herowrap">
@@ -1049,7 +1064,7 @@ body.selecting #build-side .bs-help-wrap { display: none; }
       <div class="gm-tiles">
         <button class="gm-tile green" type="button" data-go="upgrades"><span class="gt-ico"><img data-ico="seed" alt=""></span><b>Mejoras</b><small id="side-up">Permanentes</small></button>
         <button class="gm-tile ember" type="button" data-go="arsenal" data-tab="weapons"><span class="gt-ico"><img data-ico="orbit" alt=""></span><b>Arsenal</b><small>Armas y reliquias</small></button>
-        <button class="gm-tile teal" type="button" data-go="arsenal" data-tab="builds"><span class="gt-ico"><img data-ico="tower" alt=""></span><b>Defensas</b><small>5 estructuras</small></button>
+        <button class="gm-tile teal" type="button" data-go="arsenal" data-tab="builds"><span class="gt-ico"><img data-ico="tower" alt=""></span><b>Defensas</b><small>Balizas y torres</small></button>
         <button class="gm-tile crimson" type="button" data-go="arsenal" data-tab="swarm"><span class="gt-ico"><img data-ico="brute" alt=""></span><b>Enjambre</b><small>Conoce a la plaga</small></button>
         <button class="gm-tile violet" type="button" data-go="guide"><span class="gt-ico"><img data-ico="book" alt=""></span><b>Guía</b><small>6 capítulos</small></button>
         <button class="gm-tile blue" type="button" data-go="settings"><span class="gt-ico"><img data-ico="gear" alt=""></span><b>Ajustes</b><small>Sonido y pantalla</small></button>
@@ -1076,7 +1091,7 @@ body.selecting #build-side .bs-help-wrap { display: none; }
   <button id="btn-sound" class="tb-btn" type="button">Sonido: sí</button>
   <button id="btn-full" class="tb-btn" type="button">Pantalla completa</button>
 </div>
-<div id="credits-line" class="credits-line" hidden>Proyecto original · Hecho con Three.js · Fuentes Pixelify Sans y Silkscreen (OFL) · v0.4</div>
+<div id="credits-line" class="credits-line" hidden>Proyecto original · Hecho con Three.js · Fuentes Pixelify Sans y Silkscreen (OFL) · v0.5</div>
 
 <!-- ====== Mejoras permanentes ====== -->
 <section id="scr-upgrades" class="gm-wrap" hidden>
@@ -1087,7 +1102,7 @@ body.selecting #build-side .bs-help-wrap { display: none; }
       <span class="gp-pill"><img data-ico="seed" alt=""><b id="up-seeds">0</b></span>
       <button class="gp-back" type="button" data-back>Volver <kbd>Esc</kbd></button>
     </header>
-    <p class="gp-lead">Las <b>semillas</b> se ganan al terminar cada partida: más cuanto más lejos llegas, más nidos capturas y más enemigos abates. Estas mejoras duran para siempre.</p>
+    <p class="gp-lead">Las <b>semillas</b> se ganan al terminar cada partida: más cuanto más lejos llegas, más nidos destruyes y más enemigos abates. Estas mejoras duran para siempre.</p>
     <div class="ulist" id="up-list"></div>
   </div>
 </section>
