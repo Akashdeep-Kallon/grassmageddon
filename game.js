@@ -15,6 +15,8 @@ import { createWorld } from './js/mundo.js';
 import { createDios, newDiosState } from './js/dios.js';
 import { createAntiguas } from './js/antiguas.js';
 import { createColossi } from './js/colosos.js';
+import { initWeaponModels, buildWeaponModel, tickWeaponModel, disposeWeaponModel, holdPose, attackAnim } from './js/weapon-models.js';
+initWeaponModels(THREE);
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -704,9 +706,10 @@ const pParts = {};
   const eyeMat = basic(0x7ffcff);
   const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.05), eyeMat); e1.position.set(-0.09, 1.45, 0.36);
   const e2 = e1.clone(); e2.position.x = 0.09;
-  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.8, 4), lam(0x5a3a26)); staff.position.set(0.5, 0.95, 0.15);
-  const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), basic(0xffc46a)); lamp.position.set(0.5, 1.95, 0.15);
-  const cage = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.26), new THREE.MeshLambertMaterial({ color: 0x23232f, wireframe: true })); cage.position.copy(lamp.position);
+  // el farol cuelga del cinturón (mano izquierda); la mano derecha lleva el arma equipada
+  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 4), lam(0x5a3a26)); staff.position.set(0.5, 1.0, 0.12);
+  const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), basic(0xffc46a)); lamp.position.set(0.5, 0.74, 0.12);
+  const cage = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.22, 0.19), new THREE.MeshLambertMaterial({ color: 0x23232f, wireframe: true })); cage.position.copy(lamp.position);
   const pad = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.42), lam(0x3a3150)); pad.position.y = 1.18;
   playerMesh.add(cloak, trim, hood, face, e1, e2, staff, lamp, cage, pad);
   shadowAll(playerMesh); face.castShadow = false;
@@ -714,7 +717,10 @@ const pParts = {};
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
   const body = new THREE.Group(); while (playerMesh.children.length) body.add(playerMesh.children[0]);
   playerMesh.add(body, ring, glowDisc(0xffa64a, 4, 0.25));
-  Object.assign(pParts, { body, lamp, ring });
+  // mano del arma: hand (anima los ataques) → grip (pose de agarre del tipo de arma) → modelo
+  const hand = new THREE.Group(); hand.position.set(...DATA['modelos-armas'].mano.posicion); hand.rotation.order = 'YXZ';
+  const grip = new THREE.Group(); hand.add(grip); body.add(hand);
+  Object.assign(pParts, { body, lamp, ring, hand, grip, weapon: null });
   scene.add(playerMesh);
 }
 
@@ -803,8 +809,44 @@ const G = {
 
 /* ---------------- arsenal (fase 2): armas, clases, accesorios, reliquias ---------------- */
 const ico = (n) => `assets/iconos/${n}.svg`;
-const ARS = createArsenal({ THREE, scene, P, G, enemies: () => enemies, nests: () => nestsAndBosses(), nearestTargets, damageEnemy, damageNest, emit, ring, zap, sfx, purifyCircle, dmgNum, banner });
+/* ---------------- arma en la mano (modelos 3D de js/weapon-models.js) ---------------- */
+const held = { id: null, anim: null, t: 0, pose: null };
+function setHeldWeapon(id) {
+  if (held.id === id && pParts.weapon) return;
+  disposeWeaponModel(pParts.weapon); pParts.weapon = null; held.id = id; held.anim = null;
+  if (!id) return;
+  const m = buildWeaponModel(id), pose = holdPose(id); held.pose = pose;
+  pParts.grip.position.set(...pose.pos); pParts.grip.rotation.set(...pose.rot); pParts.grip.scale.setScalar(DATA['modelos-armas'].mano.escala);
+  pParts.grip.add(m); pParts.weapon = m;
+}
+function startWeaponAnim(def, cd) {
+  if (!pParts.weapon || def.id !== held.id) return;
+  const a = attackAnim(def.id, def.ataque);
+  held.anim = { ...a, t: 0, dur: Math.min(a.dur, cd * 0.9), flip: held.anim && a.name === 'tajo' ? !held.anim.flip : false };
+}
+function updateHeldWeapon(dt) {
+  const h = pParts.hand, H = DATA['modelos-armas'].mano, rest = held.pose?.brazo || [0, 0, 0];
+  held.t += dt;
+  let yaw = rest[1], pitch = rest[0], roll = rest[2], dz = 0, dy = held.pose?.flota ? Math.sin(held.t * 2.5) * 0.06 : 0;
+  const a = held.anim;
+  if (a) {
+    a.t += dt; const p = Math.min(1, a.t / a.dur), k = Math.sin(p * Math.PI), e = 1 - (1 - p) * (1 - p);
+    switch (a.name) {
+      case 'tajo': case 'lanzar': { const s = a.flip ? -1 : 1; yaw += s * (a.yawDesde + (a.yawHasta - a.yawDesde) * e); pitch += a.pitch * k; break; }
+      case 'estocada': pitch += a.pitch * Math.min(1, k * 2); dz += a.avance * k; break;
+      case 'latigazo': pitch += (a.pitchDesde + (a.pitchHasta - a.pitchDesde) * e) * Math.min(1, k * 3); break;
+      case 'retroceso': case 'tensar': dz -= a.atras * k; pitch += a.pitch * k; break;
+      case 'conjuro': case 'pagina': pitch += a.pitch * k; dz += a.avance * k; break;
+    }
+    if (p >= 1) held.anim = null;
+  }
+  h.rotation.set(pitch, yaw, roll); h.position.set(H.posicion[0], H.posicion[1] + dy, H.posicion[2] + dz);
+  tickWeaponModel(pParts.weapon, G.time || held.t, dt);
+}
+
+const ARS = createArsenal({ THREE, scene, P, G, onEquip: (w) => setHeldWeapon(w?.id || null), onAttack: startWeaponAnim, enemies: () => enemies, nests: () => nestsAndBosses(), nearestTargets, damageEnemy, damageNest, emit, ring, zap, sfx, purifyCircle, dmgNum, banner });
 const rarName = (r) => ARS.C.rarezas[r];
+setHeldWeapon(DATA.clases.armaInicial); // el guardián ya lleva el arma inicial en el menú
 const ECO = createEconomy({ G, players: () => [P] });
 /* ---------------- habilidades de movimiento (fase 7) ---------------- */
 const ABL = createAbilities({ P, G, ARS, get keys() { return keys; }, enemies: () => enemies, nests: () => nestsAndBosses(), buildings: () => buildings, walkableP: (x, z) => walkableP(x, z), flyable: (x, z) => { const i = tileAt(x, z); return i >= 0 && inMap[i] && hexes[hexOf[i]].state !== LOCKED; },
@@ -2666,6 +2708,7 @@ function updatePlayer(dt) {
   pParts.body.rotation.y = P.rot; pParts.body.position.y = Math.abs(Math.sin(P.walk)) * 0.1 + (P.hop || 0) + (P.air || 0) + (P.flyT > 0 ? 0.6 + Math.sin(G.time * 4) * 0.1 : 0); pParts.body.rotation.z = Math.sin(P.walk) * 0.06 * Math.min(1, mv / 4);
   pParts.ring.rotation.z += dt; pParts.body.visible = !(P.iframe > 0 && P.dashT <= 0 && Math.floor(G.time * 20) % 2 === 0);
   lantern.position.set(P.x + Math.sin(P.rot + 0.9) * 0.55, 2.2, P.z + Math.cos(P.rot + 0.9) * 0.55);
+  updateHeldWeapon(dt);
   lantern.intensity = 6 + Math.sin(G.time * 13) * 0.4 + Math.sin(G.time * 7.3) * 0.4;
   P.iframe = Math.max(0, P.iframe - dt);
   const rg = P.regen + ARS.gs('regen'); if (rg > 0) ITM.heal(rg * dt);
@@ -3380,6 +3423,11 @@ addDebugSection('Fase 3 · Cofres', [
   { label: 'Probar fusión', input: 'text', placeholder: 'id1+id2 (muramasa+volcan)', fn: (v) => { const [a, b] = v.split('+').map((x) => x.trim()); if (!ARS.W[a] || !ARS.W[b]) return 'Ids de arma'; ARS.equipWeapon(ARS.makeWeapon(a)); renderLoadout(); if (debugOpen()) toggleDebug(false); offerWeapon(ARS.makeWeapon(b)); return fusionOf(a, b) ? 'Receta encontrada' : 'Esa pareja no tiene receta'; } },
   { label: 'Ver estado de cofres', fn: () => ({ ...P.cofres, suerte: CH.luck(), garantia: CH.pityDue() ? 'próximo' : 'en ' + CH.pityLeft(), fragmentos: G.fragmentos || 0 }) },
 ]);
+addDebugSection('Armas 3D', [
+  { label: 'Abrir la armería 3D (todos los modelos)', fn: () => { window.open('armeria.html', '_blank'); return 'Abierta en otra pestaña'; } },
+  { label: 'Equipar arma', input: 'text', placeholder: 'id (cenit, tsunami, ultimo_prisma…)', list: () => Object.keys(ARS.W), fn: (v) => { const id = String(v).trim(); if (!ARS.W[id]) return 'Id desconocido'; ARS.equipWeapon(ARS.makeWeapon(id)); renderLoadout(); return 'Equipada ' + ARS.W[id].nombre; } },
+  { label: 'Siguiente arma de la lista', fn: () => { const ids = Object.keys(ARS.W), i = (ids.indexOf(P.loadout.weapon?.id) + 1) % ids.length; ARS.equipWeapon(ARS.makeWeapon(ids[i])); renderLoadout(); return ARS.W[ids[i]].nombre; } },
+]);
 addDebugSection('Fase 2 · Armas, clases y equipo', [
   { label: 'Dar arma', input: 'text', placeholder: 'id o id:prefijo (hoja_terra:legendaria)', list: () => Object.keys(ARS.W), fn: (v) => {
     const [id, pf] = v.trim().split(':'); const w = ARS.makeWeapon(id, pf || undefined); if (!w) return 'No existe. Ids: ' + Object.keys(ARS.W).join(', ');
@@ -3542,7 +3590,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { MUN, BIO, DIOS, ANT, COL, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { MUN, BIO, DIOS, ANT, COL, CAM_OFF, setHeldWeapon, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();

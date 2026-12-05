@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>GRASSMAGEDDON · Armería 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0d0f16; --panel: #151925; --line: #2a3042; --txt: #d8dce8; --dim: #8a90a4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--txt); font: 14px/1.4 Barlow, system-ui, sans-serif; display: grid; grid-template-columns: 1fr 420px; height: 100vh; overflow: hidden; }
+  header { grid-column: 1 / -1; display: none; }
+  #lista { overflow: auto; padding: 18px; }
+  h1 { font: 700 22px 'Barlow Condensed', sans-serif; letter-spacing: .08em; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 14px; }
+  h2 { font: 700 15px 'Barlow Condensed', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 18px 0 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .it { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 6px 4px 6px; text-align: center; cursor: pointer; position: relative; }
+  .it:hover, .it.sel { border-color: var(--r); box-shadow: inset 0 0 0 1px var(--r); }
+  .it img { width: 72px; height: 72px; display: block; margin: 0 auto 2px; }
+  .it::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--r); }
+  .it span { font-size: 11px; color: var(--dim); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  aside { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+  #vista { width: 100%; aspect-ratio: 1; display: block; background: radial-gradient(circle at 50% 60%, #222a3c, #0d0f16 70%); }
+  .info { padding: 14px 18px; }
+  .info b { font: 700 20px 'Barlow Condensed', sans-serif; letter-spacing: .04em; display: block; }
+  .info .meta { color: var(--dim); }
+  .info .efecto { margin-top: 8px; }
+  .btns { display: flex; gap: 8px; padding: 0 18px 14px; flex-wrap: wrap; }
+  button { background: #1d2333; color: var(--txt); border: 1px solid var(--line); border-radius: 3px; padding: 6px 10px; font: 600 13px Barlow, sans-serif; cursor: pointer; }
+  button:hover { border-color: #5cf2c8; }
+  #icono { width: 128px; height: 128px; margin: 0 18px; border: 1px solid var(--line); border-radius: 4px; background: #0d0f16; }
+</style>
+</head>
+<body>
+<section id="lista">
+  <h1>ARMERÍA 3D</h1>
+  <p class="sub">Los 60 modelos low-poly de las armas. Las miniaturas se renderizan en el momento con la cámara y la luz fijas de los iconos. Pulsa un arma para verla girar.</p>
+  <div id="grupos"></div>
+</section>
+<aside>
+  <canvas id="vista"></canvas>
+  <div class="info"><b id="nombre"></b><div class="meta" id="meta"></div><div class="efecto" id="efecto"></div></div>
+  <div class="btns"><button id="descargar">Descargar icono PNG</button><button id="girar">Pausar giro</button></div>
+  <img id="icono" alt="">
+</aside>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { DATA } from './js/data.js';
+import { initWeaponModels, buildWeaponModel, tickWeaponModel, disposeWeaponModel, renderWeaponIcon, attackAnim } from './js/weapon-models.js';
+initWeaponModels(THREE);
+const C = DATA.clases, $ = (id) => document.getElementById(id);
+
+const grupos = $('grupos');
+for (const cl of ['melee', 'ranged', 'magic', 'summon']) {
+  const h = document.createElement('h2'); h.textContent = C.nombres[cl]; h.style.color = C.colores[cl]; grupos.append(h);
+  const g = document.createElement('div'); g.className = 'grid'; grupos.append(g);
+  for (const w of DATA.armas.lista.filter((w) => w.clase === cl)) {
+    const d = document.createElement('div'); d.className = 'it'; d.dataset.id = w.id; d.style.setProperty('--r', C.coloresRareza[w.rareza]);
+    d.innerHTML = `<img alt=""><span>${w.nombre}</span>`; d.onclick = () => select(w.id); g.append(d);
+  }
+}
+// las miniaturas se pintan poco a poco para no congelar la página
+const pend = [...document.querySelectorAll('.it')];
+(function paint() { const d = pend.shift(); if (!d) return; d.querySelector('img').src = renderWeaponIcon(d.dataset.id, 144); requestAnimationFrame(paint); })();
+
+const view = $('vista'), r = new THREE.WebGLRenderer({ canvas: view, antialias: true, alpha: true });
+r.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+scene.add(new THREE.HemisphereLight(0xc8d4ff, 0x3a2a40, 1.6));
+const key = new THREE.DirectionalLight(0xfff4e0, 2.2); key.position.set(-2, 3, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x8ab0ff, 1.2); rim.position.set(3, 1, -3); scene.add(rim);
+const spin = new THREE.Group(); scene.add(spin);
+let model = null, girar = true, cur = null;
+function select(id) {
+  cur = id; document.querySelectorAll('.it').forEach((d) => d.classList.toggle('sel', d.dataset.id === id));
+  if (model) disposeWeaponModel(model);
+  model = buildWeaponModel(id); spin.add(model);
+  const box = new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  model.position.sub(c); const rad = Math.max(s.x, s.y, s.z) / 2;
+  cam.position.set(0, rad * 0.5, rad / Math.tan((30 * Math.PI) / 360) * 1.35); cam.lookAt(0, 0, 0);
+  const w = DATA.armas.lista.find((w) => w.id === id);
+  $('nombre').textContent = w.nombre; $('nombre').style.color = C.coloresRareza[w.rareza];
+  $('meta').textContent = `${C.rarezas[w.rareza]} · ${C.nombres[w.clase]} · modelo: ${DATA['modelos-armas'].armas[id].tipo} · animación: ${attackAnim(id, w.ataque).name}`;
+  $('efecto').textContent = w.efecto || '';
+  $('icono').src = renderWeaponIcon(id, 256);
+}
+$('girar').onclick = () => { girar = !girar; $('girar').textContent = girar ? 'Pausar giro' : 'Girar'; };
+$('descargar').onclick = () => { const a = document.createElement('a'); a.href = renderWeaponIcon(cur, 512); a.download = `${cur}.png`; a.click(); };
+function size() { const w = view.clientWidth; r.setSize(w, w, false); }
+addEventListener('resize', size); size();
+const clock = new THREE.Clock(); let t = 0;
+(function loop() { const dt = Math.min(0.05, clock.getDelta()); t += dt; if (girar) spin.rotation.y += dt * 0.8; tickWeaponModel(model, t, dt); r.render(scene, cam); requestAnimationFrame(loop); })();
+select(new URLSearchParams(location.search).get('arma') || 'hoja_terra');
+</script>
+</body>
+</html>
