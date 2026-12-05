@@ -3381,6 +3381,7 @@ addDebugSection('Ur-Hesh · Apuestas', [
   { label: 'La próxima apuesta gana', fn: () => { DIOS.force('win'); return 'Ganará'; } },
   { label: 'La próxima apuesta pierde', fn: () => { DIOS.force('lose'); return 'Perderá'; } },
   { label: 'Ver lo apostable y su favor', fn: () => DIOS.stakes().map((x) => `${x.cat} · ${x.nombre}: ${Math.round(x.favor)}`) },
+]);
 addDebugSection('Jefes colosales y minijefes', [
   { label: 'Despertar los 3 colosos', fn: () => COL.wakeAll() },
   { label: 'Devorador de Ceniza aquí', fn: () => COL.colossusHere('ceniza') },
@@ -3392,6 +3393,7 @@ addDebugSection('Jefes colosales y minijefes', [
   { label: 'Minijefe: Tejedora', fn: () => COL.miniHere('tejedora') },
   { label: 'Quitar 50 % al jefe más cercano', fn: () => COL.hurtNearest(0.5) },
   { label: 'Estado de los jefes', fn: () => COL.status() },
+]);
 addDebugSection('Bestiario', [
   { label: 'Todas las especies aquí', fn: () => { const L = Object.values(BEST.SP).filter((s) => !s.cria); L.forEach((s, k) => { const a = (k / L.length) * TAU, d = DATA.enemigos.debug.distancia; spawnEnemy(s.id, P.x + Math.cos(a) * d, P.z + Math.sin(a) * d, { mode: 'aggro', delay: 0.2 }); }); return `Vienen ${L.length}`; } },
   { label: 'Élite con afijos aleatorios', fn: () => { const L = Object.keys(EDEF), t = L[Math.floor(Math.random() * L.length)], e = spawnEnemy(t, P.x + 7, P.z, { mode: 'aggro', rank: 'elite' }); return e ? e.bs.afx.map((a) => a.nombre).join(', ') : 'Lleno'; } },
