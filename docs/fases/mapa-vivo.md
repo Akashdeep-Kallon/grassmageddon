@@ -4,7 +4,7 @@ Inspirado en las partidas de Megabonk y PokeBonk (mapas con santuarios, cofres p
 
 ## Qué hay
 - **El páramo se expande con cada gran oleada.** Empiezas con la base y el primer anillo de regiones. Más allá hay un **velo** de luz que no se puede cruzar (ni tú, ni nidos, ni balizas, ni oleadas). Cada gran oleada superada abre el anillo siguiente (5 anillos en total) con un aviso grande, esencia y cosas nuevas que descubrir.
-- **Ritmo más rápido.** Calma de 2 min (antes 5), primera gran oleada a los 2:30 (antes 9:00) y luego cada 3 min bajando a 2 min (antes 8 → 4).
+- **Ritmo más rápido.** Calma de 75 s (antes 5 min), primera gran oleada a los 2:30 (antes 9:00) y luego cada 3 min bajando a 2 min (antes 8 → 4).
 - **Cofres físicos en el mapa.** Todas las recompensas en cofre caen en el suelo con un haz de luz, marca en el minimapa y flecha en el borde de la pantalla. Al tocarlos se abre la ruleta al momento. Cada tipo de cofre tiene su color y **suerte extra**:
   - Cofre (nido, hitos de regiones, libres por el mapa), de élite, del reto, del desafío, de la oleada, del alfa (+10 suerte, x2 en las colmenas y tótems), **fugaz** (desaparece en 45 s) y **sellado** (cuesta esencia, cada uno sube el precio de los siguientes, tecla E).
 - **Alfas.** Enemigos enormes de color violeta con nombre propio ("Colmillo de Ceniza", "Madre Espina"…), aura y barra de vida. Vigilan su guarida y te persiguen si te acercas. Sueltan un cofre del alfa y mucha esencia. Aparecen en cada anillo nuevo, en eventos y en los tótems.
@@ -36,7 +36,7 @@ Inspirado en las partidas de Megabonk y PokeBonk (mapas con santuarios, cofres p
 | `eventos` | cada cuánto, lista con pesos y parámetros |
 | `reliquias` | probabilidad de soltar una reliquia antigua por fuente (si el sistema de reliquias antiguas está presente: `window.ANTIGUAS.drop`) |
 
-También cambian: `data/evolucion.json` (mapa de 5 anillos y 152 casillas, calma de 120 s, primer nido a los 15 s) y `data/oleadas.json` (primera gran oleada a 150 s, intervalo 180 → 120 s).
+También cambian: `data/evolucion.json` (mapa de 5 anillos y 152 casillas, calma de 75 s y primer nido a los 12 s, del hilo de errores) y `data/oleadas.json` (primera gran oleada a 150 s, intervalo 180 → 120 s).
 
 ## Decisiones y avisos
 - El "número de horda" sigue siendo la gran oleada: **cada gran oleada superada = el mapa crece un anillo**. Si prefieres que crezca al empezar la oleada o por tiempo, se cambia en el código de `bigWaveCleared`.
