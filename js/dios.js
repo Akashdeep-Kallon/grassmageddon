@@ -380,7 +380,7 @@ export function createDios(api) {
     if (!promptEl) { promptEl = document.createElement('div'); promptEl.id = 'dz-prompt'; document.body.appendChild(promptEl); }
     const show = nearAltar() && !isOpen() && !G.building;
     promptEl.hidden = !show;
-    if (show) { const [sx, sy] = api.toScreen(altar.x, 3.6, altar.z); promptEl.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`; promptEl.innerHTML = `<kbd>E</kbd> Apostar con ${esc(D.nombre)}`; }
+    if (show) { const [sx, sy] = api.toScreen(altar.x, 4.8, altar.z); promptEl.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`; promptEl.innerHTML = `<kbd>E</kbd> Apostar con ${esc(D.nombre)}`; }
   }
 
   /* =============== HUD de dones (X / Z) =============== */
