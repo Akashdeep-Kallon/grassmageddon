@@ -1,0 +1,320 @@
+{
+ "_nota": "Fase 9: bombas consumibles. Q lanza la seleccionada, Tab cambia, T abre el taller. danio = daño plano, se escala con la evolución (escalaEvolucion). Los niveles se desbloquean con la evolución del enjambre.",
+ "teclas": {
+  "lanzar": "KeyQ",
+  "cambiar": "Tab",
+  "taller": "KeyT"
+ },
+ "nivelesPorEvolucion": [
+  0,
+  0.12,
+  0.3,
+  0.55,
+  0.75
+ ],
+ "escalaEvolucion": 2.5,
+ "recargaGlobal": {
+  "niveles": [
+   4,
+   5
+  ],
+  "segundos": 150,
+  "_nota": "por jugador, compartida entre las de nivel 4 y 5"
+ },
+ "maxNivel5": 2,
+ "zonaProtegida": {
+  "radio": 10,
+  "niveles": [
+   4,
+   5
+  ],
+  "_nota": "alrededor de cada núcleo y baliza: las de nivel 4-5 no dañan estructuras ni núcleos ahí"
+ },
+ "fuegoAmigo": {
+  "estructurasPropias": false,
+  "jugador": true,
+  "_nota": "en co-op tus bombas no dañan tus edificios ni los de tus aliados. La onda de las de nivel 5 (ondaJugador = % de tu vida) y la radiación sí te dañan, salvo dentro de la zona protegida de un núcleo.",
+  "ondaJugador": 0.5
+ },
+ "cofres": {
+  "_nota": "probabilidad de que un cofre Legendario / Mítico traiga además una bomba de ese nivel",
+  "legendario": {
+   "prob": 0.35,
+   "niveles": [
+    3,
+    4
+   ]
+  },
+  "mitico": {
+   "prob": 1,
+   "niveles": [
+    4,
+    5
+   ]
+  }
+ },
+ "escudo": {
+  "nombre": "Escudo antimisiles",
+  "icono": "radar-dish",
+  "coste": [
+   900,
+   1300,
+   1800
+  ],
+  "vida": [
+   600,
+   800,
+   1050
+  ],
+  "radio": [
+   14,
+   17,
+   20
+  ],
+  "recarga": [
+   40,
+   32,
+   25
+  ],
+  "intercepta": 3,
+  "limite": 1,
+  "limitePorRegiones": 8,
+  "energia": 25,
+  "desc": "Derriba en el aire las bombas enemigas de nivel 3 o más que caigan en su radio (una cada recarga) y protege tus estructuras. Caro y gasta energía al disparar."
+ },
+ "lista": [
+  {
+   "id": "granada",
+   "nombre": "Granada",
+   "nivel": 1,
+   "icono": "grenade",
+   "tipo": "lanzar",
+   "coste": {
+    "esencia": 35,
+    "fragmentos": 0
+   },
+   "max": 6,
+   "alcance": 11,
+   "vuelo": 0.55,
+   "mecha": 0.9,
+   "radio": 2.8,
+   "danio": 45,
+   "danioNidos": 1,
+   "desc": "Barata y rápida. Para limpiar un grupo pequeño."
+  },
+  {
+   "id": "dinamita",
+   "nombre": "Dinamita",
+   "nivel": 1,
+   "icono": "dynamite",
+   "tipo": "lanzar",
+   "coste": {
+    "esencia": 70,
+    "fragmentos": 0
+   },
+   "max": 4,
+   "alcance": 8,
+   "vuelo": 0.6,
+   "mecha": 2.4,
+   "radio": 4,
+   "danio": 110,
+   "danioNidos": 2,
+   "desc": "Mecha larga y mucho daño a los nidos. Tírala y aléjate."
+  },
+  {
+   "id": "mina",
+   "nombre": "Dinamita terrestre",
+   "nivel": 2,
+   "icono": "land-mine",
+   "tipo": "mina",
+   "coste": {
+    "esencia": 60,
+    "fragmentos": 1
+   },
+   "max": 4,
+   "alcance": 6,
+   "vuelo": 0.45,
+   "arma": 1,
+   "activa": 1.7,
+   "radio": 3.5,
+   "danio": 150,
+   "danioNidos": 1,
+   "maxColocadas": 6,
+   "desc": "Se entierra donde cae y estalla cuando pasa el enjambre. Ideal en las rutas de las oleadas."
+  },
+  {
+   "id": "bomba",
+   "nombre": "Bomba",
+   "nivel": 2,
+   "icono": "unlit-bomb",
+   "tipo": "lanzar",
+   "coste": {
+    "esencia": 120,
+    "fragmentos": 2
+   },
+   "max": 3,
+   "alcance": 9,
+   "vuelo": 0.7,
+   "mecha": 1.8,
+   "radio": 5.5,
+   "danio": 220,
+   "danioNidos": 1.5,
+   "purifica": 5,
+   "desc": "La clásica: gran radio y purifica la corrupción donde estalla."
+  },
+  {
+   "id": "relampago",
+   "nombre": "Relámpago",
+   "nivel": 3,
+   "icono": "heavy-lightning",
+   "tipo": "lanzar",
+   "coste": {
+    "esencia": 160,
+    "fragmentos": 4
+   },
+   "max": 2,
+   "alcance": 13,
+   "vuelo": 0.4,
+   "mecha": 0.2,
+   "radio": 8,
+   "danio": 90,
+   "danioNidos": 0.5,
+   "aturde": 3.2,
+   "cadenas": 10,
+   "desc": "Aturde 3 s a todo lo que hay en una zona enorme y salta en cadena."
+  },
+  {
+   "id": "meteorito",
+   "nombre": "Meteorito",
+   "nivel": 3,
+   "icono": "meteor-impact",
+   "tipo": "retardada",
+   "coste": {
+    "esencia": 220,
+    "fragmentos": 6
+   },
+   "max": 2,
+   "alcance": 18,
+   "retraso": 3.5,
+   "radio": 7,
+   "danio": 650,
+   "danioNidos": 1.5,
+   "estado": "fuego",
+   "purifica": 7,
+   "aviso": {
+    "sombra": true
+   },
+   "desc": "Marca un punto: 3,5 s después cae del cielo. Su sombra avisa a todos."
+  },
+  {
+   "id": "rayo",
+   "nombre": "Rayo térmico",
+   "nivel": 4,
+   "icono": "laser-blast",
+   "tipo": "rayo",
+   "coste": {
+    "esencia": 380,
+    "fragmentos": 10
+   },
+   "max": 1,
+   "duracion": 5,
+   "largo": 18,
+   "ancho": 1.3,
+   "dps": 420,
+   "danioNidos": 1.2,
+   "giro": 1.6,
+   "estado": "fuego",
+   "purifica": 1.5,
+   "aviso": {
+    "sirena": false,
+    "cuentaAtras": 1
+   },
+   "desc": "Un haz desde el cielo que sigue a tu puntería 5 s y lo quema todo a su paso."
+  },
+  {
+   "id": "antimateria",
+   "nombre": "Antimateria",
+   "nivel": 4,
+   "icono": "vortex",
+   "tipo": "retardada",
+   "coste": {
+    "esencia": 450,
+    "fragmentos": 12
+   },
+   "max": 1,
+   "alcance": 14,
+   "retraso": 2.5,
+   "radio": 6.5,
+   "danio": 1400,
+   "danioNidos": 1,
+   "borraEstructuras": true,
+   "aviso": {
+    "sombra": true,
+    "cuentaAtras": 2.5
+   },
+   "desc": "Una esfera que lo absorbe todo: borra nidos y estructuras enemigas de un plumazo (no las colmenas: les quita 2/3 de vida)."
+  },
+  {
+   "id": "nuclear",
+   "nombre": "Bomba nuclear",
+   "nivel": 5,
+   "icono": "nuclear-bomb",
+   "tipo": "retardada",
+   "coste": {
+    "esencia": 900,
+    "fragmentos": 25
+   },
+   "max": 1,
+   "alcance": 22,
+   "retraso": 6,
+   "radio": 15,
+   "danio": 3200,
+   "danioNidos": 1.2,
+   "purifica": 14,
+   "radiacion": {
+    "radio": 11,
+    "duracion": 30,
+    "dps": 90,
+    "dpsJugador": 9,
+    "evolucion": 0.002
+   },
+   "aviso": {
+    "sombra": true,
+    "sirena": true,
+    "cuentaAtras": 6
+   },
+   "desc": "Sirena, cuenta atrás y un hongo que lo arrasa todo. Deja radiación 30 s: también te hace daño a ti."
+  },
+  {
+   "id": "zar",
+   "nombre": "Bomba del Zar",
+   "nivel": 5,
+   "icono": "mushroom-cloud",
+   "tipo": "retardada",
+   "coste": {
+    "esencia": 1800,
+    "fragmentos": 45
+   },
+   "max": 1,
+   "alcance": 26,
+   "retraso": 9,
+   "radio": 30,
+   "danio": 9000,
+   "danioNidos": 1.5,
+   "purifica": 26,
+   "radiacion": {
+    "radio": 18,
+    "duracion": 45,
+    "dps": 140,
+    "dpsJugador": 14,
+    "evolucion": 0.004
+   },
+   "aviso": {
+    "sombra": true,
+    "sirena": true,
+    "cuentaAtras": 9
+   },
+   "desc": "La más grande jamás hecha. Medio mapa desaparece. Huye de la sombra."
+  }
+ ]
+}

@@ -1198,6 +1198,37 @@ body.building #chest-btn { display: none !important; }
 #econ-panel .ec-net { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--pc-line2); }
 #econ-panel .ec-foot { margin-top: 4px; font-size: 11.5px; color: var(--pc-dim); }
 
+/* fase 9: bombas */
+#bomb-hud { position: absolute; right: 244px; bottom: 14px; display: flex; align-items: center; gap: 6px; padding: 7px 9px 7px 7px; background: var(--pc-bg); border: 1px solid var(--pc-line); border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,.35); pointer-events: auto; cursor: pointer; font-family: var(--f-ui); color: var(--pc-text); }
+#bomb-hud .bh-lbl { position: absolute; top: -17px; right: 0; font: 700 10px var(--f-ui-c); letter-spacing: .18em; text-transform: uppercase; color: var(--pc-dim); }
+#bomb-hud .bh-sel { position: relative; width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--rc) 70%, transparent); border-radius: 3px; background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 20%, #12131b), #0c0d13); }
+#bomb-hud .bh-sel.off img { opacity: .35; }
+#bomb-hud .bh-sel img { width: 32px; height: 32px; }
+#bomb-hud .bh-sel b { position: absolute; right: 3px; top: 1px; font: 700 13px var(--f-ui-c); text-shadow: 0 1px 2px #000; }
+#bomb-hud .bh-sel i { position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px var(--f-ui-c); font-style: normal; color: #fff; text-shadow: 0 1px 3px #000; }
+#bomb-hud kbd, #bomb-hud .bh-tab { font: 700 10px var(--f-ui-c); padding: 1px 5px; border: 1px solid var(--pc-line2); border-radius: 2px; background: #0b0c12; color: var(--pc-text); }
+#bomb-hud .bh-sel kbd { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); }
+#bomb-hud .bh-name { display: grid; font: 700 14px var(--f-ui-c); line-height: 1.1; padding: 0 4px; white-space: nowrap; }
+#bomb-hud .bh-name small { font: 500 11px var(--f-ui); color: var(--pc-dim); }
+#bomb-hud .bh-mini { position: relative; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--pc-line); border-radius: 3px; background: #0c0d13; opacity: .8; }
+#bomb-hud .bh-mini img { width: 18px; height: 18px; }
+#bomb-hud .bh-mini b { position: absolute; right: 1px; bottom: -1px; font: 700 10px var(--f-ui-c); text-shadow: 0 1px 2px #000; }
+#bomb-hud .bh-more { font: 700 12px var(--f-ui-c); color: var(--pc-dim); }
+#bomb-hud .bh-empty { font: 600 12px var(--f-ui); color: var(--pc-dim); padding: 4px 2px; }
+body.building #bomb-hud { display: none !important; }
+#bomb-count { position: fixed; left: 50%; top: 15%; transform: translateX(-50%); padding: 8px 22px; font: 700 30px/1 var(--f-ui-c); letter-spacing: .08em; text-transform: uppercase; color: #ffd36a; background: rgba(10,8,8,.82); border: 1px solid rgba(255,180,80,.5); border-radius: 4px; pointer-events: none; opacity: 0; transition: opacity .25s; z-index: 6; }
+#bomb-count.show { opacity: 1; }
+#bomb-count.t5 { color: #ff5a4a; border-color: rgba(255,80,60,.7); animation: bombPulse .9s ease-in-out infinite; }
+@keyframes bombPulse { 50% { box-shadow: 0 0 40px rgba(255,60,40,.55); } }
+#taller { z-index: 9; overflow-y: auto; background: radial-gradient(ellipse at center, rgba(6,7,12,.88), rgba(4,4,8,.97)); backdrop-filter: blur(6px); align-items: start; }
+.bm-row .ab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bm-row h3 { margin: 6px 0 8px; font: 700 15px var(--f-ui-c); letter-spacing: .12em; text-transform: uppercase; color: var(--pc-text); }
+.bm-row h3 em { font: 500 13px var(--f-ui); letter-spacing: 0; text-transform: none; color: var(--pc-dim); }
+.bm-card { border-top-color: var(--rc) !important; }
+.bm-card.locked { opacity: .5; }
+.bm-card.sel { box-shadow: 0 0 0 1px var(--rc) inset; }
+.bm-cost { display: flex; gap: 10px; font: 600 12.5px var(--f-ui); color: #ffd36a; }
+.bm-cost span + span { color: #9fe7ff; }
 /* fase 8: cartas de objetos */
 #levelup .lcard.item .lc-tag { clip-path: none; padding: 3px 8px; white-space: nowrap; }
 #levelup .lcard .lc-top span.svg img { image-rendering: auto; }
@@ -1318,7 +1349,7 @@ body.building #chest-btn { display: none !important; }
     <div id="build-info" class="rq" hidden></div>
     <div class="bs-help-wrap">
       <span class="rh">Controles</span>
-      <div class="build-help"><span><kbd>1</kbd>–<kbd>7</kbd> elegir</span><span><kbd>Clic</kbd> colocar</span><span><kbd>Arrastrar</kbd> mover</span><span><kbd>Clic der.</kbd> cancelar</span><span><kbd>WASD</kbd> cámara</span><span><kbd>Q</kbd><kbd>E</kbd> girar 90°</span><span><kbd>Rueda</kbd> girar</span><span><kbd>Shift</kbd>+<kbd>Rueda</kbd> zoom</span></div>
+      <div class="build-help"><span><kbd>1</kbd>–<kbd>8</kbd> elegir</span><span><kbd>Clic</kbd> colocar</span><span><kbd>Arrastrar</kbd> mover</span><span><kbd>Clic der.</kbd> cancelar</span><span><kbd>WASD</kbd> cámara</span><span><kbd>Q</kbd><kbd>E</kbd> girar 90°</span><span><kbd>Rueda</kbd> girar</span><span><kbd>Shift</kbd>+<kbd>Rueda</kbd> zoom</span></div>
     </div>
     <button id="btn-wave" class="bwave" type="button">¡Empezar horda!<kbd>Enter</kbd></button>
   </aside>
