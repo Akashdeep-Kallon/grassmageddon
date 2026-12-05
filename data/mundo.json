@@ -1,0 +1,382 @@
+{
+ "_nota": "Mapa vivo (hilo 'Hacer el mapa más divertido'): el páramo se expande un anillo por cada gran oleada superada, y cada anillo nuevo trae alfas, santuarios, vasijas, cofres sellados, retos y eventos. Mecánicas inspiradas en Megabonk y PokeBonk, con nombres propios. Tiempos en segundos, distancias en metros.",
+ "expansion": {
+  "_nota": "anilloInicial = hasta qué anillo de regiones se puede ir al empezar (0 = solo la base). Cada gran oleada superada abre 'porOleada' anillos más, hasta el último del mapa (data/evolucion.json → mapa.anillos). Más allá del límite hay un velo que no se puede cruzar.",
+  "anilloInicial": 1,
+  "porOleada": 1,
+  "esencia": 40,
+  "esenciaPorAnillo": 25,
+  "velo": {
+   "alto": 5,
+   "color": "#8c4dff",
+   "colorBorde": "#5cf2c8"
+  }
+ },
+ "poblacion": {
+  "_nota": "Qué aparece en cada anillo al abrirse. Valores [anillo 0, anillo 1, anillo 2, ...]; si el anillo es mayor que la lista, se usa el último valor.",
+  "vasijas": [
+   3,
+   10,
+   16,
+   22,
+   26,
+   30
+  ],
+  "santuariosCarga": [
+   0,
+   1,
+   2,
+   2,
+   3,
+   3
+  ],
+  "altaresDesafio": [
+   0,
+   1,
+   1,
+   2,
+   2,
+   3
+  ],
+  "altaresCodicia": [
+   0,
+   0,
+   1,
+   1,
+   1,
+   1
+  ],
+  "altaresIman": [
+   0,
+   1,
+   1,
+   1,
+   2,
+   2
+  ],
+  "altaresAlfa": [
+   0,
+   0,
+   1,
+   1,
+   1,
+   2
+  ],
+  "cofresSellados": [
+   0,
+   1,
+   2,
+   2,
+   3,
+   3
+  ],
+  "cofresLibres": [
+   0,
+   1,
+   1,
+   2,
+   2,
+   2
+  ],
+  "alfas": [
+   0,
+   1,
+   1,
+   2,
+   2,
+   3
+  ],
+  "separacion": 6,
+  "lejosDeNucleo": 9,
+  "separacionSantuarios": 14
+ },
+ "cofres": {
+  "_nota": "Todas las recompensas en cofre caen en el mapa: hay que ir a por ellas. Al tocarlo se abre la ruleta (si abrirAlRecoger) o se guarda (tecla G). suerte = puntos de suerte extra solo para esa tirada. caduca = segundos antes de desvanecerse (0 = nunca).",
+  "abrirAlRecoger": true,
+  "radioRecoger": 1.3,
+  "tipos": {
+   "normal": {
+    "nombre": "Cofre",
+    "color": "#ffd36a",
+    "suerte": 0,
+    "escala": 1.0,
+    "caduca": 0
+   },
+   "elite": {
+    "nombre": "Cofre de élite",
+    "color": "#ffb347",
+    "suerte": 2,
+    "escala": 1.0,
+    "caduca": 0
+   },
+   "reto": {
+    "nombre": "Cofre del reto",
+    "color": "#5cf2c8",
+    "suerte": 4,
+    "escala": 1.1,
+    "caduca": 0
+   },
+   "desafio": {
+    "nombre": "Cofre del desafío",
+    "color": "#ff6b8a",
+    "suerte": 6,
+    "escala": 1.2,
+    "caduca": 0
+   },
+   "alfa": {
+    "nombre": "Cofre del alfa",
+    "color": "#c07bff",
+    "suerte": 10,
+    "escala": 1.4,
+    "caduca": 0
+   },
+   "oleada": {
+    "nombre": "Cofre de la oleada",
+    "color": "#ffe9a8",
+    "suerte": 5,
+    "escala": 1.3,
+    "caduca": 0
+   },
+   "fugaz": {
+    "nombre": "Cofre fugaz",
+    "color": "#fff3c4",
+    "suerte": 8,
+    "escala": 1.2,
+    "caduca": 45
+   },
+   "sellado": {
+    "nombre": "Cofre sellado",
+    "color": "#9fb4ff",
+    "suerte": 3,
+    "escala": 1.1,
+    "caduca": 0
+   }
+  },
+  "sellado": {
+   "_nota": "Como los cofres de pago: cuestan esencia y cada uno que abres sube el precio de los siguientes. Tecla E al lado.",
+   "precioBase": 70,
+   "crecimiento": 0.45
+  }
+ },
+ "vasijas": {
+  "_nota": "Se rompen al tocarlas o al pasar con la embestida. Botín al azar según los pesos.",
+  "radio": 0.9,
+  "radioEmbestida": 1.8,
+  "botin": {
+   "esencia": 55,
+   "xp": 25,
+   "cura": 12,
+   "iman": 3,
+   "cofre": 2,
+   "nada": 3
+  },
+  "esencia": [
+   6,
+   14
+  ],
+  "esenciaPorAnillo": 4,
+  "xp": [
+   3,
+   6
+  ],
+  "cura": 15,
+  "cristal": 0.25
+ },
+ "santuarios": {
+  "carga": {
+   "nombre": "Santuario de carga",
+   "texto": "Quédate dentro para cargarlo",
+   "color": "#5cf2c8",
+   "radio": 3.4,
+   "tiempo": 6,
+   "pierde": 0.35,
+   "_nota": "Al cargarse ofrece elegir una mejora (como la bendición). pierde = carga que se pierde por segundo fuera."
+  },
+  "desafio": {
+   "nombre": "Altar del desafío",
+   "texto": "E · invoca una horda: acábala a tiempo y gana un cofre",
+   "color": "#ff4b6b",
+   "enemigos": 12,
+   "porAnillo": 5,
+   "elite": 0.12,
+   "tiempo": 40,
+   "porAnilloTiempo": 5,
+   "radio": 8
+  },
+  "codicia": {
+   "nombre": "Ídolo de la codicia",
+   "texto": "E · +esencia por enemigo, pero aparecen manadas cada poco",
+   "color": "#ffd36a",
+   "esenciaPorBaja": 1,
+   "cadaManada": 22,
+   "manadaPorNivel": 3
+  },
+  "iman": {
+   "nombre": "Pozo de savia",
+   "texto": "E · atrae toda la experiencia del mapa",
+   "color": "#7fd0ff"
+  },
+  "alfa": {
+   "nombre": "Tótem del alfa",
+   "texto": "E · despierta un alfa aquí mismo: su cofre vale doble",
+   "color": "#c07bff",
+   "cofres": 2
+  }
+ },
+ "alfas": {
+  "_nota": "Enemigos territoriales enormes (como los alfa de PokeBonk): vigilan su guarida, te persiguen si te acercas y sueltan un cofre de alfa. vida/danio/escala multiplican al enemigo base; crecen por anillo.",
+  "rango": {
+   "vida": 9,
+   "danio": 2.0,
+   "escala": 2.1,
+   "xp": 30,
+   "cofre": 0
+  },
+  "vidaPorAnillo": 0.6,
+  "tipos": {
+   "brute": 5,
+   "crawler": 3,
+   "spitter": 2
+  },
+  "color": "#6a1aa0",
+  "brillo": "#3a0a60",
+  "cofres": 1,
+  "esencia": 60,
+  "esenciaPorAnillo": 30,
+  "nombres": [
+   "Colmillo de Ceniza",
+   "Madre Espina",
+   "El Que Roe",
+   "Vientre de Brasa",
+   "Garra Hueca",
+   "Rey del Cieno",
+   "Ojo Partido",
+   "Coraza Negra",
+   "La Plañidera",
+   "Tres Bocas"
+  ]
+ },
+ "retos": {
+  "_nota": "Siempre hay un reto activo (como los de Megabonk). Al cumplirlo cae un cofre del reto a tus pies. n y t crecen por anillo abierto. Tras cumplirlo o fallarlo, el siguiente sale a los 'pausa' s. Durante la calma inicial solo salen los de 'enCalma' (hay pocos enemigos).",
+  "pausa": 8,
+  "primero": 12,
+  "esencia": 30,
+  "esenciaPorAnillo": 15,
+  "lista": [
+   {
+    "id": "matanza",
+    "texto": "Abate {n} enemigos en {t} s",
+    "n": 25,
+    "porAnillo": 15,
+    "t": 45
+   },
+   {
+    "id": "intocable",
+    "texto": "Abate {n} enemigos sin recibir daño",
+    "n": 20,
+    "porAnillo": 8
+   },
+   {
+    "id": "vasijas",
+    "texto": "Rompe {n} vasijas en {t} s",
+    "n": 5,
+    "porAnillo": 2,
+    "t": 60
+   },
+   {
+    "id": "nidos",
+    "texto": "Destruye {n} nidos en {t} s",
+    "n": 1,
+    "porAnillo": 0.5,
+    "t": 120
+   },
+   {
+    "id": "elites",
+    "texto": "Abate {n} élites",
+    "n": 2,
+    "porAnillo": 1,
+    "t": 150
+   },
+   {
+    "id": "santuarios",
+    "texto": "Activa {n} santuarios o altares en {t} s",
+    "n": 1,
+    "porAnillo": 0.5,
+    "t": 90
+   },
+   {
+    "id": "racha",
+    "texto": "Consigue una racha de x{n}",
+    "n": 15,
+    "porAnillo": 8,
+    "t": 90
+   },
+   {
+    "id": "alfa",
+    "texto": "Derrota a un alfa en {t} s",
+    "n": 1,
+    "porAnillo": 0,
+    "t": 150,
+    "requiereAlfa": true
+   }
+  ],
+  "enCalma": [
+   "vasijas",
+   "santuarios",
+   "alfa",
+   "racha"
+  ]
+ },
+ "eventos": {
+  "_nota": "Sucesos del mapa cada cierto tiempo, para que nunca haya un minuto vacío.",
+  "primero": 70,
+  "cada": [
+   75,
+   120
+  ],
+  "lista": [
+   {
+    "id": "lluvia",
+    "nombre": "Lluvia de savia",
+    "texto": "Caen cristales del cielo: corre a por ellos",
+    "peso": 4,
+    "dur": 14,
+    "cada": 0.35,
+    "radio": 12
+   },
+   {
+    "id": "fugaz",
+    "nombre": "Cofre fugaz",
+    "texto": "Ha caído un cofre lejos: desaparece en 45 s",
+    "peso": 3,
+    "dist": [
+     22,
+     45
+    ]
+   },
+   {
+    "id": "alfaErrante",
+    "nombre": "Alfa errante",
+    "texto": "Un alfa ronda la frontera",
+    "peso": 2
+   },
+   {
+    "id": "plagaDorada",
+    "nombre": "Plaga dorada",
+    "texto": "Una manada de élites te rodea: cada una suelta esencia",
+    "peso": 2,
+    "n": 6,
+    "porAnillo": 2,
+    "esencia": 12
+   }
+  ]
+ },
+ "reliquias": {
+  "_nota": "Hueco para las reliquias antiguas (otro hilo). Probabilidad de que una fuente suelte además un botín 'reliquia'. Solo cae si algún sistema registra el tipo 'reliquia' (MUN.onLootTipo).",
+  "alfa": 0.35,
+  "desafio": 0.2,
+  "reto": 0.1,
+  "vasija": 0.004,
+  "sellado": 0.1
+ }
+}

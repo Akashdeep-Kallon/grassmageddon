@@ -3,7 +3,7 @@
 import { DATA } from './data.js';
 
 const NAMES = {
-  nucleos: 'Núcleo y balizas', extractores: 'Extractores', oleadas: 'Oleadas', ventas: 'Ventas', racha: 'Racha', nidos: 'Nidos', bombas: 'Bombas', debug: 'Debug',
+  nucleos: 'Núcleo y balizas', extractores: 'Extractores', oleadas: 'Oleadas', ventas: 'Ventas', racha: 'Racha', nidos: 'Nidos', bombas: 'Bombas', mundo: 'Mapa', debug: 'Debug',
   construir: 'Construir', mejorar: 'Mejorar', reparar: 'Reparar', energia: 'Energía de torres', mantenimiento: 'Mantenimiento',
 };
 export const econName = (k) => NAMES[k] || k;
