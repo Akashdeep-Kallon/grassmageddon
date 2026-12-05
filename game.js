@@ -171,12 +171,13 @@ function sfx(name) {
   }
 }
 
-/* ---------------- renderer + pixel post ---------------- */
+/* ---------------- renderer + post (outline, tone, vignette) ---------------- */
 const canvas = $('game');
+const RQ = DATA.hud.render; // image quality knobs (data/hud.json → render)
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.BasicShadowMap;
+renderer.shadowMap.type = RQ.sombrasSuaves ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
 
 const scene = new THREE.Scene();
 const SKY = 0x0b0c1a;
@@ -189,10 +190,10 @@ const camTarget = new THREE.Vector3(0, 0, 4);
 
 let rt = null;
 const postMat = new THREE.ShaderMaterial({
-  uniforms: { tColor: { value: null }, tDepth: { value: null }, res: { value: new THREE.Vector2(320, 180) }, cNear: { value: camera.near }, cFar: { value: camera.far }, hurt: { value: 0 }, flash: { value: 0 }, flashCol: { value: new THREE.Color(0.5, 1, 0.9) } },
+  uniforms: { tColor: { value: null }, tDepth: { value: null }, res: { value: new THREE.Vector2(320, 180) }, edgePx: { value: 1 }, quant: { value: RQ.tramado }, cNear: { value: camera.near }, cFar: { value: camera.far }, hurt: { value: 0 }, flash: { value: 0 }, flashCol: { value: new THREE.Color(0.5, 1, 0.9) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 res; uniform float cNear; uniform float cFar; uniform float hurt; uniform float flash; uniform vec3 flashCol;
+    uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 res; uniform float edgePx; uniform float quant; uniform float cNear; uniform float cFar; uniform float hurt; uniform float flash; uniform vec3 flashCol;
     varying vec2 vUv;
     float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * cNear * cFar / (cFar + cNear - z * (cFar - cNear)); }
     float bayer(vec2 p){
@@ -202,7 +203,7 @@ const postMat = new THREE.ShaderMaterial({
     }
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
     void main(){
-      vec2 px = 1.0 / res;
+      vec2 px = edgePx / res;
       vec3 col = texture2D(tColor, vUv).rgb;
       float d  = lin(texture2D(tDepth, vUv).r);
       float d1 = lin(texture2D(tDepth, vUv + vec2(px.x, 0.0)).r);
@@ -218,8 +219,7 @@ const postMat = new THREE.ShaderMaterial({
       col *= 1.0 - dot(q, q) * 1.25;
       col = mix(col, vec3(0.72, 0.05, 0.14), hurt * smoothstep(0.18, 0.75, length(q)) * 0.85);
       col += flash * flashCol * 0.6;
-      float L = 22.0;
-      col = floor(col * L + bayer(gl_FragCoord.xy)) / L;
+      if (quant > 0.0) col = floor(col * quant + bayer(gl_FragCoord.xy)) / quant;
       gl_FragColor = vec4(col, 1.0);
     }`,
   depthTest: false, depthWrite: false,
@@ -229,17 +229,19 @@ const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
 let LW = 320, LH = 180;
+// renders at the screen's real resolution (times devicePixelRatio, capped), so fullscreen stays sharp
 function resize() {
   const w = innerWidth, h = innerHeight;
-  const pix = Math.max(2, Math.round(Math.min(h, w * 0.75) / 330));
-  LW = Math.max(140, Math.floor(w / pix)); LH = Math.max(100, Math.floor(h / pix));
+  const dpr = Math.min(window.devicePixelRatio || 1, RQ.pixelRatioMax) * RQ.resolucion;
+  LW = Math.max(140, Math.round(w * dpr)); LH = Math.max(100, Math.round(h * dpr));
   renderer.setSize(LW, LH, false);
   canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
   if (rt) rt.dispose();
-  rt = new THREE.WebGLRenderTarget(LW, LH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  rt = new THREE.WebGLRenderTarget(LW, LH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: RQ.msaa });
   rt.depthTexture = new THREE.DepthTexture(LW, LH);
   postMat.uniforms.tColor.value = rt.texture; postMat.uniforms.tDepth.value = rt.depthTexture;
   postMat.uniforms.res.value.set(LW, LH);
+  postMat.uniforms.edgePx.value = Math.max(1, RQ.contornoPx * dpr);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -247,7 +249,7 @@ addEventListener('resize', resize);
 /* ---------------- lights ---------------- */
 scene.add(new THREE.HemisphereLight(0x6a78c8, 0x24122e, 1.15));
 const moon = new THREE.DirectionalLight(0x9fb4ff, 1.5);
-moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024);
+moon.castShadow = true; moon.shadow.mapSize.set(RQ.sombraMapa, RQ.sombraMapa);
 Object.assign(moon.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80 });
 moon.shadow.bias = -0.002;
 scene.add(moon, moon.target);
@@ -3219,8 +3221,8 @@ $('set-reset').addEventListener('click', () => { REC = { ...REC_DEF }; saveJSON(
 // the guardian turning slowly inside her frame, like a character select
 const stage = { r: null, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(30, 260 / 200, 0.5, 30), hero: null, t: 0 };
 function initStage() {
-  try { stage.r = new THREE.WebGLRenderer({ canvas: $('menu-partner'), antialias: false, alpha: true }); } catch (e) { return; }
-  stage.r.setPixelRatio(1); stage.r.setSize(130, 100, false);
+  try { stage.r = new THREE.WebGLRenderer({ canvas: $('menu-partner'), antialias: true, alpha: true }); } catch (e) { return; }
+  stage.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, RQ.pixelRatioMax)); stage.r.setSize(260, 200, false);
   stage.scene.add(new THREE.HemisphereLight(0x8a96e0, 0x2a1236, 1.8));
   const d = new THREE.DirectionalLight(0xbfd0ff, 1.8); d.position.set(3, 5, 4); stage.scene.add(d);
   const l = new THREE.PointLight(0xffa64a, 5, 6, 1); l.position.set(0.9, 2.2, 1.2); stage.scene.add(l);
