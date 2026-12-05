@@ -1,0 +1,416 @@
+{
+ "_nota": "Bestiario: especies nuevas del enjambre, sus ataques y los afijos de élite. Lo usa js/bestiario.js. Los 3 tipos de siempre (crawler, spitter, brute) siguen en game.js. Distancias en metros, tiempos en segundos. 'danio' de cada ataque = multiplicador del daño base de la especie (que ya sube con la evolución). 'desde' = evolución mínima (0 a 1) para que la especie salga en nidos, ataques y oleadas; 'peso' = lo a menudo que sale entre las desbloqueadas.",
+ "mezcla": {
+  "_nota": "Fracción de enemigos que son especies nuevas (el resto: rastrero, escupidor, bruto según data/evolucion.json → nidos.tamanos[].tipos). Va de [0] con evolución 0 a [1] con evolución 1. 'nidoMinimo' de cada especie: tamaño de nido mínimo (1 pequeño … 4 colmena) para salir de él.",
+  "proporcion": [0.45, 0.8]
+ },
+ "efectos": {
+  "_nota": "Estados que los enemigos ponen al jugador. lento: multiplica tu velocidad. veneno y quemadura: daño por segundo = dps x daño base del enemigo que lo puso.",
+  "lento": { "nombre": "Ralentizado", "dur": 2.2, "mul": 0.55, "color": "#9fdcff" },
+  "veneno": { "nombre": "Envenenado", "dur": 3.5, "dps": 0.35, "color": "#8dff6a" },
+  "quemadura": { "nombre": "Ardiendo", "dur": 2.5, "dps": 0.55, "color": "#ff9a3a" },
+  "aturdido": { "nombre": "Aturdido", "dur": 0.6, "mul": 0.15, "color": "#ffe36a" }
+ },
+ "telegrafia": {
+  "_nota": "Avisos en el suelo: todo ataque fuerte se ve antes de llegar. Colores en hexadecimal.",
+  "color": "0xff2a4a",
+  "colorAliado": "0x6ad8ff",
+  "opacidad": 0.32
+ },
+ "descubrimiento": {
+  "_nota": "La primera vez que aparece una especie en la partida sale un aviso con su nombre y cómo ataca.",
+  "aviso": true,
+  "separacion": 5
+ },
+ "especies": [
+  {
+   "id": "tijereta", "nombre": "Tijereta", "icono": "claw-slashes", "etiqueta": "Enjambre",
+   "desc": "Pequeña y rapidísima. Corre en zigzag para que fallen tus disparos.",
+   "desde": 0, "peso": 5, "nidoMinimo": 1,
+   "stats": { "vida": 10, "vel": 4.6, "radio": 0.34, "danio": 4, "nucleo": 1.5, "xp": 1 },
+   "cuerpo": { "forma": "insecto", "color": "0x4a2a1a", "brillo": "0xff7a2a", "escala": 0.75, "patas": 6 },
+   "mov": { "tipo": "zigzag", "amplitud": 0.9, "frecuencia": 6 },
+   "ataques": []
+  },
+  {
+   "id": "bombilla", "nombre": "Bombilla", "icono": "unlit-bomb", "etiqueta": "Suicida",
+   "desc": "Un saco hinchado de esporas. Se pega a ti, parpadea y revienta. Aléjate cuando brille.",
+   "desde": 0.02, "peso": 3, "nidoMinimo": 1,
+   "stats": { "vida": 14, "vel": 3.4, "radio": 0.45, "danio": 6, "nucleo": 4, "xp": 1 },
+   "cuerpo": { "forma": "orbe", "color": "0x5a2a10", "brillo": "0xffb030", "escala": 0.9 },
+   "mov": { "tipo": "perseguir" },
+   "ataques": [ { "tipo": "explotar", "alcance": [0, 1.8], "aviso": 0.75, "radio": 2.6, "danio": 4.5, "dañaNucleos": true } ],
+   "contacto": false
+  },
+  {
+   "id": "babosa", "nombre": "Babosa ácida", "icono": "drop", "etiqueta": "Rastro",
+   "desc": "Lenta y blanda, pero deja un reguero de ácido que envenena. Al morir revienta en un charco.",
+   "desde": 0.04, "peso": 3, "nidoMinimo": 1,
+   "stats": { "vida": 34, "vel": 2.0, "radio": 0.6, "danio": 6, "nucleo": 3, "xp": 2 },
+   "cuerpo": { "forma": "babosa", "color": "0x2a5a1a", "brillo": "0x8dff6a", "escala": 1 },
+   "mov": { "tipo": "perseguir" },
+   "ataques": [ { "tipo": "escupir", "alcance": [2, 7], "cd": 4.5, "aviso": 0.5, "vel": 8, "danio": 0.8, "forma": "bola", "color": "0x8dff6a", "efecto": "veneno", "charco": { "radio": 1.6, "dur": 4, "dps": 0.5, "efecto": "veneno" } } ],
+   "pasivos": { "rastro": { "cada": 0.55, "radio": 0.9, "dur": 3.5, "dps": 0.4, "efecto": "veneno", "color": "0x6aff3a" } },
+   "alMorir": [ { "tipo": "charco", "radio": 2.4, "dur": 5, "dps": 0.6, "efecto": "veneno", "color": "0x6aff3a" } ]
+  },
+  {
+   "id": "burbujon", "nombre": "Burbujón", "icono": "water-drop", "etiqueta": "Se divide",
+   "desc": "Al reventar se parte en tres burbujas, y cada una en dos gotas. Acaba con ellas antes de que te rodeen.",
+   "desde": 0.06, "peso": 3, "nidoMinimo": 1,
+   "stats": { "vida": 60, "vel": 2.2, "radio": 0.85, "danio": 9, "nucleo": 4, "xp": 3 },
+   "cuerpo": { "forma": "gelatina", "color": "0x6a2a8a", "brillo": "0xe07aff", "escala": 1.25 },
+   "mov": { "tipo": "saltarin", "salto": 0.6 },
+   "ataques": [],
+   "alMorir": [ { "tipo": "dividir", "especie": "burbujita", "n": 3 } ]
+  },
+  {
+   "id": "burbujita", "nombre": "Burbujita", "icono": "water-drop", "etiqueta": "Cría", "cria": true,
+   "desc": "Mitad de un Burbujón. Al reventar suelta dos gotas.",
+   "desde": 2, "peso": 0, "alfa": false,
+   "stats": { "vida": 22, "vel": 3.0, "radio": 0.55, "danio": 6, "nucleo": 2, "xp": 1 },
+   "cuerpo": { "forma": "gelatina", "color": "0x7a3a9a", "brillo": "0xe07aff", "escala": 0.8 },
+   "mov": { "tipo": "saltarin", "salto": 0.45 },
+   "ataques": [],
+   "alMorir": [ { "tipo": "dividir", "especie": "gota", "n": 2 } ]
+  },
+  {
+   "id": "gota", "nombre": "Gota", "icono": "water-drop", "etiqueta": "Cría", "cria": true,
+   "desc": "Lo último que queda de un Burbujón.",
+   "desde": 2, "peso": 0, "alfa": false,
+   "stats": { "vida": 8, "vel": 3.9, "radio": 0.35, "danio": 4, "nucleo": 1, "xp": 0.5 },
+   "cuerpo": { "forma": "gelatina", "color": "0x8a4aaa", "brillo": "0xe07aff", "escala": 0.5 },
+   "mov": { "tipo": "saltarin", "salto": 0.3 },
+   "ataques": []
+  },
+  {
+   "id": "hilandera", "nombre": "Hilandera", "icono": "spider-web", "etiqueta": "Control",
+   "desc": "Araña que guarda la distancia y te lanza telarañas que te frenan. De vez en cuando suelta arañitas.",
+   "desde": 0.07, "peso": 3, "nidoMinimo": 1,
+   "stats": { "vida": 30, "vel": 3.0, "radio": 0.6, "danio": 7, "nucleo": 3, "xp": 2 },
+   "cuerpo": { "forma": "arana", "color": "0x2a2a3a", "brillo": "0xcfe8ff", "escala": 1 },
+   "mov": { "tipo": "distancia", "min": 5, "max": 9 },
+   "aggro": 10,
+   "ataques": [
+    { "tipo": "disparo", "alcance": [3, 11], "cd": 2.8, "aviso": 0.4, "n": 1, "vel": 9, "danio": 0.6, "forma": "tela", "color": "0xe8f4ff", "efecto": "lento", "tamano": 1.6 },
+    { "tipo": "invocar", "alcance": [0, 12], "cd": 9, "aviso": 0.8, "especie": "aranita", "n": 3, "max": 6 }
+   ]
+  },
+  {
+   "id": "aranita", "nombre": "Arañita", "icono": "spider-alt", "etiqueta": "Cría", "cria": true,
+   "desc": "Cría de Hilandera. Débil pero muy rápida.",
+   "desde": 2, "peso": 0, "alfa": false,
+   "stats": { "vida": 6, "vel": 5.0, "radio": 0.28, "danio": 3, "nucleo": 1, "xp": 0.3 },
+   "cuerpo": { "forma": "arana", "color": "0x3a3a4a", "brillo": "0xcfe8ff", "escala": 0.45 },
+   "mov": { "tipo": "zigzag", "amplitud": 0.6, "frecuencia": 9 },
+   "ataques": []
+  },
+  {
+   "id": "saltamontes", "nombre": "Saltamontes de guerra", "icono": "jump-across", "etiqueta": "Salto",
+   "desc": "Marca un círculo rojo donde estás y cae encima un segundo después. Muévete al ver la marca.",
+   "desde": 0.08, "peso": 3, "nidoMinimo": 1,
+   "stats": { "vida": 32, "vel": 3.2, "radio": 0.55, "danio": 10, "nucleo": 3, "xp": 2 },
+   "cuerpo": { "forma": "insecto", "color": "0x3a5a1a", "brillo": "0xd8ff4a", "escala": 1.05, "patas": 4, "patasLargas": true },
+   "mov": { "tipo": "perseguir" },
+   "aggro": 11,
+   "ataques": [ { "tipo": "salto", "alcance": [3, 10], "cd": 3.6, "aviso": 0.75, "vuelo": 0.65, "altura": 3.5, "radio": 2.2, "danio": 1.6 } ]
+  },
+  {
+   "id": "lanzaesporas", "nombre": "Lanzaesporas", "icono": "mushroom", "etiqueta": "Artillería",
+   "desc": "Un hongo que dispara esporas en parábola. Caen donde marcan los círculos.",
+   "desde": 0.1, "peso": 3, "nidoMinimo": 1,
+   "stats": { "vida": 40, "vel": 1.7, "radio": 0.7, "danio": 9, "nucleo": 5, "xp": 3 },
+   "cuerpo": { "forma": "hongo", "color": "0x6a2a3a", "brillo": "0xff6aa0", "escala": 1.1 },
+   "mov": { "tipo": "distancia", "min": 7, "max": 12 },
+   "aggro": 14, "alcanceNucleo": 9,
+   "ataques": [ { "tipo": "mortero", "alcance": [4, 15], "cd": 3.4, "aviso": 0.3, "n": 3, "dispersion": 2.2, "vuelo": 1.2, "radio": 1.7, "danio": 1.2, "color": "0xff6aa0" } ]
+  },
+  {
+   "id": "erizo", "nombre": "Erizo de púas", "icono": "spiked-ball", "etiqueta": "Anillo",
+   "desc": "Se encoge y dispara púas en todas direcciones. Busca el hueco entre ellas.",
+   "desde": 0.12, "peso": 3, "nidoMinimo": 1,
+   "stats": { "vida": 55, "vel": 2.3, "radio": 0.7, "danio": 8, "nucleo": 4, "xp": 3 },
+   "cuerpo": { "forma": "erizo", "color": "0x3a2a20", "brillo": "0xffd36a", "escala": 1 },
+   "mov": { "tipo": "perseguir" },
+   "aggro": 9,
+   "ataques": [ { "tipo": "anillo", "alcance": [0, 9], "cd": 3.2, "aviso": 0.6, "n": 12, "vel": 7, "danio": 0.8, "forma": "espina", "color": "0xffd36a", "giroPorDisparo": 15 } ]
+  },
+  {
+   "id": "avispa", "nombre": "Avispa lanza", "icono": "wasp-sting", "etiqueta": "Voladora",
+   "desc": "Vuela en círculos a tu alrededor y dispara ráfagas de aguijones.",
+   "desde": 0.12, "peso": 3, "nidoMinimo": 1,
+   "stats": { "vida": 22, "vel": 4.4, "radio": 0.45, "danio": 6, "nucleo": 2, "xp": 2 },
+   "cuerpo": { "forma": "volador", "color": "0x5a4a10", "brillo": "0xffe03a", "escala": 0.9 },
+   "mov": { "tipo": "orbitar", "radio": 6 },
+   "aggro": 11,
+   "ataques": [ { "tipo": "disparo", "alcance": [2, 10], "cd": 2.4, "aviso": 0.25, "n": 1, "rafaga": 3, "entreRafaga": 0.14, "vel": 13, "danio": 0.6, "forma": "aguja", "color": "0xffe03a", "prediccion": 0.6 } ]
+  },
+  {
+   "id": "garrapata", "nombre": "Garrapata", "icono": "fangs", "etiqueta": "Drena",
+   "desc": "Si se te acerca, te une con un hilo rojo y te chupa la vida para curarse. Aléjate o mátala.",
+   "desde": 0.14, "peso": 2, "nidoMinimo": 1,
+   "stats": { "vida": 26, "vel": 3.6, "radio": 0.45, "danio": 5, "nucleo": 2, "xp": 2 },
+   "cuerpo": { "forma": "arana", "color": "0x5a1018", "brillo": "0xff2a4a", "escala": 0.7 },
+   "mov": { "tipo": "perseguir" },
+   "ataques": [ { "tipo": "drenar", "alcance": [0, 5.5], "cd": 5, "aviso": 0.3, "dur": 2.6, "radioCorte": 7, "dps": 1.0, "cura": 2.0, "color": "0xff2a4a" } ]
+  },
+  {
+   "id": "acechador", "nombre": "Acechador", "icono": "cloak-dagger", "etiqueta": "Teletransporte",
+   "desc": "Desaparece y reaparece detrás de ti con un zarpazo. Fíjate en la marca que deja antes de saltar.",
+   "desde": 0.15, "peso": 2, "nidoMinimo": 2,
+   "stats": { "vida": 34, "vel": 3.4, "radio": 0.55, "danio": 11, "nucleo": 3, "xp": 3 },
+   "cuerpo": { "forma": "espectro", "color": "0x1a1a2a", "brillo": "0xb44cff", "escala": 1 },
+   "mov": { "tipo": "perseguir" },
+   "aggro": 12,
+   "ataques": [ { "tipo": "parpadeo", "alcance": [3.5, 12], "cd": 4.2, "aviso": 0.55, "detras": 2.2, "golpe": { "aviso": 0.35, "radio": 2.0, "danio": 1.4 } } ]
+  },
+  {
+   "id": "ojo", "nombre": "Ojo vigía", "icono": "eyeball", "etiqueta": "Rayo",
+   "desc": "Flota a distancia, te sigue con la mirada y dispara un rayo. La franja roja dice dónde: sal de ella.",
+   "desde": 0.17, "peso": 3, "nidoMinimo": 2,
+   "stats": { "vida": 36, "vel": 2.4, "radio": 0.6, "danio": 9, "nucleo": 4, "xp": 3 },
+   "cuerpo": { "forma": "ojo", "color": "0x2a2a40", "brillo": "0xff3a5a", "escala": 1 },
+   "mov": { "tipo": "distancia", "min": 6, "max": 10 },
+   "aggro": 13, "alcanceNucleo": 8,
+   "ataques": [ { "tipo": "rayo", "alcance": [2, 12], "cd": 3.8, "aviso": 1.0, "sigue": 0.65, "largo": 13, "ancho": 0.9, "dur": 0.35, "danio": 1.5, "color": "0xff3a5a" } ]
+  },
+  {
+   "id": "chaman", "nombre": "Chamán del enjambre", "icono": "tribal-mask", "etiqueta": "Apoyo",
+   "desc": "Se queda atrás curando y protegiendo con escudos a los suyos. Mátalo primero.",
+   "desde": 0.2, "peso": 2, "nidoMinimo": 2,
+   "stats": { "vida": 40, "vel": 2.6, "radio": 0.6, "danio": 6, "nucleo": 3, "xp": 4 },
+   "cuerpo": { "forma": "torre", "color": "0x2a3a4a", "brillo": "0x6ad8ff", "escala": 1.05 },
+   "mov": { "tipo": "distancia", "min": 8, "max": 12 },
+   "aggro": 13,
+   "ataques": [
+    { "tipo": "curar", "alcance": [0, 30], "cd": 3.5, "aviso": 0.5, "radio": 7, "cura": 0.25, "color": "0x6aff9a", "aliados": true },
+    { "tipo": "escudo", "alcance": [0, 30], "cd": 7, "aviso": 0.6, "radio": 7, "escudo": 0.5, "dur": 6, "color": "0x6ad8ff", "aliados": true }
+   ]
+  },
+  {
+   "id": "lanzacuchillas", "nombre": "Lanzacuchillas", "icono": "boomerang", "etiqueta": "Bumerán",
+   "desc": "Lanza dos cuchillas curvas que vuelven a su mano. Cuidado con la vuelta.",
+   "desde": 0.2, "peso": 2, "nidoMinimo": 2,
+   "stats": { "vida": 38, "vel": 2.8, "radio": 0.6, "danio": 8, "nucleo": 4, "xp": 3 },
+   "cuerpo": { "forma": "mantis", "color": "0x2a4a3a", "brillo": "0x6affd0", "escala": 1.05 },
+   "mov": { "tipo": "distancia", "min": 5, "max": 8 },
+   "aggro": 11,
+   "ataques": [ { "tipo": "disparo", "alcance": [2, 10], "cd": 3.6, "aviso": 0.45, "n": 2, "apertura": 40, "vel": 10, "vida": 2.4, "danio": 0.9, "forma": "cuchilla", "color": "0x6affd0", "bumeran": true, "tamano": 1.5 } ]
+  },
+  {
+   "id": "ariete", "nombre": "Ariete", "icono": "rock", "etiqueta": "Carga doble",
+   "desc": "Carga en línea recta dos veces seguidas: la segunda corrige hacia donde te apartaste.",
+   "desde": 0.22, "peso": 2, "nidoMinimo": 2,
+   "stats": { "vida": 110, "vel": 2.0, "radio": 0.9, "danio": 14, "nucleo": 8, "xp": 5 },
+   "cuerpo": { "forma": "escarabajo", "color": "0x3a2a1a", "brillo": "0xff6a2a", "escala": 1.25 },
+   "mov": { "tipo": "perseguir" },
+   "aggro": 10, "golpeaEstructuras": true,
+   "ataques": [ { "tipo": "carga", "alcance": [3, 11], "cd": 5, "aviso": 0.7, "vel": 15, "dur": 0.65, "danio": 1.5, "veces": 2, "entreVeces": 0.45, "aturdido": 0.9, "empuje": 2 } ]
+  },
+  {
+   "id": "gusano", "nombre": "Gusano de arena", "icono": "worm-mouth", "etiqueta": "Bajo tierra",
+   "desc": "Se entierra (no le puedes dar), avanza bajo tierra y emerge justo debajo de ti. Sal del círculo.",
+   "desde": 0.24, "peso": 2, "nidoMinimo": 2,
+   "stats": { "vida": 70, "vel": 2.6, "radio": 0.75, "danio": 12, "nucleo": 6, "xp": 5 },
+   "cuerpo": { "forma": "gusano", "color": "0x5a4a2a", "brillo": "0xffb06a", "escala": 1.15, "segmentos": 5 },
+   "mov": { "tipo": "perseguir" },
+   "aggro": 12,
+   "ataques": [ { "tipo": "emerger", "alcance": [3, 14], "cd": 5.5, "aviso": 0.2, "bajoTierra": 1.6, "vel": 7.5, "marca": 0.75, "radio": 2.3, "danio": 1.7 } ]
+  },
+  {
+   "id": "sembrador", "nombre": "Sembrador de púas", "icono": "thorny-vine", "etiqueta": "Línea de púas",
+   "desc": "Clava las raíces y hace brotar una fila de púas que avanza hacia ti. Apártate de la línea.",
+   "desde": 0.26, "peso": 2, "nidoMinimo": 2,
+   "stats": { "vida": 50, "vel": 2.0, "radio": 0.7, "danio": 10, "nucleo": 5, "xp": 4 },
+   "cuerpo": { "forma": "planta", "color": "0x2a4a1a", "brillo": "0xc8ff5a", "escala": 1.1 },
+   "mov": { "tipo": "distancia", "min": 5, "max": 9 },
+   "aggro": 12,
+   "ataques": [ { "tipo": "lineaPinchos", "alcance": [2, 13], "cd": 4.2, "aviso": 0.45, "largo": 13, "paso": 1.1, "cadaPaso": 0.06, "marca": 0.4, "radio": 0.9, "danio": 1.1, "lineas": 1, "apertura": 30, "color": "0xc8ff5a" } ]
+  },
+  {
+   "id": "escupefuego", "nombre": "Escupefuego", "icono": "fire-silhouette", "etiqueta": "Llamas",
+   "desc": "Te lanza un chorro de llamas en cono que quema. No te quedes delante.",
+   "desde": 0.28, "peso": 2, "nidoMinimo": 2,
+   "stats": { "vida": 48, "vel": 2.6, "radio": 0.65, "danio": 7, "nucleo": 4, "xp": 4 },
+   "cuerpo": { "forma": "torre", "color": "0x4a1a10", "brillo": "0xff7a2a", "escala": 1 },
+   "mov": { "tipo": "distancia", "min": 3, "max": 6 },
+   "aggro": 9,
+   "ataques": [ { "tipo": "chorro", "alcance": [0, 6.5], "cd": 4, "aviso": 0.6, "dur": 1.4, "cadencia": 0.05, "apertura": 34, "vel": 9, "vida": 0.7, "danio": 0.35, "forma": "llama", "color": "0xff7a2a", "efecto": "quemadura", "sigue": 1.2 } ]
+  },
+  {
+   "id": "pisoteador", "nombre": "Pisoteador", "icono": "mailed-fist", "etiqueta": "Ondas",
+   "desc": "Golpea el suelo y lanza anillos de choque que se expanden. Esquívalos con la embestida (Espacio).",
+   "desde": 0.3, "peso": 2, "nidoMinimo": 2,
+   "stats": { "vida": 160, "vel": 1.7, "radio": 1.05, "danio": 14, "nucleo": 9, "xp": 7 },
+   "cuerpo": { "forma": "coloso", "color": "0x3a3040", "brillo": "0xff4a6a", "escala": 1.2 },
+   "mov": { "tipo": "perseguir" },
+   "aggro": 10, "golpeaEstructuras": true,
+   "ataques": [ { "tipo": "onda", "alcance": [0, 10], "cd": 4.5, "aviso": 0.8, "n": 2, "entre": 0.55, "vel": 7, "radioMax": 11, "grosor": 0.8, "danio": 1.2, "color": "0xff4a6a" } ]
+  },
+  {
+   "id": "pescador", "nombre": "Pescador", "icono": "hook", "etiqueta": "Gancho",
+   "desc": "Te lanza un garfio: si te alcanza, te arrastra hasta él. Esquívalo de lado.",
+   "desde": 0.3, "peso": 2, "nidoMinimo": 2,
+   "stats": { "vida": 60, "vel": 2.4, "radio": 0.7, "danio": 9, "nucleo": 4, "xp": 4 },
+   "cuerpo": { "forma": "mantis", "color": "0x1a3a4a", "brillo": "0x4ac8ff", "escala": 1.15 },
+   "mov": { "tipo": "distancia", "min": 6, "max": 10 },
+   "aggro": 13,
+   "ataques": [ { "tipo": "disparo", "alcance": [4, 12], "cd": 5.5, "aviso": 0.6, "n": 1, "vel": 14, "vida": 1.0, "danio": 0.7, "forma": "gancho", "color": "0x4ac8ff", "tirar": 6.5, "tamano": 1.4 } ]
+  },
+  {
+   "id": "heraldo", "nombre": "Heraldo", "icono": "ringing-bell", "etiqueta": "Aura",
+   "desc": "Su aura acelera a los enemigos cercanos y de vez en cuando llama refuerzos.",
+   "desde": 0.32, "peso": 1.5, "nidoMinimo": 2,
+   "stats": { "vida": 70, "vel": 2.4, "radio": 0.7, "danio": 8, "nucleo": 4, "xp": 5 },
+   "cuerpo": { "forma": "torre", "color": "0x4a3a10", "brillo": "0xffd36a", "escala": 1.2 },
+   "mov": { "tipo": "distancia", "min": 7, "max": 11 },
+   "aggro": 12,
+   "ataques": [ { "tipo": "invocar", "alcance": [0, 16], "cd": 10, "aviso": 0.9, "especie": "tijereta", "n": 4, "max": 8 } ],
+   "pasivos": { "auraAliados": { "radio": 6, "vel": 1.35, "color": "0xffd36a" } }
+  },
+  {
+   "id": "espectro", "nombre": "Espectro", "icono": "spectre", "etiqueta": "Invisible",
+   "desc": "Casi invisible hasta que está cerca. Atraviesa a los demás y aparece donde menos lo esperas.",
+   "desde": 0.33, "peso": 2, "nidoMinimo": 2,
+   "stats": { "vida": 30, "vel": 3.8, "radio": 0.5, "danio": 12, "nucleo": 3, "xp": 4 },
+   "cuerpo": { "forma": "espectro", "color": "0x3a4a6a", "brillo": "0x9fdcff", "escala": 1 },
+   "mov": { "tipo": "zigzag", "amplitud": 0.5, "frecuencia": 2 },
+   "aggro": 12,
+   "ataques": [ { "tipo": "parpadeo", "alcance": [5, 12], "cd": 6, "aviso": 0.4, "detras": -1.5, "golpe": { "aviso": 0.3, "radio": 1.8, "danio": 1.0 } } ],
+   "pasivos": { "camuflaje": { "visible": 3.5, "opacidad": 0.12 } }
+  },
+  {
+   "id": "colmenar", "nombre": "Colmenar", "icono": "missile-swarm", "etiqueta": "Misiles",
+   "desc": "Suelta misiles vivos que te persiguen y giran despacio. Hazlos chocar cambiando de dirección.",
+   "desde": 0.36, "peso": 2, "nidoMinimo": 3,
+   "stats": { "vida": 70, "vel": 1.9, "radio": 0.8, "danio": 9, "nucleo": 5, "xp": 5 },
+   "cuerpo": { "forma": "colmena", "color": "0x4a3010", "brillo": "0xffa040", "escala": 1.1 },
+   "mov": { "tipo": "distancia", "min": 8, "max": 12 },
+   "aggro": 14, "alcanceNucleo": 10,
+   "ataques": [ { "tipo": "disparo", "alcance": [3, 15], "cd": 4.5, "aviso": 0.5, "n": 3, "apertura": 70, "vel": 6.5, "vida": 4, "danio": 0.9, "forma": "misil", "color": "0xffa040", "guiado": 2.2 } ]
+  },
+  {
+   "id": "torbellino", "nombre": "Medusa torbellino", "icono": "vortex", "etiqueta": "Espiral",
+   "desc": "Gira y suelta brazos de energía en espiral. Muévete en el sentido del giro.",
+   "desde": 0.36, "peso": 2, "nidoMinimo": 3,
+   "stats": { "vida": 60, "vel": 2.2, "radio": 0.75, "danio": 7, "nucleo": 4, "xp": 5 },
+   "cuerpo": { "forma": "medusa", "color": "0x2a1a5a", "brillo": "0x8c6aff", "escala": 1.15 },
+   "mov": { "tipo": "distancia", "min": 5, "max": 9 },
+   "aggro": 11,
+   "ataques": [ { "tipo": "espiral", "alcance": [0, 11], "cd": 5.5, "aviso": 0.6, "dur": 2.4, "cadencia": 0.11, "brazos": 3, "giro": 140, "vel": 6.5, "danio": 0.55, "forma": "bola", "color": "0x8c6aff" } ]
+  },
+  {
+   "id": "cristalino", "nombre": "Cristalino", "icono": "crystal-growth", "etiqueta": "Caparazón",
+   "desc": "Su cristal aguanta casi todo. Tras disparar sus rayos en cruz queda agrietado unos segundos: atácalo entonces.",
+   "desde": 0.4, "peso": 1.5, "nidoMinimo": 3,
+   "stats": { "vida": 90, "vel": 1.8, "radio": 0.85, "danio": 10, "nucleo": 6, "xp": 7 },
+   "cuerpo": { "forma": "cristal", "color": "0x2a5a6a", "brillo": "0x6af0ff", "escala": 1.15 },
+   "mov": { "tipo": "distancia", "min": 5, "max": 9 },
+   "aggro": 12,
+   "ataques": [ { "tipo": "rayo", "alcance": [0, 12], "cd": 5, "aviso": 1.1, "sigue": 0, "direcciones": 4, "giro": 0, "largo": 12, "ancho": 0.8, "dur": 0.4, "danio": 1.4, "color": "0x6af0ff", "agrietado": 2.6 } ],
+   "pasivos": { "caparazon": { "reduccion": 0.75 } }
+  },
+  {
+   "id": "totem", "nombre": "Tótem del enjambre", "icono": "pentacle", "etiqueta": "Torreta",
+   "desc": "No se mueve: echa raíces y dispara anillos que giran sin parar. Rómpelo desde fuera de su alcance.",
+   "desde": 0.42, "peso": 1.2, "nidoMinimo": 3,
+   "stats": { "vida": 140, "vel": 1.2, "radio": 0.9, "danio": 7, "nucleo": 5, "xp": 6 },
+   "cuerpo": { "forma": "totem", "color": "0x3a1a3a", "brillo": "0xff4ad0", "escala": 1.2 },
+   "mov": { "tipo": "enraizado" },
+   "aggro": 11, "alcanceNucleo": 8,
+   "ataques": [ { "tipo": "anillo", "alcance": [0, 11], "cd": 1.4, "aviso": 0.2, "n": 6, "vel": 5.5, "danio": 0.6, "forma": "bola", "color": "0xff4ad0", "giroPorDisparo": 17 } ],
+   "golpeaEstructuras": false
+  },
+  {
+   "id": "tormentoso", "nombre": "Tormentoso", "icono": "heavy-lightning", "etiqueta": "Relámpagos",
+   "desc": "Llama relámpagos alrededor de ti. Cada círculo es un rayo a punto de caer.",
+   "desde": 0.45, "peso": 1.5, "nidoMinimo": 3,
+   "stats": { "vida": 60, "vel": 2.3, "radio": 0.7, "danio": 10, "nucleo": 5, "xp": 6 },
+   "cuerpo": { "forma": "medusa", "color": "0x1a2a5a", "brillo": "0x9fdcff", "escala": 1.05 },
+   "mov": { "tipo": "distancia", "min": 7, "max": 11 },
+   "aggro": 13,
+   "ataques": [ { "tipo": "tormenta", "alcance": [0, 15], "cd": 4.8, "aviso": 0.5, "n": 6, "radioZona": 4.5, "entre": 0.12, "marca": 0.9, "radio": 1.4, "danio": 1.3, "color": "0x9fdcff", "unoEncima": true } ]
+  },
+  {
+   "id": "necrofago", "nombre": "Necrófago", "icono": "skull-crossed-bones", "etiqueta": "Reanima",
+   "desc": "Levanta de nuevo a los enemigos que acaban de morir cerca de él. Si no lo matas, la pelea no acaba.",
+   "desde": 0.5, "peso": 1.2, "nidoMinimo": 3,
+   "stats": { "vida": 70, "vel": 2.4, "radio": 0.7, "danio": 8, "nucleo": 4, "xp": 7 },
+   "cuerpo": { "forma": "espectro", "color": "0x1a3a2a", "brillo": "0x6aff9a", "escala": 1.15 },
+   "mov": { "tipo": "distancia", "min": 8, "max": 12 },
+   "aggro": 13,
+   "ataques": [ { "tipo": "reanimar", "alcance": [0, 30], "cd": 6, "aviso": 1.0, "n": 3, "radio": 12, "vida": 0.6, "color": "0x6aff9a", "aliados": true } ]
+  },
+  {
+   "id": "abominacion", "nombre": "Abominación", "icono": "thorny-tentacle", "etiqueta": "Pesado",
+   "desc": "Una mole de carne: vomita ácido, carga y suelta rastreros de su vientre.",
+   "desde": 0.55, "peso": 1, "nidoMinimo": 3,
+   "stats": { "vida": 320, "vel": 1.6, "radio": 1.25, "danio": 16, "nucleo": 12, "xp": 12 },
+   "cuerpo": { "forma": "coloso", "color": "0x4a1a2a", "brillo": "0x8dff6a", "escala": 1.45 },
+   "mov": { "tipo": "perseguir" },
+   "aggro": 10, "golpeaEstructuras": true,
+   "ataques": [
+    { "tipo": "chorro", "alcance": [0, 7], "cd": 6, "aviso": 0.7, "dur": 1.2, "cadencia": 0.07, "apertura": 45, "vel": 7, "vida": 0.9, "danio": 0.3, "forma": "bola", "color": "0x8dff6a", "efecto": "veneno", "sigue": 0.6 },
+    { "tipo": "carga", "alcance": [4, 12], "cd": 7, "aviso": 0.9, "vel": 13, "dur": 0.8, "danio": 1.4, "veces": 1, "aturdido": 1.2, "empuje": 2.5 },
+    { "tipo": "invocar", "alcance": [0, 16], "cd": 11, "aviso": 0.8, "especie": "crawler", "n": 4, "max": 10 }
+   ]
+  },
+  {
+   "id": "tejedor", "nombre": "Tejedor del vacío", "icono": "galaxy", "etiqueta": "Infierno de balas",
+   "desc": "Se teletransporta y teje anillos dobles que giran en sentidos opuestos. Busca el hueco.",
+   "desde": 0.62, "peso": 1, "nidoMinimo": 4,
+   "stats": { "vida": 110, "vel": 2.4, "radio": 0.8, "danio": 9, "nucleo": 6, "xp": 10 },
+   "cuerpo": { "forma": "ojo", "color": "0x10102a", "brillo": "0xc04cff", "escala": 1.3, "anillos": true },
+   "mov": { "tipo": "orbitar", "radio": 8 },
+   "aggro": 14,
+   "ataques": [
+    { "tipo": "espiral", "alcance": [0, 13], "cd": 6, "aviso": 0.7, "dur": 2.8, "cadencia": 0.16, "brazos": 5, "giro": 70, "doble": true, "vel": 5.5, "danio": 0.55, "forma": "bola", "color": "0xc04cff" },
+    { "tipo": "parpadeo", "alcance": [0, 14], "cd": 7, "aviso": 0.6, "detras": -7, "golpe": null }
+   ]
+  },
+  {
+   "id": "mastodonte", "nombre": "Mastodonte", "icono": "dragon-head", "etiqueta": "Muy pesado",
+   "desc": "Rarísimo y enorme. Alterna ondas de choque, lluvia de esporas y crías. Se enfurece al perder media vida.",
+   "desde": 0.7, "peso": 0.5, "nidoMinimo": 4,
+   "stats": { "vida": 900, "vel": 1.5, "radio": 1.7, "danio": 20, "nucleo": 20, "xp": 30 },
+   "cuerpo": { "forma": "coloso", "color": "0x2a1020", "brillo": "0xff3a3a", "escala": 1.7 },
+   "mov": { "tipo": "perseguir" },
+   "aggro": 12, "golpeaEstructuras": true,
+   "ataques": [
+    { "tipo": "onda", "alcance": [0, 12], "cd": 6, "aviso": 1.0, "n": 3, "entre": 0.5, "vel": 8, "radioMax": 14, "grosor": 0.9, "danio": 1.0, "color": "0xff3a3a" },
+    { "tipo": "mortero", "alcance": [0, 16], "cd": 7, "aviso": 0.5, "n": 7, "dispersion": 4, "vuelo": 1.3, "radio": 1.8, "danio": 1.0, "color": "0xff6a3a" },
+    { "tipo": "invocar", "alcance": [0, 18], "cd": 12, "aviso": 1.0, "especie": "bombilla", "n": 4, "max": 8 }
+   ],
+   "pasivos": { "furia": { "umbral": 0.5, "vel": 1.35, "cd": 0.6, "color": "0xff2a2a" } }
+  }
+ ],
+ "afijos": {
+  "_nota": "Modificadores de élite, jefe y alfa (estilo Diablo): cada uno añade ataques y pasivos que se suman a los de su especie. Funcionan con cualquier tipo, también con los 3 de siempre. 'porRango' = cuántos afijos lleva cada rango. 'stats' multiplica vida, velocidad, daño o tamaño.",
+  "porRango": { "elite": 1, "jefe": 2, "alfa": 2 },
+  "desdePorAfijo": 0.35,
+  "_desdePorAfijo": "Con evolución por encima de este valor, cada rango lleva un afijo más.",
+  "lista": [
+   { "id": "veloz", "nombre": "Veloz", "color": "#9fffe0", "stats": { "vel": 1.5 } },
+   { "id": "blindado", "nombre": "Blindado", "color": "#c8d0e0", "pasivos": { "caparazon": { "reduccion": 0.4 } } },
+   { "id": "regenerador", "nombre": "Regenerador", "color": "#6aff9a", "pasivos": { "regenera": 0.03 } },
+   { "id": "vampirico", "nombre": "Vampírico", "color": "#ff4a6a", "pasivos": { "vampiro": 1.5 } },
+   { "id": "ardiente", "nombre": "Ardiente", "color": "#ff9a3a", "pasivos": { "rastro": { "cada": 0.4, "radio": 1.0, "dur": 3, "dps": 0.5, "efecto": "quemadura", "color": "0xff7a2a" } } },
+   { "id": "gelido", "nombre": "Gélido", "color": "#9fdcff", "alMorir": [ { "tipo": "anillo", "n": 14, "vel": 6, "danio": 0.6, "forma": "espina", "color": "0x9fdcff", "efecto": "lento" } ], "ataques": [ { "tipo": "disparo", "alcance": [2, 10], "cd": 4, "aviso": 0.4, "n": 1, "vel": 9, "danio": 0.5, "forma": "bola", "color": "0x9fdcff", "efecto": "lento", "tamano": 1.3 } ] },
+   { "id": "explosivo", "nombre": "Explosivo", "color": "#ffd36a", "alMorir": [ { "tipo": "explotar", "aviso": 0.8, "radio": 3.2, "danio": 2.5 } ] },
+   { "id": "espinoso", "nombre": "Espinoso", "color": "#ffe36a", "ataques": [ { "tipo": "anillo", "alcance": [0, 8], "cd": 4, "aviso": 0.5, "n": 10, "vel": 7, "danio": 0.6, "forma": "espina", "color": "0xffe36a", "giroPorDisparo": 18 } ] },
+   { "id": "artillero", "nombre": "Artillero", "color": "#ff6aa0", "ataques": [ { "tipo": "mortero", "alcance": [3, 13], "cd": 5, "aviso": 0.3, "n": 3, "dispersion": 2, "vuelo": 1.1, "radio": 1.6, "danio": 0.9, "color": "0xff6aa0" } ] },
+   { "id": "tormenta", "nombre": "Tormenta", "color": "#9fdcff", "ataques": [ { "tipo": "tormenta", "alcance": [0, 12], "cd": 5.5, "aviso": 0.3, "n": 4, "radioZona": 4, "entre": 0.15, "marca": 0.9, "radio": 1.3, "danio": 1.0, "color": "0x9fdcff", "unoEncima": true } ] },
+   { "id": "invocador", "nombre": "Invocador", "color": "#c07bff", "ataques": [ { "tipo": "invocar", "alcance": [0, 14], "cd": 9, "aviso": 0.8, "especie": "tijereta", "n": 3, "max": 6 } ] },
+   { "id": "protector", "nombre": "Protector", "color": "#6ad8ff", "ataques": [ { "tipo": "escudo", "alcance": [0, 20], "cd": 8, "aviso": 0.5, "radio": 6, "escudo": 0.35, "dur": 5, "color": "0x6ad8ff", "aliados": true } ] },
+   { "id": "teleportador", "nombre": "Teleportador", "color": "#b44cff", "ataques": [ { "tipo": "parpadeo", "alcance": [4, 13], "cd": 6, "aviso": 0.5, "detras": 2, "golpe": { "aviso": 0.35, "radio": 2, "danio": 1.0 } } ] },
+   { "id": "magnetico", "nombre": "Magnético", "color": "#c8c8ff", "pasivos": { "magnetico": { "radio": 9, "fuerza": 1.6 } } },
+   { "id": "furioso", "nombre": "Furioso", "color": "#ff3a3a", "pasivos": { "furia": { "umbral": 0.5, "vel": 1.4, "cd": 0.6, "color": "0xff2a2a" } } },
+   { "id": "gigante", "nombre": "Gigante", "color": "#ffb06a", "stats": { "vida": 1.8, "escala": 1.3, "vel": 0.85, "danio": 1.2 } },
+   { "id": "divisor", "nombre": "Divisor", "color": "#e07aff", "alMorir": [ { "tipo": "dividir", "especie": "mismo", "n": 2, "escala": 0.6, "vida": 0.35 } ] },
+   { "id": "venenoso", "nombre": "Venenoso", "color": "#8dff6a", "pasivos": { "auraJugador": { "radio": 3.2, "efecto": "veneno", "color": "0x8dff6a" } } }
+  ]
+ },
+ "debug": {
+  "_nota": "Panel F1 → Bestiario: cuántos aparecen con cada botón y a qué distancia.",
+  "distancia": 9
+ }
+}
