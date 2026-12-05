@@ -1,0 +1,892 @@
+{
+ "_nota": "Reliquias antiguas y círculo de sacrificio. Sustituye a la tienda de Mejoras y a las semillas. Los ejes van en orden alrededor del círculo; el opuesto de cada eje es el que está 3 posiciones más allá.",
+ "persistente": true,
+ "claveGuardado": "un.circulo",
+ "capacidad": 60,
+ "topeEje": 30,
+ "bolsaMax": 6,
+ "senda": {
+  "minimo": 5,
+  "ratioDual": 0.7,
+  "bono": 0.15,
+  "bonoDual": 0.08,
+  "_nota": "La senda es el eje de clase más alto (si llega al mínimo). Si el segundo llega a ratioDual del primero, es senda doble. Da +bono de daño a su clase y cambia el arma inicial.",
+  "titulos": {
+   "ninguna": "Guardiana errante",
+   "melee": "Filo del Páramo",
+   "ranged": "Ojo del Horizonte",
+   "magic": "Voz Arcana",
+   "summon": "Madre de Legiones",
+   "melee+ranged": "Cazadora de Hierro",
+   "magic+melee": "Hoja Hechizada",
+   "melee+summon": "Capitana de la Horda Blanca",
+   "magic+ranged": "Arquera de Estrellas",
+   "ranged+summon": "Halconera",
+   "magic+summon": "Nigromante del Alba"
+  },
+  "armaInicial": {
+   "ninguna": "espada_cobre",
+   "melee": "espada_cobre",
+   "ranged": "arco_madera",
+   "magic": "varita_chispas",
+   "summon": "baston_pinzon"
+  }
+ },
+ "puntosPorRareza": "informativo: las reliquias ya traen sus puntos en 'afinidad' (común 1, poco común 2, raro 3, épico 4, legendario 6, mítico 8)",
+ "ofrendaEquipo": {
+  "_nota": "puntos al sacrificar un accesorio o una reliquia de set equipados, según rareza; los universales van a Raíz",
+  "puntos": [
+   1,
+   1,
+   2,
+   2,
+   3,
+   4
+  ],
+  "ejePorClase": {
+   "melee": "furia",
+   "ranged": "punteria",
+   "magic": "arcano",
+   "summon": "legion",
+   "any": "raiz"
+  }
+ },
+ "ejes": [
+  {
+   "id": "furia",
+   "nombre": "Furia",
+   "clase": "melee",
+   "color": "#ff9a6a",
+   "icono": "crossed-swords",
+   "desc": "Cuerpo a cuerpo",
+   "porPunto": {
+    "danio.melee": 0.02,
+    "vel.melee": 0.01
+   },
+   "sellos": [
+    {
+     "en": 5,
+     "nombre": "Sangre caliente",
+     "desc": "+8% velocidad cuerpo a cuerpo",
+     "mods": {
+      "vel.melee": 0.08
+     }
+    },
+    {
+     "en": 12,
+     "nombre": "Piel de batalla",
+     "desc": "+4 defensa y robas 1% del daño como vida",
+     "mods": {
+      "defensa": 4,
+      "roboVida": 0.01
+     }
+    },
+    {
+     "en": 20,
+     "nombre": "Ira del Páramo",
+     "desc": "Cada 6 s una onda de furia golpea todo a tu alrededor",
+     "mods": {},
+     "pulso": {
+      "tipo": "onda",
+      "cada": 6,
+      "mult": 3,
+      "radio": 5.5,
+      "clase": "melee"
+     }
+    },
+    {
+     "en": 30,
+     "nombre": "Avatar de la Ira",
+     "desc": "La onda sale cada 4 s, es más grande y +15% daño cuerpo a cuerpo",
+     "mods": {
+      "danio.melee": 0.15
+     },
+     "pulso": {
+      "tipo": "onda",
+      "cada": 4,
+      "mult": 4.5,
+      "radio": 7.5,
+      "clase": "melee"
+     }
+    }
+   ]
+  },
+  {
+   "id": "punteria",
+   "nombre": "Puntería",
+   "clase": "ranged",
+   "color": "#9be86a",
+   "icono": "bow-arrow",
+   "desc": "A distancia",
+   "porPunto": {
+    "danio.ranged": 0.02,
+    "critico.ranged": 0.004
+   },
+   "sellos": [
+    {
+     "en": 5,
+     "nombre": "Pulso firme",
+     "desc": "+4% crítico a distancia",
+     "mods": {
+      "critico.ranged": 0.04
+     }
+    },
+    {
+     "en": 12,
+     "nombre": "Viento a favor",
+     "desc": "+1 proyectil y +15% velocidad de proyectil",
+     "mods": {
+      "proyectiles": 1,
+      "velProyectil": 0.15
+     }
+    },
+    {
+     "en": 20,
+     "nombre": "Ojo de halcón",
+     "desc": "Cada 4 s marcas a los 5 enemigos más cercanos con saetas de luz",
+     "mods": {},
+     "pulso": {
+      "tipo": "saetas",
+      "cada": 4,
+      "mult": 2,
+      "radio": 16,
+      "n": 5,
+      "crit": 0.25,
+      "clase": "ranged"
+     }
+    },
+    {
+     "en": 30,
+     "nombre": "Lluvia de estrellas",
+     "desc": "Saetas cada 2,5 s a 9 enemigos y +15% daño a distancia",
+     "mods": {
+      "danio.ranged": 0.15
+     },
+     "pulso": {
+      "tipo": "saetas",
+      "cada": 2.5,
+      "mult": 2.6,
+      "radio": 20,
+      "n": 9,
+      "crit": 0.35,
+      "clase": "ranged"
+     }
+    }
+   ]
+  },
+  {
+   "id": "viento",
+   "nombre": "Viento",
+   "clase": "any",
+   "color": "#7fdcff",
+   "icono": "winged-leg",
+   "desc": "Movimiento y recarga",
+   "porPunto": {
+    "velMov": 0.012,
+    "recogida": 0.03,
+    "recargaHabilidades": 0.008
+   },
+   "sellos": [
+    {
+     "en": 5,
+     "nombre": "Paso ligero",
+     "desc": "+5% velocidad de movimiento",
+     "mods": {
+      "velMov": 0.05
+     }
+    },
+    {
+     "en": 12,
+     "nombre": "Segundo aliento",
+     "desc": "+1 carga de embestida",
+     "mods": {
+      "dashCargas": 1
+     }
+    },
+    {
+     "en": 20,
+     "nombre": "Danza del viento",
+     "desc": "8% de esquivar cualquier golpe",
+     "mods": {
+      "esquiva": 0.08
+     }
+    },
+    {
+     "en": 30,
+     "nombre": "Hija del vendaval",
+     "desc": "+8% velocidad, -12% recarga de habilidades y más invulnerabilidad al recibir golpes",
+     "mods": {
+      "velMov": 0.08,
+      "recargaHabilidades": 0.12,
+      "iframes": 0.3
+     }
+    }
+   ]
+  },
+  {
+   "id": "arcano",
+   "nombre": "Arcano",
+   "clase": "magic",
+   "color": "#9a8cff",
+   "icono": "crystal-wand",
+   "desc": "Magia",
+   "porPunto": {
+    "danio.magic": 0.02,
+    "vel.magic": 0.012
+   },
+   "sellos": [
+    {
+     "en": 5,
+     "nombre": "Mente clara",
+     "desc": "+8% velocidad de ataque mágico",
+     "mods": {
+      "vel.magic": 0.08
+     }
+    },
+    {
+     "en": 12,
+     "nombre": "Sangre de éter",
+     "desc": "+20% daño de estados y +15% probabilidad de aplicarlos",
+     "mods": {
+      "danioEstados": 0.2,
+      "probEstados": 0.15
+     }
+    },
+    {
+     "en": 20,
+     "nombre": "Tormenta arcana",
+     "desc": "Cada 5 s un rayo encadena a 6 enemigos y los paraliza",
+     "mods": {},
+     "pulso": {
+      "tipo": "cadena",
+      "cada": 5,
+      "mult": 1.8,
+      "radio": 14,
+      "n": 6,
+      "estado": "rayo",
+      "clase": "magic"
+     }
+    },
+    {
+     "en": 30,
+     "nombre": "Archimaga",
+     "desc": "El rayo salta cada 3 s entre 10 enemigos y +15% daño mágico",
+     "mods": {
+      "danio.magic": 0.15
+     },
+     "pulso": {
+      "tipo": "cadena",
+      "cada": 3,
+      "mult": 2.4,
+      "radio": 18,
+      "n": 10,
+      "estado": "rayo",
+      "clase": "magic"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legion",
+   "nombre": "Legión",
+   "clase": "summon",
+   "color": "#ffd36a",
+   "icono": "raven",
+   "desc": "Invocación",
+   "porPunto": {
+    "danioEsbirros": 0.03,
+    "danio.summon": 0.015
+   },
+   "sellos": [
+    {
+     "en": 5,
+     "nombre": "Primer juramento",
+     "desc": "+1 esbirro",
+     "mods": {
+      "esbirros": 1
+     }
+    },
+    {
+     "en": 12,
+     "nombre": "Lealtad",
+     "desc": "+25% daño de esbirros",
+     "mods": {
+      "danioEsbirros": 0.25
+     }
+    },
+    {
+     "en": 20,
+     "nombre": "Marea de espíritus",
+     "desc": "+1 esbirro. Cada 5 s, espíritus caen sobre 4 enemigos cercanos",
+     "mods": {
+      "esbirros": 1
+     },
+     "pulso": {
+      "tipo": "espiritus",
+      "cada": 5,
+      "mult": 2.2,
+      "radio": 12,
+      "n": 4,
+      "area": 2.2,
+      "clase": "summon"
+     }
+    },
+    {
+     "en": 30,
+     "nombre": "Señora de la Legión",
+     "desc": "+1 esbirro y los espíritus caen cada 3 s sobre 7 enemigos",
+     "mods": {
+      "esbirros": 1
+     },
+     "pulso": {
+      "tipo": "espiritus",
+      "cada": 3,
+      "mult": 3,
+      "radio": 15,
+      "n": 7,
+      "area": 2.8,
+      "clase": "summon"
+     }
+    }
+   ]
+  },
+  {
+   "id": "raiz",
+   "nombre": "Raíz",
+   "clase": "any",
+   "color": "#8fbf5a",
+   "icono": "plant-roots",
+   "desc": "Vida y defensa",
+   "porPunto": {
+    "vidaMax": 4,
+    "defensa": 0.5,
+    "regen": 0.05
+   },
+   "sellos": [
+    {
+     "en": 5,
+     "nombre": "Corteza",
+     "desc": "+3 defensa",
+     "mods": {
+      "defensa": 3
+     }
+    },
+    {
+     "en": 12,
+     "nombre": "Savia",
+     "desc": "Regeneras 0,4% de tu vida máxima por segundo",
+     "mods": {
+      "regenPct": 0.004
+     }
+    },
+    {
+     "en": 20,
+     "nombre": "Raíz profunda",
+     "desc": "+10% vida máxima y -8% daño recibido",
+     "mods": {
+      "vidaMaxPct": 0.1,
+      "reduccion": 0.08
+     }
+    },
+    {
+     "en": 30,
+     "nombre": "Árbol madre",
+     "desc": "+25% curación recibida y -5% daño recibido",
+     "mods": {
+      "curacion": 0.25,
+      "reduccion": 0.05
+     }
+    }
+   ]
+  }
+ ],
+ "fuentes": {
+  "_nota": "prob = probabilidad de soltar una reliquia; pesos = probabilidad de cada rareza (común → mítico)",
+  "elite": {
+   "prob": 0.12,
+   "pesos": [
+    30,
+    34,
+    22,
+    10,
+    3,
+    1
+   ]
+  },
+  "jefe": {
+   "prob": 0.6,
+   "pesos": [
+    0,
+    20,
+    35,
+    28,
+    13,
+    4
+   ]
+  },
+  "nido": {
+   "prob": 0.3,
+   "pesos": [
+    30,
+    34,
+    22,
+    10,
+    3,
+    1
+   ]
+  },
+  "colmena": {
+   "prob": 1,
+   "pesos": [
+    0,
+    0,
+    30,
+    40,
+    22,
+    8
+   ]
+  },
+  "ruina": {
+   "pesos": [
+    10,
+    34,
+    30,
+    17,
+    7,
+    2
+   ]
+  },
+  "hazana": {
+   "pesos": [
+    20,
+    34,
+    26,
+    14,
+    5,
+    1
+   ]
+  },
+  "mundo": {
+   "pesos": [
+    40,
+    30,
+    18,
+    8,
+    3,
+    1
+   ]
+  }
+ },
+ "ruinas": {
+  "_nota": "Ruinas que aparecen en el mapa durante las invasiones. Quédate dentro para excavar; sus guardianes despiertan.",
+  "primera": 45,
+  "intervalo": 95,
+  "max": 2,
+  "distMin": 12,
+  "distMax": 36,
+  "radio": 2.6,
+  "excavar": 7,
+  "vida": 160,
+  "guardianes": {
+   "n": 5,
+   "porAmenaza": 0.6,
+   "max": 14
+  }
+ },
+ "recoger": {
+  "radio": 1.3,
+  "iman": 3.5
+ },
+ "hazanas": [
+  {
+   "id": "caidos",
+   "nombre": "Cien caídos",
+   "desc": "Abate a 150 enemigos",
+   "tipo": "bajas",
+   "n": 150
+  },
+  {
+   "id": "matanza",
+   "nombre": "Matanza",
+   "desc": "Abate a 700 enemigos",
+   "tipo": "bajas",
+   "n": 700,
+   "pesos": [
+    0,
+    20,
+    40,
+    28,
+    10,
+    2
+   ]
+  },
+  {
+   "id": "rompenidos",
+   "nombre": "Rompenidos",
+   "desc": "Destruye 3 nidos",
+   "tipo": "nidos",
+   "n": 3
+  },
+  {
+   "id": "azote",
+   "nombre": "Azote de colmenas",
+   "desc": "Destruye 10 nidos",
+   "tipo": "nidos",
+   "n": 10,
+   "pesos": [
+    0,
+    10,
+    35,
+    35,
+    16,
+    4
+   ]
+  },
+  {
+   "id": "racha",
+   "nombre": "Torbellino",
+   "desc": "Consigue una racha de 60",
+   "tipo": "racha",
+   "n": 60
+  },
+  {
+   "id": "intocable",
+   "nombre": "Intocable",
+   "desc": "Aguanta 75 s de invasión sin recibir golpes",
+   "tipo": "sinDanio",
+   "n": 75,
+   "pesos": [
+    0,
+    25,
+    40,
+    25,
+    8,
+    2
+   ]
+  },
+  {
+   "id": "veterana",
+   "nombre": "Veterana",
+   "desc": "Llega al nivel 15",
+   "tipo": "nivel",
+   "n": 15
+  },
+  {
+   "id": "superviviente",
+   "nombre": "Superviviente",
+   "desc": "Resiste 12 minutos",
+   "tipo": "tiempo",
+   "n": 720,
+   "pesos": [
+    0,
+    15,
+    38,
+    30,
+    13,
+    4
+   ]
+  },
+  {
+   "id": "excavadora",
+   "nombre": "Arqueóloga",
+   "desc": "Excava 3 ruinas en una partida",
+   "tipo": "ruinas",
+   "n": 3,
+   "pesos": [
+    0,
+    15,
+    38,
+    30,
+    13,
+    4
+   ]
+  }
+ ],
+ "lista": [
+  {
+   "id": "colmillo_lobo",
+   "nombre": "Colmillo del Primer Lobo",
+   "rareza": 0,
+   "icono": "bestial-fangs",
+   "lore": "Aún huele a la primera caza del mundo.",
+   "afinidad": {
+    "furia": 1
+   }
+  },
+  {
+   "id": "guantelete_titan",
+   "nombre": "Guantelete del Titán Dormido",
+   "rareza": 2,
+   "icono": "gauntlet",
+   "lore": "El titán no lo echa de menos. Todavía.",
+   "afinidad": {
+    "furia": 2,
+    "raiz": 1
+   }
+  },
+  {
+   "id": "espada_rota",
+   "nombre": "Espada rota del Rey sin Nombre",
+   "rareza": 3,
+   "icono": "ancient-sword",
+   "lore": "Se partió en la última batalla del reino. La batalla la ganó.",
+   "afinidad": {
+    "furia": 4
+   }
+  },
+  {
+   "id": "corazon_volcan",
+   "nombre": "Corazón del Volcán",
+   "rareza": 4,
+   "icono": "lava",
+   "lore": "Late una vez por siglo. Hoy ha latido.",
+   "afinidad": {
+    "furia": 4,
+    "raiz": 2
+   }
+  },
+  {
+   "id": "pluma_halcon",
+   "nombre": "Pluma de halcón de piedra",
+   "rareza": 0,
+   "icono": "feather",
+   "lore": "Pesa como una roca y vuela como una flecha.",
+   "afinidad": {
+    "punteria": 1
+   }
+  },
+  {
+   "id": "catalejo_vigia",
+   "nombre": "Catalejo del vigía ahogado",
+   "rareza": 1,
+   "icono": "spyglass",
+   "lore": "Desde el fondo del lago, él lo vio venir todo.",
+   "afinidad": {
+    "punteria": 1,
+    "viento": 1
+   }
+  },
+  {
+   "id": "flecha_eterna",
+   "nombre": "Flecha que nunca cayó",
+   "rareza": 2,
+   "icono": "flaming-arrow",
+   "lore": "La dispararon hace mil años y sigue buscando a su presa.",
+   "afinidad": {
+    "punteria": 3
+   }
+  },
+  {
+   "id": "arco_luna",
+   "nombre": "Arco de la Luna Nueva",
+   "rareza": 4,
+   "icono": "moon-orbit",
+   "lore": "Solo se tensa cuando no hay luz.",
+   "afinidad": {
+    "punteria": 5,
+    "viento": 1
+   }
+  },
+  {
+   "id": "ojo_cristal",
+   "nombre": "Ojo de cristal",
+   "rareza": 0,
+   "icono": "crystal-eye",
+   "lore": "Parpadea cuando nadie lo mira.",
+   "afinidad": {
+    "arcano": 1
+   }
+  },
+  {
+   "id": "pergamino_vacio",
+   "nombre": "Pergamino sin tinta",
+   "rareza": 1,
+   "icono": "scroll-unfurled",
+   "lore": "Las palabras aparecen solo al leerlo en voz alta.",
+   "afinidad": {
+    "arcano": 2
+   }
+  },
+  {
+   "id": "orbe_tormenta",
+   "nombre": "Orbe de la tormenta quieta",
+   "rareza": 3,
+   "icono": "concentration-orb",
+   "lore": "Una tormenta entera, dormida dentro de un cristal.",
+   "afinidad": {
+    "arcano": 3,
+    "viento": 1
+   }
+  },
+  {
+   "id": "estrella_caida",
+   "nombre": "Corazón de estrella caída",
+   "rareza": 4,
+   "icono": "falling-star",
+   "lore": "Cayó del cielo pidiendo ser útil.",
+   "afinidad": {
+    "arcano": 6
+   }
+  },
+  {
+   "id": "cuervo_hueso",
+   "nombre": "Cuervo de hueso",
+   "rareza": 0,
+   "icono": "raven",
+   "lore": "Grazna los nombres de los que aún no han caído.",
+   "afinidad": {
+    "legion": 1
+   }
+  },
+  {
+   "id": "mascara_mil",
+   "nombre": "Máscara de los Mil",
+   "rareza": 1,
+   "icono": "tribal-mask",
+   "lore": "Mil rostros, mil voces, una sola orden.",
+   "afinidad": {
+    "legion": 2
+   }
+  },
+  {
+   "id": "muneca_raices",
+   "nombre": "Muñeca de raíces",
+   "rareza": 2,
+   "icono": "voodoo-doll",
+   "lore": "Si la abrazas, algo en el bosque te devuelve el abrazo.",
+   "afinidad": {
+    "legion": 2,
+    "raiz": 1
+   }
+  },
+  {
+   "id": "corona_enjambre",
+   "nombre": "Corona del Enjambre",
+   "rareza": 4,
+   "icono": "crown",
+   "lore": "La plaga también tuvo reina. Ahora es tuya.",
+   "afinidad": {
+    "legion": 6
+   }
+  },
+  {
+   "id": "ankh_doble",
+   "nombre": "Ankh del paso doble",
+   "rareza": 2,
+   "icono": "ankh",
+   "lore": "Quien lo lleva camina con un guerrero a su espalda.",
+   "afinidad": {
+    "furia": 2,
+    "legion": 1
+   }
+  },
+  {
+   "id": "katana_eter",
+   "nombre": "Katana de éter",
+   "rareza": 3,
+   "icono": "katana",
+   "lore": "Corta el aire y el aire sangra luz.",
+   "afinidad": {
+    "furia": 2,
+    "arcano": 2
+   }
+  },
+  {
+   "id": "prisma_cazador",
+   "nombre": "Prisma del cazador",
+   "rareza": 3,
+   "icono": "prism",
+   "lore": "Divide un disparo en siete colores. Los siete aciertan.",
+   "afinidad": {
+    "punteria": 2,
+    "arcano": 2
+   }
+  },
+  {
+   "id": "pentaculo_tierra",
+   "nombre": "Pentáculo de la tierra",
+   "rareza": 2,
+   "icono": "pentacle",
+   "lore": "Dibujado con raíces, sellado con lluvia.",
+   "afinidad": {
+    "arcano": 1,
+    "legion": 2
+   }
+  },
+  {
+   "id": "halcon_cetrero",
+   "nombre": "Guante del cetrero",
+   "rareza": 2,
+   "icono": "bird-claw",
+   "lore": "El halcón siempre vuelve. Con algo.",
+   "afinidad": {
+    "punteria": 2,
+    "legion": 1
+   }
+  },
+  {
+   "id": "raiz_semilla",
+   "nombre": "Raíz de la Primera Semilla",
+   "rareza": 1,
+   "icono": "tree-roots",
+   "lore": "De ella creció todo el páramo, antes de la plaga.",
+   "afinidad": {
+    "raiz": 2
+   }
+  },
+  {
+   "id": "arena_reloj",
+   "nombre": "Arena del primer reloj",
+   "rareza": 1,
+   "icono": "sands-of-time",
+   "lore": "Cae hacia arriba.",
+   "afinidad": {
+    "viento": 2
+   }
+  },
+  {
+   "id": "ala_alba",
+   "nombre": "Ala del alba",
+   "rareza": 3,
+   "icono": "feathered-wing",
+   "lore": "Se desprendió del primer amanecer.",
+   "afinidad": {
+    "viento": 3,
+    "raiz": 1
+   }
+  },
+  {
+   "id": "escudo_juramento",
+   "nombre": "Escudo del último juramento",
+   "rareza": 3,
+   "icono": "round-shield",
+   "lore": "Nadie lo atravesó. Nadie lo soltó.",
+   "afinidad": {
+    "raiz": 3,
+    "furia": 1
+   }
+  },
+  {
+   "id": "diente_devorador",
+   "nombre": "Diente del Devorador",
+   "rareza": 5,
+   "icono": "dragon-head",
+   "lore": "Del dragón que se comió el sol, y lo escupió.",
+   "afinidad": {
+    "furia": 5,
+    "legion": 3
+   }
+  },
+  {
+   "id": "ojo_abismo",
+   "nombre": "Ojo del Abismo",
+   "rareza": 5,
+   "icono": "galaxy",
+   "lore": "Si lo miras, ves todas las noches a la vez.",
+   "afinidad": {
+    "arcano": 5,
+    "punteria": 3
+   }
+  }
+ ]
+}

@@ -24,6 +24,7 @@ export function createItems(api) {
       for (const k in o.mods) g[k] = (g[k] || 0) + o.mods[k] * n;
       if (o.efecto?.tipo === 'evolucion') { const e = o.efecto, m = (G.evo || 0) < e.umbral ? e.antes : e.despues; for (const k in m) g[k] = (g[k] || 0) + m[k]; }
     }
+    for (const k in P.cm || {}) g[k] = (g[k] || 0) + P.cm[k]; // Círculo antiguo (js/antiguas.js)
     const T = D.topes;
     if (g.enemigos !== undefined) g.enemigos = Math.max(T.enemigos[0], Math.min(T.enemigos[1], g.enemigos));
     if (g.contaminacion !== undefined) g.contaminacion = Math.max(T.contaminacion, g.contaminacion);
