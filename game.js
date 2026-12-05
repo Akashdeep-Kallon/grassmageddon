@@ -10,6 +10,7 @@ import { createEconomy, newLedger, econName } from './js/economy.js';
 import { createAbilities, newAbilityState } from './js/abilities.js';
 import { createItems, newItemState } from './js/items.js';
 import { createBombs, newBombState } from './js/bombs.js';
+import { createWorld } from './js/mundo.js';
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -922,9 +923,18 @@ function closeAbilities() { const r = $('abil'); if (r) r.hidden = true; if (G.s
 const abilOpen = () => !!$('abil') && !$('abil').hidden;
 /* ---------------- cofres (fase 3) ---------------- */
 const CH = createChests({ P, G, ARS, ico, tone: (...a) => { if (Snd.ctx && !Snd.muted) tone(...a); }, sfx, onGain: (n, why) => { if (!why) return; toast(`${why}: +${n} ${n === 1 ? 'cofre' : 'cofres'} · pulsa G para abrirlo`); sfx('level'); const b = $('chest-btn'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
+/* mapa vivo: expansión por oleada, alfas, santuarios, retos, eventos y cofres físicos (js/mundo.js, data/mundo.json) */
+const MUN = createWorld({ THREE, scene, P, G, CH, ECO, EV: DATA.evolucion, hexes, HEX_R, LOCKED, WILD, hexAt, setHexState: (h, st) => setHexState(h, st), walkable: (x, z) => walkable(x, z),
+  freeSpot: (x, z) => { const i = tileAt(x, z); return i >= 0 && passable[i] === 1 && !tileB[i] && !plaza[i] && !staticColliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.5); },
+  cores: () => cores, nests: () => nests, enemies: () => enemies, gems: () => gems, spawnEnemy: (...a) => spawnEnemy(...a), pickType: (...a) => pickType(...a), dropGem: (...a) => dropGem(...a),
+  emit, ring, dmgNum, sfx, banner: (...a) => banner(...a), toast: (t) => toast(t), toScreen, shadowAll,
+  canOpen: () => G.state === 'play' && !G.building && !offerOpen() && !CH.isOpen() && !abilOpen() && !tallerOpen(),
+  openChest: () => openChest(),
+  inGrace: () => inGrace(),
+  blessing: (name) => { if (G.state !== 'play' || offerOpen() || CH.isOpen()) { G.pendingLevels = (G.pendingLevels || 0) + 1; return; } openLevelUp(true); $('lu-eyebrow').textContent = name; $('lu-title').textContent = 'Don del santuario'; } });
 function openChest(force = null) {
   if (G.state !== 'play' || offerOpen() || CH.isOpen()) return 'Ahora no se puede';
-  if (P.cofres.n <= 0 && force === null) { toast('No tienes cofres. Se ganan destruyendo nidos, superando hordas y conquistando regiones.'); return 'Sin cofres'; }
+  if (P.cofres.n <= 0 && force === null) { toast('No tienes cofres. Se ganan destruyendo nidos, superando grandes oleadas, matando élites y conquistando regiones.'); return 'Sin cofres'; }
   if (P.cofres.n > 0) P.cofres.n--;
   keys.clear(); G.state = 'choice';
   CH.spin((res) => { G.state = 'play'; deliverChest(res); }, force);
@@ -978,8 +988,9 @@ function offerAccessory(id, then) {
   return r;
 }
 function offerRelic(id, then) {
-  const cur = P.loadout.relic, def = ARS.REL[id], go = choose(then);
+  const cur = P.loadout.relic, def = ARS.REL[id];
   if (!cur) { ARS.equipRelic(id); renderLoadout(); toast(`Reliquia: ${def.nombre}`); then?.(); return; }
+  const go = choose(then); // solo al abrir la ventana: antes congelaba la partida con la primera reliquia
   openOffer({ title: 'Reliquia nueva', sub: 'Sustituye a la armadura: solo una a la vez.', cards: [gearCard(ARS.REL[cur.id], 'Equipada'), gearCard(def, 'Nueva')],
     actions: [{ label: 'Equipar', key: 'E', code: 'KeyE', primary: true, fn: go(() => { scrap(ARS.REL[cur.id].rareza, 'Reliquia anterior'); ARS.equipRelic(id); }) },
               { label: `Desguazar (+${ARS.scrapValue(def.rareza)})`, key: 'Q', code: 'KeyQ', fn: go(() => scrap(def.rareza, def.nombre)) }] });
@@ -1095,7 +1106,7 @@ function hurtPlayer(d, src = 'hit') {
   if (src === 'hit') { P.iframe = 0.7 * (1 + ARS.gs('iframes')); G.shake = Math.max(G.shake, 0.35); sfx('hurt'); } else sfx('corr');
   if (P.hp <= 0 && ITM.cheatDeath()) return;
   if (P.hp <= 0) { P.hp = 0; gameOver('player'); return; }
-  if (src === 'hit') ITM.onHurt(d);
+  if (src === 'hit') { ITM.onHurt(d); MUN.onHurt(); }
 }
 function hurtCore(c, d, src = 'swarm') {
   if (c.main) G.coreDmg[src] = (G.coreDmg[src] || 0) + d;
@@ -1186,10 +1197,10 @@ function killEnemy(e, idx, drop = true) {
   if (e.tele) { scene.remove(e.tele); e.tele = null; }
   if (e.nest && (e.mode === 'guard' || e.back === 'guard')) e.nest.guards = Math.max(0, e.nest.guards - 1);
   emit(e.x, 0.6, e.z, e.type === 'brute' ? 22 : 10, [0x8c4dff, 0xd02a55, 0x1a0a22], { speed: e.type === 'brute' ? 6 : 4, up: 5, life: 0.7, size: e.type === 'brute' ? 0.3 : 0.18 });
-  if (drop) { dropGem(e.x, e.z, e.xp); if (Math.random() < 0.025) dropGem(e.x + 0.4, e.z, 0, 'heart'); if (Math.random() < (e.rank ? EV.enemigos[e.rank].cofre : CH.CF.fuentes.elite[e.type] || 0) * (1 + ARS.gs('cofreElite'))) { dropGem(e.x - 0.4, e.z, 0, 'chest'); ring(e.x, e.z, 2, 0xffd36a, 0.6); dmgNum(e.x, 2.4, e.z, '¡Cofre!', 'ess'); } }
+  if (drop) { dropGem(e.x, e.z, e.xp); if (Math.random() < 0.025) dropGem(e.x + 0.4, e.z, 0, 'heart'); if (Math.random() < (e.rank ? EV.enemigos[e.rank].cofre : CH.CF.fuentes.elite[e.type] || 0) * (1 + ARS.gs('cofreElite'))) { MUN.dropChest(e.x - 0.4, e.z, 'elite', 'Botín de élite'); ring(e.x, e.z, 2, 0xffd36a, 0.6); dmgNum(e.x, 2.4, e.z, '¡Cofre!', 'ess'); } }
   scene.remove(e.m.g); e.m.g.visible = false; e.m.mat.emissive.setHex(0); if (e.rank) e.m.mat.color.setHex(EDEF[e.type].color); e.m.body.scale.set(1, 1, 1); e.m.body.rotation.y = 0; enemyPool[e.type].push(e.m);
   enemies[idx] = enemies[enemies.length - 1]; enemies.pop();
-  if (drop) { G.kills++; sfx('kill'); onKillStreak(); ARS.onKill(e); ABL.onKill(); ITM.onKill(e); if (e.rank) ABL.earnEcos(DATA.habilidades.ecos[e.rank] || 0, true); }
+  if (drop) { G.kills++; sfx('kill'); onKillStreak(); ARS.onKill(e); ABL.onKill(); ITM.onKill(e); MUN.onKill(e); if (e.rank) ABL.earnEcos(DATA.habilidades.ecos[e.rank] || 0, true); }
 }
 function alertPack(e) { // a hurt unit calls the ones around it onto the guardian
   if (G.time < e.helpT) return; e.helpT = G.time + 1;
@@ -1284,9 +1295,9 @@ function destroyNest(n, idx) {
     spawnEnemy(k % 4 === 3 && G.wave >= 2 ? 'spitter' : k % 7 === 6 && G.wave >= 3 ? 'brute' : 'crawler', n.x + Math.cos(a) * d, n.z + Math.sin(a) * d, { mode: 'attack', delay: 0.6 + k * 0.06, home: [n.x + Math.cos(a) * 3, n.z + Math.sin(a) * 3] });
   }
   ABL.earnEcos(n.boss ? DATA.habilidades.ecos.colmena : DATA.habilidades.ecos.nido, true); evoAdd(EV.evolucion.porNido); G.nestsKilled++; G.nestsKilled_wave++; G.shake = 0.7; G.flash = 0.5; sfx('nest'); sfx('horn');
-  CH.give(n.boss ? CH.CF.fuentes.colmena + Math.round(ARS.gs('cofresColmena')) : CH.CF.fuentes.nido, n.boss ? 'Colmena Madre' : 'Nido destruido');
+  { const nc = n.boss ? CH.CF.fuentes.colmena + Math.round(ARS.gs('cofresColmena')) : CH.CF.fuentes.nido; if (nc > 0) MUN.dropChest(n.x, n.z, n.boss ? 'alfa' : 'normal', n.boss ? 'Colmena Madre' : 'Nido destruido', nc); MUN.onNest(n); }
   if (n.boss && Math.random() < CH.CF.corazonDemoniaco.colmena) { const r = unlockByItem(P.loadout, 'corazon_demoniaco'); if (r) { renderLoadout(); setTimeout(() => banner('Corazón demoníaco', r.texto, true, 2.4), 2700); } }
-  banner(n.boss ? '¡Colmena Madre destruida!' : '¡Nido destruido!', `+1 baliza (tienes ${G.posts}) · colócala entre hordas · sus crías contraatacan`, true, 2.6);
+  banner(n.boss ? '¡Colmena Madre destruida!' : '¡Nido destruido!', `+1 baliza (tienes ${G.posts}) · colócala con B · sus crías contraatacan`, true, 2.6);
 }
 function nestsIn(h) { let k = 0; for (const n of nests) if (n.hex === h.idx) k++; return k; }
 /* where nests grow: in the six regions around the home one, but on their outer side, never pressed
@@ -1294,7 +1305,7 @@ function nestsIn(h) { let k = 0; for (const n of nests) if (n.hex === h.idx) k++
 const NEST_BAND = [17, 27];
 function pickNestSpot(boss = false) {
   const open = (h) => h.state !== LOCKED;
-  const base = hexes.filter((h) => h.ring >= 1 && h.state !== CLAIMED && !cores.some((c) => c.hex === h.idx) && (h.state === WILD || h.nb.some((k) => open(hexes[k]))));
+  const base = hexes.filter((h) => h.ring >= 1 && MUN.allowed(h) && h.state !== CLAIMED && !cores.some((c) => c.hex === h.idx) && (h.state === WILD || h.nb.some((k) => open(hexes[k]))));
   const ang = (o) => Math.atan2(o.z - mainCore.z, o.x - mainCore.x);
   const distC = (x, z) => Math.hypot(x - mainCore.x, z - mainCore.z);
   for (const [lo, hi] of [NEST_BAND, [NEST_BAND[0], 36], [NEST_BAND[0], 48], [0, 999]]) {
@@ -1444,7 +1455,7 @@ function updateSpores(dt) {
 /* expansion: an old nest sends a party to found a colony in a neighbouring region; kill it on the way */
 function startExpansion(n) {
   const h0 = hexes[n.hex]; if (!h0) return;
-  const cand = h0.nb.map((k) => hexes[k]).filter((h) => h.ring >= 1 && Math.hypot(h.x - mainCore.x, h.z - mainCore.z) - HEX_R * 0.9 <= NEST_BAND[1] + 12 && h.state !== CLAIMED && !cores.some((c) => c.hex === h.idx) && nestsIn(h) === 0 && !parties.some((p) => p.hex === h.idx));
+  const cand = h0.nb.map((k) => hexes[k]).filter((h) => h.ring >= 1 && MUN.allowed(h) && Math.hypot(h.x - mainCore.x, h.z - mainCore.z) - HEX_R * 0.9 <= NEST_BAND[1] + 12 && h.state !== CLAIMED && !cores.some((c) => c.hex === h.idx) && nestsIn(h) === 0 && !parties.some((p) => p.hex === h.idx));
   if (!cand.length) return;
   const toCore = (h) => { const c = nearestCore(h.x, h.z); return c ? Math.hypot(c.x - h.x, c.z - h.z) : 0; };
   cand.sort((a, b) => toCore(a) - toCore(b)); // they creep toward your cores
@@ -1830,6 +1841,7 @@ function postReason(x, z) {
   const i = tileAt(x, z); if (i < 0 || !inMap[i]) return 'Fuera del páramo';
   const h = hexes[hexOf[i]];
   if (h.state === CLAIMED) return 'Esta región ya es tuya: una baliza por región';
+  if (!MUN.allowed(h)) return 'Más allá del velo: se abrirá al superar la próxima gran oleada';
   if (h.state === LOCKED || !h.nb.some((k) => hexes[k].state === CLAIMED)) return 'Solo en regiones junto a tu territorio';
   if (nests.some((n) => n.hex === h.idx)) return 'Hay un nido en esta región';
   if (Math.hypot(x - h.x, z - h.z) > HEX_R * 0.62) return 'Acércala al centro de la región';
@@ -1951,7 +1963,7 @@ function cancelPlace() {
   B.placing = null; B.fp = null; $('build-tip').hidden = true; renderShop();
 }
 function startPlace(type) {
-  if (G.phase !== 'build') return;
+  if (!inBuild()) return;
   const nope = () => { sfx('hurt'); const c = $('shop-' + type); c?.classList.remove('nope'); void c?.offsetWidth; c?.classList.add('nope'); };
   if (type === 'post') {
     if (!G.posts) { toast('No te quedan balizas: cada nido que destruyas te da una'); nope(); return; }
@@ -2048,6 +2060,8 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerup', () => { if (!shopDrag.on) return; shopDrag.on = false; $('shop').classList.remove('dragging'); setTimeout(() => (shopDrag.moved = false), 0); });
 
 /* ---------- build phase ---------- */
+/** Modo construcción: la fase inicial o B durante la partida (fase 4). */
+const inBuild = () => G.phase === 'build' || G.building;
 function enterBuild() {
   G.phase = 'build'; B.camX = P.x; B.camZ = P.z;
   for (const b of buildings) { b.hp = b.maxHp; b.armed = true; } // everything is repaired between hordes
@@ -2124,12 +2138,12 @@ function tryPlaceHere() {
 }
 canvas.addEventListener('mousemove', (e) => {
   B.mx = e.clientX; B.my = e.clientY;
-  if (G.phase !== 'build' || G.state !== 'play') return;
+  if (!inBuild() || G.state !== 'play') return;
   if (B.down && B.placing === 'wall') { const w = mouseWorld(); if (w) { const i = tileAt(w[0], w[1]); if (i !== B.paintLast) { updateBuild(0); if (!B.reason) { B.paintLast = i; tryPlaceHere(); } } } }
   if (B.down && B.drag && !B.dragMoved) { B.dragMoved = true; B.drag.parts.g.visible = false; B.ghost = makeGhost(B.drag.type, B.drag.lvl); selectBuilding(null); }
 });
 canvas.addEventListener('mousedown', (e) => {
-  if (G.phase !== 'build' || G.state !== 'play') return;
+  if (!inBuild() || G.state !== 'play') return;
   if (e.button === 2) { cancelPlace(); selectBuilding(null); return; }
   if (e.button !== 0) return;
   B.down = true; B.mx = e.clientX; B.my = e.clientY; B.paintLast = -1;
@@ -2150,18 +2164,18 @@ addEventListener('mouseup', () => {
   } else sfx('hurt');
   b.parts.g.visible = true; scene.remove(B.ghost); B.ghost = null; B.drag = null; $('build-tip').hidden = true; selectBuilding(b);
 });
-canvas.addEventListener('contextmenu', (e) => { if (G.phase === 'build') e.preventDefault(); });
+canvas.addEventListener('contextmenu', (e) => { if (inBuild()) e.preventDefault(); });
 // wheel turns the camera around the base; Shift + wheel zooms; holding the wheel and dragging also turns it
 // the camera only turns in quarter turns (four views of the base): one wheel flick = 90 degrees
 function turnCam(dir) { B.yaw = Math.round(B.yaw / (Math.PI / 2)) * (Math.PI / 2) + dir * (Math.PI / 2); sfx('pickup'); }
 let wheelAcc = 0, wheelLock = 0;
 canvas.addEventListener('wheel', (e) => {
-  if (G.phase !== 'build' || G.state !== 'play') return; e.preventDefault();
+  if (!inBuild() || G.state !== 'play') return; e.preventDefault();
   if (e.shiftKey || e.ctrlKey) { B.zoom = clamp(B.zoom + (e.deltaY || e.deltaX) * 0.0012, 1.1, 2.6); return; }
   const now = performance.now(); if (now < wheelLock) return;
   wheelAcc += e.deltaY; if (Math.abs(wheelAcc) >= 40) { turnCam(Math.sign(wheelAcc)); wheelAcc = 0; wheelLock = now + 380; }
 }, { passive: false });
-canvas.addEventListener('mousedown', (e) => { if (e.button === 1 && G.phase === 'build') { B.rotDrag = e.clientX; e.preventDefault(); } });
+canvas.addEventListener('mousedown', (e) => { if (e.button === 1 && inBuild()) { B.rotDrag = e.clientX; e.preventDefault(); } });
 addEventListener('mousemove', (e) => { if (B.rotDrag !== false && Math.abs(e.clientX - B.rotDrag) > 90) { turnCam(Math.sign(e.clientX - B.rotDrag)); B.rotDrag = e.clientX; } });
 addEventListener('mouseup', (e) => { if (e.button === 1) B.rotDrag = false; });
 
@@ -2231,7 +2245,7 @@ function updateBuildings(dt) {
 const dashMax = () => ABL.dashCharges() + ARS.gs('dashCargas');
 function dashRecharge(dt) { if (P.dashCharges >= dashMax()) { P.dashCd = 0; return; } if (P.dashCd <= 0) P.dashCd = dashCdMax(); P.dashCd -= dt; if (P.dashCd <= 0) { P.dashCharges++; P.dashCd = P.dashCharges < dashMax() ? dashCdMax() : 0; } }
 function doDash() {
-  if (G.state !== 'play' || G.phase === 'build' || P.dashCharges <= 0) return;
+  if (G.state !== 'play' || inBuild() || P.dashCharges <= 0) return;
   P.dashCharges--; P.dashHit = new Set();
   let dx = inputX, dz = inputZ; const l = Math.hypot(dx, dz);
   if (l < 0.1) { dx = Math.sin(P.rot); dz = Math.cos(P.rot); } else { dx /= l; dz /= l; }
@@ -2242,7 +2256,7 @@ function doDash() {
 const dashCdMax = () => ABL.dashCd() * P.cdMul;
 /* definitivo (R): se carga haciendo daño; cada arma trae el suyo (data/armas.json) y todos limpian la corrupción */
 function doUltimate(free = false) {
-  if (G.state !== 'play' || G.phase === 'build') return;
+  if (G.state !== 'play' || inBuild()) return;
   const L = P.loadout; if (!free && !ultReady(L)) { if (L.ult.charge > 0) sfx('pickup'); return; }
   L.ult.charge = 0; ARS.castUltimate(); ITM.onUlt();
 }
@@ -2261,7 +2275,7 @@ function findNestSpot(lo, hi) {
   const ok = [], ang = (x, z) => Math.atan2(z - mainCore.z, x - mainCore.x); let best = null, bs = Infinity;
   for (let t = 0; t < 400 && ok.length < 14; t++) {
     const i = randi(NT); if (!inMap[i] || solid[i] || tileB[i] || plaza[i]) continue;
-    const h = hexes[hexOf[i]]; if (!h || h.state === CLAIMED || h.ring === 0 || cores.some((c) => c.hex === h.idx)) continue;
+    const h = hexes[hexOf[i]]; if (!h || h.state === CLAIMED || h.ring === 0 || !MUN.allowed(h) || cores.some((c) => c.hex === h.idx)) continue;
     const x = tx(i), z = tz(i);
     if (nests.some((n) => Math.hypot(n.x - x, n.z - z) < EV.nidos.separacion) || Math.hypot(P.x - x, P.z - z) < 10) continue;
     const d = structDist(x, z), off = d < lo ? (lo - d) * 2 : d > hi ? d - hi : 0;
@@ -2323,7 +2337,7 @@ function bigWaveSize() {
 /** Punto de llegada: la región de la frontera (sin reclamar, junto a terreno abierto) más lejana en esa dirección. Abre la niebla si hace falta. */
 function arrivalPoint(a) {
   const ang = (h) => Math.abs(angDiff(a, Math.atan2(h.z - mainCore.z, h.x - mainCore.x))), open = (h) => h.state !== LOCKED;
-  const front = hexes.filter((h) => h.ring >= 1 && h.state !== CLAIMED && !cores.some((c) => c.hex === h.idx) && (open(h) || h.nb.some((k) => open(hexes[k]))));
+  const front = hexes.filter((h) => h.ring >= 1 && MUN.allowed(h) && h.state !== CLAIMED && !cores.some((c) => c.hex === h.idx) && (open(h) || h.nb.some((k) => open(hexes[k]))));
   if (!front.length) return [mainCore.x + Math.cos(a) * 12, mainCore.z + Math.sin(a) * 12];
   let lim = (OL.oleadas.llegada.angulo * Math.PI) / 180, cand = [];
   while (!cand.length && lim < 4) { cand = front.filter((h) => ang(h) < lim); lim *= 1.6; }
@@ -2353,8 +2367,9 @@ function bigWaveCleared() {
   const ess = R.esencia[0] + R.esencia[1] * G.wave; ECO.earn(P, 'oleadas', ess); dmgNum(mainCore.x, 5, mainCore.z, '+' + ess, 'ess');
   for (const c of cores) c.hp = Math.min(c.maxHp, c.hp + c.maxHp * R.reparaNucleos);
   const heal = Math.round(P.maxHp * R.curaJugador); P.hp = Math.min(P.maxHp, P.hp + heal);
-  CH.give(R.cofres + (G.bigN % 5 === 0 ? R.cofresCada5 : 0), `Gran oleada ${G.bigN} superada`);
-  banner('¡Oleada superada!', `+${ess} esencia · tus núcleos se reparan`, true, 2.4); sfx('clear');
+  { const nc = R.cofres + (G.bigN % 5 === 0 ? R.cofresCada5 : 0); if (nc > 0) MUN.dropChest(P.x + 2, P.z + 1, 'oleada', `Gran oleada ${G.bigN} superada`, nc); }
+  const grew = MUN.expand();
+  if (!grew) banner('¡Oleada superada!', `+${ess} esencia · tus núcleos se reparan · un cofre te espera`, true, 2.4); sfx('clear');
   if (R.bendicion && G.state === 'play' && !offerOpen() && !CH.isOpen()) openLevelUp(true);
 }
 function updateBigWaves(dt) {
@@ -2726,7 +2741,7 @@ function updateFx(dt) {
   hexLineMat.uniforms.uFlash.value = G.lineFlash * G.lineFlash * 0.7;
   hexLineMat.uniforms.uOn.value = G.state === 'title' || G.state === 'over' ? 0 : 1;
   // build phase: every hexagon border shows and the fog thins out so the whole map reads at a glance
-  const editing = G.phase === 'build' && (G.state === 'play' || G.state === 'paused');
+  const editing = inBuild() && (G.state === 'play' || G.state === 'paused');
   G.hexAll = lerp(G.hexAll || 0, editing ? 0.85 : 0, Math.min(1, dt * 6)); hexLineMat.uniforms.uAll.value = G.hexAll;
   fogLayers.forEach((f, k) => (f.uniforms.uAlpha.value = [0.95, 0.6][k] * (1 - 0.5 * G.hexAll)));
   hexLineMat.uniforms.uP.value.set(P.x, 0, P.z);
@@ -2746,7 +2761,7 @@ function updateCamera(dt) {
     camTarget.set(0, 0, 0); camera.position.set(Math.cos(titleAng) * r + ox, 17, Math.sin(titleAng) * r + oz); camera.lookAt(ox, 1.5, oz);
     scene.fog.near = 30; scene.fog.far = 60; B.zoomNow = 1;
   } else {
-    const k = 1 - Math.exp(-dt * 7), building = G.phase === 'build' && G.state !== 'over';
+    const k = 1 - Math.exp(-dt * 7), building = inBuild() && G.state !== 'over';
     B.zoomNow = lerp(B.zoomNow, building ? B.zoom : 1, 1 - Math.exp(-dt * 5)); const Z = B.zoomNow;
     if (!building) B.yaw = Math.round(B.yaw / TAU) * TAU; // back to the normal view for the horde
     B.yawNow = lerp(B.yawNow, B.yaw, 1 - Math.exp(-dt * 8)); const oy = Math.sin(B.yawNow) * CAM_OFF.z * Z, oz = Math.cos(B.yawNow) * CAM_OFF.z * Z;
@@ -2788,7 +2803,7 @@ function updateHud(dt) {
   const opened = checkMilestones(P.loadout, { regiones: claimedRegions() });
   if (opened) { renderLoadout(); banner('Nueva ranura de accesorio', opened.texto, true, 2.4); sfx('level'); }
   const hitos = CH.CF.fuentes.hitosRegiones, reg = claimedRegions();
-  while (P.cofres.hitos < hitos.length && reg >= hitos[P.cofres.hitos]) { P.cofres.hitos++; CH.give(1 + Math.round(ARS.gs('cofresHito')), `${hitos[P.cofres.hitos - 1]} regiones`); }
+  while (P.cofres.hitos < hitos.length && reg >= hitos[P.cofres.hitos]) { P.cofres.hitos++; MUN.dropChest(P.x + 1.5, P.z, 'normal', `${hitos[P.cofres.hitos - 1]} regiones`, 1 + Math.round(ARS.gs('cofresHito'))); }
   const cb = $('chest-btn'); cb.hidden = P.cofres.n <= 0; $('chest-n').textContent = P.cofres.n; $('chest-pity').textContent = CH.pityDue() ? 'Épico garantizado' : `Épico en ${CH.pityLeft()}`;
   const coresHp = cores.reduce((a, c) => a + c.hp, 0);
   if (coresHp < lastCoreHp - 0.5) { hud.corePill.classList.remove('hurt'); void hud.corePill.offsetWidth; hud.corePill.classList.add('hurt'); }
@@ -2834,6 +2849,7 @@ function drawMinimap() {
   if (G.bigWarn && G.bigAt && G.bigT > 0) { mctx.strokeStyle = '#ff2a55'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(c + G.bigAt[0] * sc, c + G.bigAt[1] * sc, 5 + pulse, 0, TAU); mctx.stroke(); }
   for (const b of buildings) { mctx.fillStyle = b.type === 'wall' ? '#a08a6a' : b.type === 'trap' ? '#6a6a7a' : '#a8fff0'; const s = b.size; mctx.fillRect(c + b.x * sc - s, c + b.z * sc - s, s * 2, s * 2); }
   for (const k of cores) { const s = k.main ? 4.5 : 3, x = c + k.x * sc, y = c + k.z * sc; mctx.fillStyle = k.hurtT > 0 ? '#ff6b7d' : '#5cf2c8'; mctx.beginPath(); mctx.moveTo(x, y - s); mctx.lineTo(x + s * 0.8, y); mctx.lineTo(x, y + s); mctx.lineTo(x - s * 0.8, y); mctx.fill(); }
+  MUN.drawMini(mctx, c, sc, G.time);
   const px = c + P.x * sc, pz = c + P.z * sc; mctx.save(); mctx.translate(px, pz); mctx.rotate(-P.rot + Math.PI);
   mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(0, -4.5); mctx.lineTo(3.5, 3.5); mctx.lineTo(-3.5, 3.5); mctx.closePath(); mctx.fill(); mctx.strokeStyle = '#000'; mctx.stroke(); mctx.restore();
   mctx.restore();
@@ -2851,6 +2867,7 @@ function updateIndicators() {
     for (const g of groups) if (g.buried) marks.push([g.ex, g.ez, 'burrow']); else if (g.launched && g.n) marks.push([g.cx, g.cz, 'raid']);
     for (const p of parties) marks.push([p.x, p.z, 'expand']);
     if (G.bigWarn && G.bigAt && G.bigT > 0) marks.push([G.bigAt[0], G.bigAt[1], 'raid big']);
+    marks.push(...MUN.marks());
   }
   for (const [x, z, cls] of marks) {
     if (k >= indPool.length) break;
@@ -2902,6 +2919,7 @@ function newGame() {
   ['gameover', 'pause', 'levelup'].forEach((id) => ($(id).hidden = true)); G.broke = false;
   hideMenu();
   $('hud').hidden = false; renderLoadout();
+  MUN.reset();
   G.essence = 260; enterBuild(); // enough to ring the core with walls, or a few towers: your call
   banner('Defiende el núcleo', 'Construye tus primeras defensas', true, 2.2);
 }
@@ -3028,7 +3046,7 @@ const SWARM_INFO = [
 const ARS_MENU = {
   weapons: { lead: 'Solo llevas <b>un arma</b> y ella decide tu clase. Salen de los cofres con un <b>prefijo aleatorio</b>, y cada una trae su <b>definitivo</b> (R).', c: 'var(--c-teal)', items: () => Object.values(ARS.W).map((w) => [ico(w.icono), w.nombre, `${ARS.C.rarezas[w.rareza]} · ${ARS.C.nombres[w.clase]}`, `${w.efecto}. Definitivo: ${w.definitivo.nombre}.`]) },
   relics: { lead: 'Accesorios (5 ranuras, hasta 7) y reliquias (1). Los de clase solo rinden con un arma de esa clase; los universales siempre. Un accesorio repetido sube de nivel.', c: 'var(--c-violet)', items: () => [...Object.values(ARS.REL), ...Object.values(ARS.ACC)].map((a) => [ico(a.icono), a.nombre, `${ARS.C.rarezas[a.rareza]} · ${ARS.C.nombres[a.clase]}`, a.efecto]) },
-  builds: { lead: 'Se construyen entre hordas con la <b>esencia</b> de tus núcleos y suben hasta nivel 3. Cuántas puedes tener depende de tus regiones, y <b>cada estructura nueva cuesta más</b> que la anterior.', c: 'var(--c-green)', items: () => [[POST.icon, POST.name, '1 por nido destruido', POST.desc], ...DEF_KEYS.map((k) => [DEF[k].icon, DEF[k].name, `Desde ${DEF[k].cost[0]} de esencia`, DEF[k].desc])] },
+  builds: { lead: 'Se construyen en cualquier momento pulsando <b>B</b>, con la <b>esencia</b> de tus núcleos y suben hasta nivel 3. Cuántas puedes tener depende de tus regiones, y <b>cada estructura nueva cuesta más</b> que la anterior.', c: 'var(--c-green)', items: () => [[POST.icon, POST.name, '1 por nido destruido', POST.desc], ...DEF_KEYS.map((k) => [DEF[k].icon, DEF[k].name, `Desde ${DEF[k].cost[0]} de esencia`, DEF[k].desc])] },
   swarm: { lead: 'Conoce a la plaga antes de que ella te conozca a ti.', c: 'var(--c-crimson)', items: () => SWARM_INFO },
 };
 function buildArsenal(tab = 'weapons') {
@@ -3265,6 +3283,7 @@ addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space') { e.preventDefault(); doDash(); }
   if (e.code === 'KeyR') doUltimate();
+  if (e.code === 'KeyE' && G.state === 'play' && !G.building && G.phase !== 'build' && !e.repeat) { if (MUN.interact()) e.preventDefault(); }
   if (G.state === 'play' && !G.building && G.phase !== 'build') { const sl = P.loadout.abilities.find((a) => a.tecla === e.code && a.tecla !== 'Space' && a.id); if (sl && !e.repeat) { ABL.use(sl.id); e.preventDefault(); } }
   if (e.code === 'KeyH' && G.state === 'play') { openAbilities(); return; }
   if (e.code === 'KeyT' && G.state === 'play') { openTaller(); return; }
@@ -3295,6 +3314,7 @@ addDebugSection('Fase 8 · Objetos', [
   { label: 'Ver estadísticas de objetos', fn: () => Object.fromEntries(Object.entries(P.ig || {}).map(([k, v]) => [k, +(+v).toFixed(3)])) },
   { label: 'Ver cambios respecto a PokeBonk', fn: () => ITM.D.eliminados.map((e) => `${e.original} → ${e.ahora}: ${e.que.replace('REHECHO: ', '')}`) },
 ]);
+addDebugSection('Mapa vivo', MUN.debug);
 addDebugSection('Fase 9 · Bombas', [
   { label: 'Abrir taller (T)', fn: () => { toggleDebug(false); openTaller(); return 'Abierto'; } },
   { label: 'Evolución al 100 % (todos los niveles)', fn: () => { G.evo = 1; return 'Evolución 100 %'; } },
@@ -3503,7 +3523,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { MUN, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();
@@ -3513,7 +3533,7 @@ function tick(dt, now, skipDraw = false) {
     else {
       const w = G.building ? EV.construccion.velocidadMundo : 1, sd = dt * w;
       if (G.building) updateBuild(dt); else updatePlayer(dt);
-      if (sd > 0) { updateWave(sd); updateNests(sd); updateGroups(sd); updateParties(sd); updateEnemies(sd); ARS.update(sd); updateProjectiles(sd); updateGems(sd); updateBuildings(sd); }
+      if (sd > 0) { updateWave(sd); updateNests(sd); updateGroups(sd); updateParties(sd); updateEnemies(sd); ARS.update(sd); updateProjectiles(sd); updateGems(sd); updateBuildings(sd); MUN.update(sd); }
     }
   } else if (G.state === 'title') {
     for (const m of titleNests) m.sac.scale.setScalar(1 + Math.sin(now / 250) * 0.12);
@@ -3521,7 +3541,7 @@ function tick(dt, now, skipDraw = false) {
   if (G.state !== 'paused') { updateCores(dt); updateTiles(dt); updateFx(G.state === 'levelup' || G.state === 'choice' ? 0 : dt); }
   updateCamera(dt);
   if (G.state === 'play' || G.state === 'levelup' || G.state === 'paused' || G.state === 'choice') {
-    updateHud(dt); updateIndicators();
+    updateHud(dt); updateIndicators(); MUN.hud(dt, G.state === 'play' && G.phase !== 'build' && !G.building);
     G.mapT -= dt; if (G.mapT <= 0) { G.mapT = 0.15; drawMinimap(); }
   }
   if (skipDraw) return;
