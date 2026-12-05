@@ -10,6 +10,7 @@ import { createEconomy, newLedger, econName } from './js/economy.js';
 import { createAbilities, newAbilityState } from './js/abilities.js';
 import { createItems, newItemState } from './js/items.js';
 import { createBombs, newBombState } from './js/bombs.js';
+import { createBestiary } from './js/bestiario.js';
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -1135,7 +1136,14 @@ const geoCache = {
   crawlerBody: new THREE.IcosahedronGeometry(0.45, 0), leg: new THREE.BoxGeometry(0.07, 0.07, 0.55), eye: new THREE.BoxGeometry(0.09, 0.07, 0.05),
   spitterBody: new THREE.OctahedronGeometry(0.5, 0), sac: new THREE.IcosahedronGeometry(0.3, 0), bruteBody: new THREE.DodecahedronGeometry(0.95, 0), arm: new THREE.BoxGeometry(0.3, 0.9, 0.3),
 };
+/* bestiario: especies nuevas, sus ataques y los afijos de élite (js/bestiario.js + data/enemigos.json) */
+const BEST = createBestiary({ THREE, scene, P, G, enemies: () => enemies, cores: () => cores, buildings: () => buildings, spawnEnemy: (t, x, z, o) => spawnEnemy(t, x, z, o),
+  hurtPlayer: (d, src) => hurtPlayer(d, src), hurtCore: (c, d) => hurtCore(c, d), damageBuilding: (b, d) => damageBuilding(b, d), emit, ring, dmgNum, sfx, toast: (t) => toast(t),
+  walkable: (x, z) => walkable(x, z), pushPlayer: (dx, dz) => pushPlayer(dx, dz), shadowAll, spikeGeo, spikeMat });
+Object.assign(EDEF, BEST.edefs()); for (const k in EDEF) enemyPool[k] ||= [];
+window.BEST = BEST;
 function buildEnemy(type) {
+  if (BEST.isSpecies(type)) return BEST.build(type);
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const mat = new THREE.MeshLambertMaterial({ color: EDEF[type].color, flatShading: true, emissive: 0x000000 });
   const legs = [];
@@ -1159,6 +1167,7 @@ function buildEnemy(type) {
   return { g, body, mat, legs };
 }
 function pickType(boss, tier = 1) { // tier = tamaño del nido + 1 (data/evolucion.json → nidos.tamanos[].tipos)
+  const sp = BEST.pick(tier); if (sp) return sp; // especies nuevas según data/enemigos.json → mezcla
   const T = EV.nidos.tamanos[Math.max(0, Math.min(EV.nidos.tamanos.length - 1, tier - 1))].tipos, ks = Object.keys(T);
   let r = rand(ks.reduce((a, k) => a + T[k], 0)); for (const k of ks) { r -= T[k]; if (r <= 0) return k; } return 'crawler';
 }
@@ -1178,12 +1187,14 @@ function spawnEnemy(type, x, z, o = {}) {
     gx: x, gz: z, wanderT: 0, dead: false, slot: rand(-1, 1), cd: rand(1, 3), act: null, actT: 0, ax: 0, az: 0, tele: null, strafe: Math.random() < 0.5 ? -1 : 1, strafeT: rand(1, 2.5), helpT: 0 };
   if (e.mode === 'guard' && e.nest) e.nest.guards++;
   enemies.push(e);
+  BEST.onSpawn(e, o);
   emit(x, 0.4, z, 6, [0x8c4dff, 0x2a1233], { speed: 2, up: 3, life: 0.5 });
   return e;
 }
 function killEnemy(e, idx, drop = true) {
   e.dead = true;
   if (e.tele) { scene.remove(e.tele); e.tele = null; }
+  BEST.onDeath(e, drop);
   if (e.nest && (e.mode === 'guard' || e.back === 'guard')) e.nest.guards = Math.max(0, e.nest.guards - 1);
   emit(e.x, 0.6, e.z, e.type === 'brute' ? 22 : 10, [0x8c4dff, 0xd02a55, 0x1a0a22], { speed: e.type === 'brute' ? 6 : 4, up: 5, life: 0.7, size: e.type === 'brute' ? 0.3 : 0.18 });
   if (drop) { dropGem(e.x, e.z, e.xp); if (Math.random() < 0.025) dropGem(e.x + 0.4, e.z, 0, 'heart'); if (Math.random() < (e.rank ? EV.enemigos[e.rank].cofre : CH.CF.fuentes.elite[e.type] || 0) * (1 + ARS.gs('cofreElite'))) { dropGem(e.x - 0.4, e.z, 0, 'chest'); ring(e.x, e.z, 2, 0xffd36a, 0.6); dmgNum(e.x, 2.4, e.z, '¡Cofre!', 'ess'); } }
@@ -1199,6 +1210,7 @@ function alertPack(e) { // a hurt unit calls the ones around it onto the guardia
   }
 }
 function damageEnemy(e, dmg, kx = 0, kz = 0, crit = false) {
+  if (e.bs || e.shHp > 0 || e.hidden) { dmg = BEST.onDamage(e, dmg); if (dmg <= 0) return; }
   const stunned = e.act === 'stun';
   if (stunned) dmg *= 1.5; // a brute that missed its charge is wide open
   e.hp -= dmg; e.flash = 0.12;
@@ -1560,7 +1572,7 @@ function rebuildBlades() {
 }
 function nearestTargets(x, z, maxR, count, preferNest = false) {
   const list = [];
-  for (const e of enemies) { const d = Math.hypot(e.x - x, e.z - z); if (d < maxR) list.push([d, e]); }
+  for (const e of enemies) { if (e.hidden) continue; const d = Math.hypot(e.x - x, e.z - z); if (d < maxR) list.push([d, e]); }
   for (const n of nests) { const d = Math.hypot(n.x - x, n.z - z) - n.r * 0.5; if (d < maxR) list.push([preferNest ? d - 100 : d, n]); }
   list.sort((a, b) => a[0] - b[0]);
   return list.slice(0, count).map((v) => v[1]);
@@ -2395,7 +2407,7 @@ function beginPurge() {
   const loot = 30 + 10 * G.wave; ECO.earn(P, 'oleadas', loot); CH.give(CH.CF.fuentes.hordaSuperada, `Horda ${G.wave} superada`); dmgNum(mainCore.x, 5, mainCore.z, '+' + loot, 'ess');
   const heal = Math.round(P.maxHp * 0.35); P.hp = Math.min(P.maxHp, P.hp + heal); dmgNum(P.x, 2.4, P.z, '+' + heal, 'heal');
   banner('¡Horda superada!', 'Los núcleos empujan la corrupción hacia atrás', true, 2.4); sfx('clear');
-  for (const b of ebullets) scene.remove(b.m); ebullets = []; groups = []; parties = []; spores = [];
+  for (const b of ebullets) scene.remove(b.m); ebullets = []; groups = []; parties = []; spores = []; BEST.clear();
 }
 function updateWave(dt) {
   if (G.phase === 'invasion') {
@@ -2475,13 +2487,14 @@ function updateEnemies(dt) {
         if (e.actT <= 0) { e.act = e.type === 'brute' ? 'stun' : null; e.actT = 1.0; e.cd = e.type === 'brute' ? rand(4, 6) : rand(2.5, 4); }
       } else if (e.act === 'stun') { stop = true; if (e.actT <= 0) e.act = null; }
     }
+    const bctl = e.bs ? BEST.act(e, dt, dp) : null;
     if (!e.act) {
       // ---- decide ----
       if (e.mode === 'guard') {
         if (!e.nest || e.nest.hp <= 0) { e.mode = e.back = 'attack'; }
-        else if (dp < 8 * threat || (e.nest.alarm > 0 && dp < 16)) { e.back = 'guard'; e.mode = 'aggro'; }
+        else if (dp < Math.max(8, e.aggroR || 0) * threat || (e.nest.alarm > 0 && dp < 16)) { e.back = 'guard'; e.mode = 'aggro'; }
       } else if (e.mode === 'gather' || e.mode === 'attack') {
-        if (dp < (e.type === 'brute' ? 4 : 6.5) * threat) { e.back = e.mode; e.mode = 'aggro'; }
+        if (dp < (e.type === 'brute' ? 4 : e.aggroR || 6.5) * threat) { e.back = e.mode; e.mode = 'aggro'; }
       } else if (e.mode === 'expand') {
         if (dp < 5) { e.back = 'expand'; e.mode = 'aggro'; }
       } else if (e.mode === 'aggro') {
@@ -2502,6 +2515,7 @@ function updateEnemies(dt) {
           e.act = 'wind'; e.actT = 0.85; stop = true; e.ax = dpx / dp; e.az = dpz / dp;
           const m = new THREE.Mesh(teleGeo, teleMat); m.position.set(e.x, 0.16, e.z); m.rotation.y = Math.atan2(-e.ax, -e.az); m.scale.set(1, 1, 10.8); scene.add(m); e.tele = m;
         }
+        if (e.bs) { const s = BEST.steer(e, dt, dpx, dpz, dp, dx, dz); if (s) { [dx, dz, spdMul, stop] = s; } }
       } else if (e.mode === 'guard') {
         e.wanderT -= dt;
         if (e.wanderT <= 0) { e.wanderT = rand(2, 4.5); const a = rand(TAU), d = rand(e.nest.r + 1, e.nest.r + 4); e.gx = e.nest.x + Math.cos(a) * d; e.gz = e.nest.z + Math.sin(a) * d; }
@@ -2516,7 +2530,7 @@ function updateEnemies(dt) {
         const ddx = e.dest[0] - e.x, ddz = e.dest[1] - e.z, dd = Math.hypot(ddx, ddz);
         if (dd > 0.6) { dx = ddx / dd; dz = ddz / dd; spdMul = 1.05; } else stop = true;
       } else { // attack: bite whatever core it bumps into, otherwise march on its target as a pack
-        const c = nearestCore(e.x, e.z), reach = e.type === 'spitter' ? 5.5 : 0.35;
+        const c = nearestCore(e.x, e.z), reach = e.type === 'spitter' ? 5.5 : e.reachC || 0.35;
         if (c && Math.hypot(c.x - e.x, c.z - e.z) < c.r + e.r + reach) { atCore = c; stop = true; dx = c.x - e.x; dz = c.z - e.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; }
         else {
           // walled off from its target? break through the nearest structure. Brutes go for structures anyway.
@@ -2524,7 +2538,7 @@ function updateEnemies(dt) {
           const bb = buildings.length ? nearestSolid(e.x, e.z) : null, bd = bb ? Math.hypot(bb.x - e.x, bb.z - e.z) - bb.rad : 99, bl = bb ? bd + bb.rad || 1 : 1;
           const tur = e.raid && buildings.length ? nearestTurret(e.x, e.z) : null, td = tur ? Math.hypot(tur.x - e.x, tur.z - e.z) - tur.rad : 99;
           if (tur && td < OL.ia.radioTorretas) { const tl = td + tur.rad || 1; dx = (tur.x - e.x) / tl; dz = (tur.z - e.z) / tl; if (td < e.r + 0.5) { atB = tur; stop = true; } }
-          else if (bb && bd < e.r + 0.5 && (stuck || e.type === 'brute' || (e.raid && bb.type === 'wall'))) { atB = bb; stop = true; dx = (bb.x - e.x) / bl; dz = (bb.z - e.z) / bl; }
+          else if (bb && bd < e.r + 0.5 && (stuck || e.type === 'brute' || e.hitsBuild || (e.raid && bb.type === 'wall'))) { atB = bb; stop = true; dx = (bb.x - e.x) / bl; dz = (bb.z - e.z) / bl; }
           else if (bb && ((e.type === 'brute' && bd < 7) || (stuck && bd < 14))) { dx = (bb.x - e.x) / bl; dz = (bb.z - e.z) / bl; }
           else {
             [dx, dz] = steerFlow(e);
@@ -2538,11 +2552,13 @@ function updateEnemies(dt) {
         }
       }
     }
+    if (bctl) { if (bctl.direct) direct = bctl.direct; if (bctl.stop) stop = true; if (bctl.spdMul) spdMul *= bctl.spdMul; if (bctl.noCore) { atCore = null; atB = null; } }
     if (e.taunt && G.time < e.taunt.until) { const tdx = e.taunt.x - e.x, tdz = e.taunt.z - e.z, tl = Math.hypot(tdx, tdz) || 1; dx = tdx / tl; dz = tdz / tl; atCore = null; atB = null; stop = tl < e.r + 0.6; }
     // ---- act ----
     if (atCore) {
       e.atk -= dt;
-      if (e.atk <= 0) {
+      if (e.bs && BEST.coreAttack(e, atCore)) { /* las especies a distancia disparan sus ataques al núcleo */ }
+      else if (e.atk <= 0) {
         if (e.type === 'spitter') { e.atk = rand(2.2, 2.8); const m = new THREE.Mesh(ebGeo, ebMat); scene.add(m); ebullets.push({ m, x: e.x, z: e.z, vx: dx * 7, vz: dz * 7, dmg: e.coreDmg, life: 2.2 }); sfx('spit'); }
         else if (e.type === 'brute') { // ground slam: hits the core hard and anyone standing next to it
           e.atk = 1.6; hurtCore(atCore, e.coreDmg * 1.6); ring(e.x + dx * 0.8, e.z + dz * 0.8, 2.6, 0xd02a55, 0.35);
@@ -2572,7 +2588,7 @@ function updateEnemies(dt) {
     const ti = tileAt(e.x, e.z), onC = ti >= 0 && cv[ti] > 0.5;
     if (direct) { e.vx = direct[0]; e.vz = direct[1]; }
     else {
-      const spd = stop ? 0 : e.spd * spdMul * (onC ? 1.15 : 1) * (e.spawnT > 0 ? 0.2 : 1) * (e.slowT > 0 ? e.slowMul : 1);
+      const spd = stop ? 0 : e.spd * spdMul * (onC ? 1.15 : 1) * (e.spawnT > 0 ? 0.2 : 1) * (e.slowT > 0 ? e.slowMul : 1) * (e.hasteT > G.time ? e.hasteMul : 1);
       e.vx = lerp(e.vx, dx * spd, Math.min(1, dt * 8)); e.vz = lerp(e.vz, dz * spd, Math.min(1, dt * 8));
     }
     const cx = Math.floor(e.x / 2), cz = Math.floor(e.z / 2);
@@ -2585,10 +2601,10 @@ function updateEnemies(dt) {
     const free = !walkable(e.x, e.z); // somehow off the walkable map: let it walk back in
     const okx = free || walkable(e.x + mx, e.z), okz = free || walkable(e.x, e.z + mz);
     if (okx) e.x += mx; if (okz) e.z += mz;
-    if (direct && (!okx || !okz)) e.actT = 0; // a charge ends when it hits the fog wall
+    if (direct && (!okx || !okz)) { e.actT = 0; e.bumped = true; } // a charge ends when it hits the fog wall
     e.kx *= Math.pow(0.002, dt); e.kz *= Math.pow(0.002, dt);
     for (const c of cores) { const ddx = e.x - c.x, ddz = e.z - c.z, d = Math.hypot(ddx, ddz), m = c.r + e.r * 0.5; if (d < m && d > 0.001) { e.x = c.x + (ddx / d) * m; e.z = c.z + (ddz / d) * m; if (e.act === 'charge') e.actT = 0; } }
-    if (dp < e.r + 0.45 && e.spawnT <= 0 && !e.act) hurtPlayer(e.dmg);
+    if (dp < e.r + 0.45 && e.spawnT <= 0 && !e.act && !e.hidden && !(e.bs?.s && e.bs.s.contacto === false)) hurtPlayer(e.dmg);
     // ---- look ----
     e.flash = Math.max(0, e.flash - dt);
     const windGlow = e.act === 'wind' && Math.sin(G.time * 30) > 0;
@@ -2604,7 +2620,8 @@ function updateEnemies(dt) {
     if (e.tele) e.tele.position.set(e.x, 0.16, e.z);
     if (e.type === 'crawler') { e.m.body.position.y = e.act === 'lunge' ? 0.35 : Math.abs(Math.sin(e.ph * 2)) * 0.12; e.m.legs.forEach((l, i) => (l.rotation.x = Math.sin(e.ph * 2 + i * 1.6) * 0.6)); }
     else if (e.type === 'spitter') { e.m.body.position.y = Math.sin(e.ph) * 0.15; e.m.legs[0].scale.setScalar(1 + Math.sin(e.ph * 2) * 0.2 + (e.shoot < 0.4 ? 0.4 : 0)); }
-    else { e.m.body.position.y = Math.abs(Math.sin(e.ph)) * 0.1; e.m.body.rotation.z = Math.sin(e.ph) * 0.08; e.m.legs.forEach((l, i) => (l.rotation.x = Math.sin(e.ph + i * Math.PI) * 0.5 + (atCore && e.atk < 0.25 ? -1.2 : 0) + (e.act === 'charge' ? -0.9 : 0))); }
+    else if (e.type === 'brute') { e.m.body.position.y = Math.abs(Math.sin(e.ph)) * 0.1; e.m.body.rotation.z = Math.sin(e.ph) * 0.08; e.m.legs.forEach((l, i) => (l.rotation.x = Math.sin(e.ph + i * Math.PI) * 0.5 + (atCore && e.atk < 0.25 ? -1.2 : 0) + (e.act === 'charge' ? -0.9 : 0))); }
+    if (e.bs || e.m.anim) BEST.look(e, dt);
   }
 }
 
@@ -2625,7 +2642,7 @@ function updatePlayer(dt) {
     if (Math.random() < 0.8) emit(P.x, 0.6, P.z, 1, [0x5cf2c8, 0x2c3550], { speed: 0.5, up: 0.5, life: 0.35, grav: 0, size: 0.25 });
     if (ARS.gs('dashDanio')) for (const e of enemies) if (!P.dashHit.has(e) && Math.hypot(e.x - P.x, e.z - P.z) < e.r + 1) { P.dashHit.add(e); ARS.hit(e, (ARS.weaponDef()?.danio || 5) * ARS.C.escalaDanio * ARS.gs('dashDanio'), { kb: 8 }); }
   } else {
-    const sp = P.speed * (1 + ARS.gs('velMov')) * (onC && !flying ? 0.82 : 1) * ABL.speedMul();
+    const sp = P.speed * (1 + ARS.gs('velMov')) * (onC && !flying ? 0.82 : 1) * ABL.speedMul() * BEST.playerSpeed();
     P.vx = lerp(P.vx, ix * sp, Math.min(1, dt * 14)); P.vz = lerp(P.vz, iz * sp, Math.min(1, dt * 14));
   }
   // locked regions are walls of fog
@@ -2879,7 +2896,7 @@ function clearEntities() {
   for (const n of nests) scene.remove(n.m.g); nests = [];
   for (const list of [bolts, ebullets, shells, gems]) for (const o of list) scene.remove(o.m);
   for (const g of groups) { if (g.crack) scene.remove(g.crack); if (g.buried) for (const e of g.buried) enemyPool[e.type].push(e.m); }
-  bolts = []; ebullets = []; shells = []; gems = []; groups = []; parties = []; spores = [];
+  bolts = []; ebullets = []; shells = []; gems = []; groups = []; parties = []; spores = []; BEST.clear();
   for (const r of rings) scene.remove(r.m); rings = []; for (const z of zaps) scene.remove(z.line); zaps = [];
 }
 /* home region claimed, the six around it open, the rest under fog */
@@ -3025,6 +3042,7 @@ const SWARM_INFO = [
   ['nest', 'Nido', 'Objetivo', 'Cría enemigos y extiende la corrupción. Evoluciona, se expande y entra en frenesí. Destrúyelo y ganarás una baliza.'],
   ['nest', 'Colmena Madre', 'Jefe · cada 5 hordas', 'Un nido enorme y dorado que cría brutos y aguanta mucho más.'],
 ];
+SWARM_INFO.push(...BEST.info(), BEST.affixInfo());
 const ARS_MENU = {
   weapons: { lead: 'Solo llevas <b>un arma</b> y ella decide tu clase. Salen de los cofres con un <b>prefijo aleatorio</b>, y cada una trae su <b>definitivo</b> (R).', c: 'var(--c-teal)', items: () => Object.values(ARS.W).map((w) => [ico(w.icono), w.nombre, `${ARS.C.rarezas[w.rareza]} · ${ARS.C.nombres[w.clase]}`, `${w.efecto}. Definitivo: ${w.definitivo.nombre}.`]) },
   relics: { lead: 'Accesorios (5 ranuras, hasta 7) y reliquias (1). Los de clase solo rinden con un arma de esa clase; los universales siempre. Un accesorio repetido sube de nivel.', c: 'var(--c-violet)', items: () => [...Object.values(ARS.REL), ...Object.values(ARS.ACC)].map((a) => [ico(a.icono), a.nombre, `${ARS.C.rarezas[a.rareza]} · ${ARS.C.nombres[a.clase]}`, a.efecto]) },
@@ -3295,6 +3313,12 @@ addDebugSection('Fase 8 · Objetos', [
   { label: 'Ver estadísticas de objetos', fn: () => Object.fromEntries(Object.entries(P.ig || {}).map(([k, v]) => [k, +(+v).toFixed(3)])) },
   { label: 'Ver cambios respecto a PokeBonk', fn: () => ITM.D.eliminados.map((e) => `${e.original} → ${e.ahora}: ${e.que.replace('REHECHO: ', '')}`) },
 ]);
+addDebugSection('Bestiario', [
+  { label: 'Todas las especies aquí', fn: () => { const L = Object.values(BEST.SP).filter((s) => !s.cria); L.forEach((s, k) => { const a = (k / L.length) * TAU, d = DATA.enemigos.debug.distancia; spawnEnemy(s.id, P.x + Math.cos(a) * d, P.z + Math.sin(a) * d, { mode: 'aggro', delay: 0.2 }); }); return `Vienen ${L.length}`; } },
+  { label: 'Élite con afijos aleatorios', fn: () => { const L = Object.keys(EDEF), t = L[Math.floor(Math.random() * L.length)], e = spawnEnemy(t, P.x + 7, P.z, { mode: 'aggro', rank: 'elite' }); return e ? e.bs.afx.map((a) => a.nombre).join(', ') : 'Lleno'; } },
+  { label: 'Aparecer', input: 'text', placeholder: 'especie (p. ej. hilandera)', list: () => Object.keys(EDEF), fn: (v) => { const e = spawnEnemy(v.trim(), P.x + 7, P.z, { mode: 'aggro', delay: 0.2 }); return e ? 'Viene ' + v : 'No existe'; } },
+  { label: 'Subir evolución +10 %', fn: () => { evoAdd(0.1); return 'Evolución ' + Math.round(G.evo * 100) + ' %'; } },
+]);
 addDebugSection('Fase 9 · Bombas', [
   { label: 'Abrir taller (T)', fn: () => { toggleDebug(false); openTaller(); return 'Abierto'; } },
   { label: 'Evolución al 100 % (todos los niveles)', fn: () => { G.evo = 1; return 'Evolución 100 %'; } },
@@ -3503,7 +3527,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { BEST, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();
@@ -3513,7 +3537,7 @@ function tick(dt, now, skipDraw = false) {
     else {
       const w = G.building ? EV.construccion.velocidadMundo : 1, sd = dt * w;
       if (G.building) updateBuild(dt); else updatePlayer(dt);
-      if (sd > 0) { updateWave(sd); updateNests(sd); updateGroups(sd); updateParties(sd); updateEnemies(sd); ARS.update(sd); updateProjectiles(sd); updateGems(sd); updateBuildings(sd); }
+      if (sd > 0) { updateWave(sd); updateNests(sd); updateGroups(sd); updateParties(sd); updateEnemies(sd); BEST.update(sd); ARS.update(sd); updateProjectiles(sd); updateGems(sd); updateBuildings(sd); }
     }
   } else if (G.state === 'title') {
     for (const m of titleNests) m.sac.scale.setScalar(1 + Math.sin(now / 250) * 0.12);
