@@ -12,7 +12,7 @@ export function createChests(api) {
   const rarNames = () => ARS.C.rarezas, rarCols = () => ARS.C.coloresRareza;
 
   /* ---------- probabilidades ---------- */
-  const luck = () => Math.min(CF.suerte.tope, CF.suerte.base + ARS.gs('suerte') + (P.suerteExtra || 0));
+  const luck = () => Math.min(CF.suerte.tope, CF.suerte.base + ARS.gs('suerte') + (P.suerteExtra || 0) + (P.suerteAyuda || 0));
   /** Pesos normalizados (0..1) por rareza. forced = solo rarezas >= pity.rarezaMin. */
   function odds(forced = pityDue()) {
     const L = luck(), w = CF.rarezas.pesos.map((p, i) => (forced && i < CF.pity.rarezaMin ? 0 : p * (1 + L * CF.suerte.porPunto * i)));

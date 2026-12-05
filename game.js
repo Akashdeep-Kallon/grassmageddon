@@ -6,6 +6,7 @@ import { addDebugSection, debugOpen, toggleDebug } from './js/debug.js';
 import { createArsenal } from './js/arsenal.js';
 import { openOffer, offerOpen, offerKey } from './js/offer.js';
 import { createChests, newChestState } from './js/chests.js';
+import { createEconomy, newLedger, econName } from './js/economy.js';
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -82,6 +83,7 @@ const ICONS = {
   book: ['........', '.pppppp.', '.pwwwwps', '.ppppps.', '.pwwwwps', '.pppppps', '.pppppp.', '........'],
   gear: ['...ss...', '.s.ss.s.', '..ssss..', 'sss..sss', 'sss..sss', '..ssss..', '.s.ss.s.', '...ss...'],
   seed: ['....gg..', '...gGg..', '..gGg...', '...b....', '..bbb...', '.bbybb..', '.bbbbb..', '..bbb...'],
+  extractor: ['...yy...', '..ywyy..', '...yy...', '.ssyyss.', '.skooks.', '.sk..ks.', '.skkkks.', 'ssssssss'],
   tower: ['...cc...', '..cwcc..', '...cc...', '..ssss..', '..skks..', '..ssss..', '.ssssss.', '.kkkkkk.'],
   beacon: ['...yy...', '..ywwy..', '...yy...', '..s..s..', '...ss...', '...ss...', '..ssss..', '.kkkkkk.'],
   wall: ['........', 'g.G.g.G.', 'bbbbbbbb', 'bkbbbkbb', 'bbbbbbbb', 'bbbkbbbk', 'bbbbbbbb', '........'],
@@ -826,6 +828,7 @@ const G = {
 const ico = (n) => `assets/iconos/${n}.svg`;
 const ARS = createArsenal({ THREE, scene, P, G, enemies: () => enemies, nests: () => nests, nearestTargets, damageEnemy, damageNest, emit, ring, zap, sfx, purifyCircle, dmgNum, banner });
 const rarName = (r) => ARS.C.rarezas[r];
+const ECO = createEconomy({ G, players: () => [P] });
 /* ---------------- cofres (fase 3) ---------------- */
 const CH = createChests({ P, G, ARS, ico, tone: (...a) => { if (Snd.ctx && !Snd.muted) tone(...a); }, sfx, onGain: (n, why) => { if (!why) return; toast(`${why}: +${n} ${n === 1 ? 'cofre' : 'cofres'} · pulsa G para abrirlo`); sfx('level'); const b = $('chest-btn'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
 function openChest(force = null) {
@@ -977,7 +980,7 @@ function resetPlayer() {
   Object.assign(P, {
     x: 0, z: 6.5, vx: 0, vz: 0, rot: Math.PI, hp: 120, maxHp: 120, speed: 6.2, dmgMul: 1, cdMul: 1, area: 1, pickup: 3.2, corrRes: 0, regen: 0.5,
     level: 1, xp: 0, xpNext: 8, iframe: 0, dashT: 0, dashCd: 0, dashX: 0, dashZ: 1, corrTick: 0, walk: 0,
-    weapons: {}, passives: {}, wt: {}, loadout: newLoadout(), cofres: newChestState(), dashCharges: 1, buffT: 0, beetles: 0, dodgeCd: 0, ultMinions: 0,
+    weapons: {}, passives: {}, wt: {}, loadout: newLoadout(), cofres: newChestState(), econ: newLedger(), dashCharges: 1, buffT: 0, beetles: 0, dodgeCd: 0, ultMinions: 0,
   });
 }
 const xpFor = (l) => Math.floor(5 + l * 4 + l * l * 0.6);
@@ -1570,15 +1573,56 @@ const DEF = {
   trap: { name: 'Trampa de Espinas', icon: 'trap', size: 1, cost: [30, 45, 70], dmg: [40, 60, 85], range: [1.6, 1.8, 2], rate: [4, 3.5, 3],
     desc: 'Escondida en el suelo: estalla cuando pasa el enjambre y se rearma sola.' },
 };
+{ const X = DATA.economia.extractor; DEF.extractor = { name: X.nombre, icon: 'extractor', size: 2, cost: X.coste, hp: X.vida, ritmo: X.ritmo, desc: 'Saca esencia de una veta de savia de tu territorio hasta agotarla. Varios en la misma región rinden menos.' }; }
 const DEF_KEYS = Object.keys(DEF);
 const MAX_BLV = 3;
 const solid = new Uint8Array(NT);          // tiles a building blocks (everything but traps)
 const tileB = new Array(NT).fill(null);    // which building sits on each tile
 let buildings = [];
+/* ---------- vetas de savia (fase 6): el recurso del mapa, limitado por región ---------- */
+let veins = [];
+const veinGeo = new THREE.OctahedronGeometry(0.45, 0), veinMat = lam(0xffb347), veinDry = lam(0x4a3a2c);
+function seedVeins() {
+  for (const v of veins) scene.remove(v.g); veins = [];
+  const V = DATA.economia.vetas;
+  for (const h of hexes) {
+    const n = h.ring === 0 ? 1 : V.porRegion[0] + randi(V.porRegion[1] - V.porRegion[0] + 1);
+    for (let k = 0; k < n; k++) for (let t = 0; t < 30; t++) {
+      const i = h.tiles[randi(h.tiles.length)], x = tx(i), z = tz(i);
+      if (Math.hypot(x - h.x, z - h.z) > HEX_R * 0.7 || (h.ring === 0 && Math.hypot(x - h.x, z - h.z) < 6.5) || veins.some((o) => Math.hypot(o.x - x, o.z - z) < 6)) continue;
+      const g = new THREE.Group();
+      for (let c = 0; c < 4; c++) { const m = new THREE.Mesh(veinGeo, veinMat); m.position.set(rand(-0.6, 0.6), 0.3, rand(-0.6, 0.6)); m.scale.set(rand(0.6, 1), rand(1, 1.8), rand(0.6, 1)); m.rotation.set(rand(-0.3, 0.3), rand(TAU), rand(-0.3, 0.3)); g.add(m); }
+      g.add(glowDisc(0xffb347, 3.2, 0.28)); g.position.set(x, 0, z); scene.add(g); shadowAll(g);
+      const amt = rand(V.cantidad[0], V.cantidad[1]) + V.porAnillo * Math.max(0, h.ring - 1);
+      veins.push({ x, z, hex: h.idx, left: amt, max: amt, g }); break;
+    }
+  }
+}
+function veinLook(v) { v.g.traverse((m) => { if (m.isMesh && m.geometry === veinGeo) m.material = veinDry; }); v.g.children.forEach((m) => { if (!m.isMesh || m.geometry !== veinGeo) m.visible = false; }); }
+function veinNear(x, z) { let best = null, bd = DATA.economia.extractor.radioVeta; for (const v of veins) { const d = Math.hypot(v.x - x, v.z - z); if (v.left > 0 && d < bd && !buildings.some((b) => b.vein === v)) { bd = d; best = v; } } return best; }
+/* mantenimiento del territorio, ayuda al último y panel de economía */
+function repairCost(b) { return Math.max(1, Math.ceil(ECO.E.reparacion.factor * b.invested * (1 - b.hp / b.maxHp))); }
+function updateEconomy(dt) {
+  const up = ECO.upkeepPerMin(claimedRegions()) / 60 * dt;
+  if (up > 0) { const paid = Math.min(up, Math.max(0, G.essence)); ECO.spend(P, 'mantenimiento', paid); if (paid < up && !G.broke) { G.broke = true; banner('Sin esencia', 'No llegas al mantenimiento: tus torres se quedan sin energía', false, 2.4); } else if (paid >= up) G.broke = false; }
+  P.suerteAyuda = underdogNow().suerte;
+  G.econT = (G.econT || 0) - dt; if (G.econT <= 0) { G.econT = 0.5; renderEconPanel(); }
+}
+function renderEconPanel() {
+  const el = $('econ-panel'); if (!el || el.hidden) return;
+  const m = ECO.perMinute(P), f = (v) => Math.round(v).toLocaleString('es'), reg = claimedRegions(), ud = underdogNow();
+  const rows = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div><span>${econName(k)}</span><b>${f(v)}</b></div>`).join('') || '<div><span>—</span><b>0</b></div>';
+  const ex = buildings.filter((b) => b.type === 'extractor');
+  el.innerHTML = `<h4>Economía · Vela <small>por minuto (últimos ${ECO.E.panel.ventana} s)</small></h4>
+    <div class="ec-cols"><section><h5>Ingresos <b class="up">+${f(m.inTotal)}</b></h5>${rows(m.in)}</section><section><h5>Gastos <b class="down">−${f(m.outTotal)}</b></h5>${rows(m.out)}</section></div>
+    <div class="ec-net">Neto <b class="${m.net >= 0 ? 'up' : 'down'}">${m.net >= 0 ? '+' : '−'}${f(Math.abs(m.net))} /min</b> · Esencia ${f(G.essence)}</div>
+    <div class="ec-foot">Territorio ${reg} regiones · mantenimiento ${f(ECO.upkeepPerMin(reg))}/min (${ECO.E.mantenimiento.base} × ${Math.max(0, reg - ECO.E.mantenimiento.gratis)}^${ECO.E.mantenimiento.exponente})<br>Extractores ${ex.length} · vetas con savia ${veins.filter((v) => v.left > 0).length}/${veins.length} · ayuda al último ${ud.activo ? 'activa' : 'inactiva (solo)'}</div>`;
+}
+
 const B = { placing: null, ghost: null, fp: null, reason: '', sel: null, selRing: null, zoom: 1.7, zoomNow: 1, yaw: 0, yawNow: 0, rotDrag: false, camX: 0, camZ: 0, mx: -1, my: -1, down: false, drag: null, dragMoved: false, grid: null, paintLast: -1 };
 
 /* ---------- models (low poly, with a dirt pad under each like a CoC building plot) ---------- */
-const defMats = { stone: lam(0x4a4b5e), dark: lam(0x2c2d3c), wood: lam(0x4a3426), thorn: lam(0x3f7a38), iron: lam(0x3a3a48), pad: lam(0x3a3024) };
+const defMats = { amber: basic(0xffb347), stone: lam(0x4a4b5e), dark: lam(0x2c2d3c), wood: lam(0x4a3426), thorn: lam(0x3f7a38), iron: lam(0x3a3a48), pad: lam(0x3a3024) };
 const LV_COL = [[0x7dfff0, 0x20c0a0], [0xa8d8ff, 0x3a7ae0], [0xffd36a, 0xc08020]];
 function buildDefenseMesh(type) {
   const d = DEF[type], g = new THREE.Group(), S = d.size * TILE;
@@ -1619,6 +1663,13 @@ function buildDefenseMesh(type) {
       arm.visible = false; g.add(arm); arms.push(arm);
     }
     for (let k = 0; k < 3; k++) { const th = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 4), defMats.thorn); th.position.set(rand(-0.2, 0.2), 1.45, rand(-0.2, 0.2)); th.rotation.set(rand(-0.4, 0.4), 0, rand(-0.4, 0.4)); g.add(th); }
+  } else if (type === 'extractor') { // una bomba de savia: base, torre y un cristal ámbar que gira mientras extrae
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.5, 2.0), defMats.stone); base.position.y = 0.3;
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.2, 8), defMats.iron); tank.position.set(-0.45, 1.1, 0.35);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.9, 0.25), defMats.dark); frame.position.set(0.45, 1.5, -0.3);
+    head = new THREE.Group(); head.position.set(0.45, 2.5, -0.3);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), defMats.amber); gem.scale.y = 1.4; head.add(gem);
+    g.add(base, tank, frame, head);
   } else { // trap: a plate with spikes that stay sunk until something steps on it
     const plate = new THREE.Mesh(new THREE.BoxGeometry(TILE * 0.85, 0.08, TILE * 0.85), defMats.iron); plate.position.y = 0.05; g.add(plate);
     spikes = new THREE.Group(); spikes.position.y = 0.05;
@@ -1657,7 +1708,7 @@ function footprint(wx, wz, size) {
 /* how much you may build grows with your territory, like the limits per town hall in Clash of Clans */
 function defLimit(type) {
   const r = hexes.filter((h) => h.state === CLAIMED).length - 1;
-  return { tower: 2 + r, mortar: 1 + Math.floor(r / 2), beacon: 1 + Math.floor(r / 2), wall: 64 + 16 * r, trap: 3 + r }[type];
+  return { tower: 2 + r, mortar: 1 + Math.floor(r / 2), beacon: 1 + Math.floor(r / 2), wall: 64 + 16 * r, trap: 3 + r, extractor: ECO.E.extractor.limiteBase + ECO.E.extractor.limitePorRegion * r }[type];
 }
 const defCount = (type) => buildings.filter((b) => b.type === type).length;
 /* beacons (balizas): one charge per destroyed nest, placed between hordes in a region next to your
@@ -1665,7 +1716,7 @@ const defCount = (type) => buildings.filter((b) => b.type === type).length;
    but it is one more thing to defend — and each structure costs more than the last one. */
 const POST = { name: 'Baliza', icon: 'bond', hp: 300, rate: 0.75, desc: 'Reclama la región donde la pongas: genera esencia, abre las regiones vecinas y sube el límite de defensas. Si el enjambre la destruye, se convierte en un nido.' };
 const SHOP_KEYS = ['post', ...DEF_KEYS];
-const PRICE_GROW = { tower: 0.3, mortar: 0.35, beacon: 0.3, wall: 0.02, trap: 0.2 };
+const PRICE_GROW = { tower: 0.3, mortar: 0.35, beacon: 0.3, wall: 0.02, trap: 0.2, extractor: 0.25 };
 const postPrice = () => 40 + 30 * (cores.length - 1);
 function priceOf(type) { return type === 'post' ? postPrice() : Math.round(DEF[type].cost[0] * (1 + PRICE_GROW[type] * defCount(type))); }
 function postReason(x, z) {
@@ -1684,7 +1735,7 @@ function postReason(x, z) {
 }
 function placePost(x, z) {
   const h = hexes[hexAt(x, z)], cost = postPrice();
-  G.essence -= cost; G.posts--;
+  ECO.spend(P, 'construir', cost); G.posts--;
   purifyCircle(x, z, HEX_R * 0.6, 6);
   setHexState(h, CLAIMED);
   let opened = 0; for (const k of h.nb) if (hexes[k].state === LOCKED) { setHexState(hexes[k], WILD); opened++; }
@@ -1724,6 +1775,7 @@ function placeBuilding(type, fp, paid = DEF[type].cost[0]) {
   const d = DEF[type], parts = buildDefenseMesh(type);
   parts.g.position.set(fp.x, 0, fp.z); scene.add(parts.g);
   const b = { type, lvl: 1, x: fp.x, z: fp.z, tiles: fp.tiles, size: d.size, rad: d.size * TILE * 0.5, hp: d.hp ? d.hp[0] : 1, maxHp: d.hp ? d.hp[0] : 1, cd: rand(0.5), parts, invested: paid, armed: true, popT: 0, hurtT: 0, born: 0 };
+  if (type === 'extractor') b.vein = veinNear(fp.x, fp.z);
   buildings.push(b); G.built = (G.built || 0) + 1; occupy(b, true); setLevelLook(b);
   emit(fp.x, 0.4, fp.z, 12, [0x8a6a4a, 0x5cf2c8], { speed: 3, up: 3, life: 0.5 }); sfx('coin');
   return b;
@@ -1740,14 +1792,14 @@ function damageBuilding(b, d) {
 function upgradeBuilding(b) {
   const cost = DEF[b.type].cost[b.lvl];
   if (b.lvl >= MAX_BLV || G.essence < cost) return;
-  G.essence -= cost; b.invested += cost; b.lvl++;
+  ECO.spend(P, 'mejorar', cost); b.invested += cost; b.lvl++;
   if (DEF[b.type].hp) { b.maxHp = DEF[b.type].hp[b.lvl - 1]; b.hp = b.maxHp; }
   setLevelLook(b); ring(b.x, b.z, b.rad + 1.2, 0xffd36a, 0.5); emit(b.x, 1.5, b.z, 16, [0xffd36a, 0xffffff], { speed: 3, up: 5, life: 0.7 }); sfx('level');
   selectBuilding(b); renderShop();
 }
 function sellBuilding(b) {
   const refund = Math.floor(b.invested * 0.6);
-  G.essence += refund; dmgNum(b.x, 2, b.z, '+' + refund, 'ess'); sfx('coin'); removeBuilding(b); renderShop();
+  ECO.earn(P, 'ventas', refund); dmgNum(b.x, 2, b.z, '+' + refund, 'ess'); sfx('coin'); removeBuilding(b); renderShop();
 }
 
 /* ---------- ghosts, grid, selection ---------- */
@@ -1818,9 +1870,10 @@ function selectBuilding(b) {
   panel.innerHTML = `<div class="bi-head"><div class="bi-ico"><img src="${iconURL(d.icon)}" alt=""></div><div><h3>${d.name}</h3><span class="bi-lv">Nivel ${l} de ${MAX_BLV}</span></div><button class="bi-x" type="button" id="bi-close" aria-label="Cerrar">×</button></div>
     <p class="bi-desc">${d.desc}</p>
     ${d.hp ? `<div class="bi-row"><span>Vida</span><b>${Math.ceil(b.hp)} / ${b.maxHp}${maxed ? '' : ` <em>→ ${d.hp[nx - 1]}</em>`}</b></div>` : ''}
-    ${row('Daño', d.dmg)}${row('Alcance', d.range)}${row('Cadencia', d.rate, (v) => v.toFixed(1) + ' s')}${row('Ralentiza', d.slow, (v) => Math.round(v * 100) + '%')}
+    ${b.type === 'extractor' ? `<div class="bi-row"><span>Produce</span><b>${(extractorRate(b) * 60).toFixed(0)} /min</b></div><div class="bi-row"><span>Veta</span><b>${b.vein ? Math.ceil(b.vein.left) : 0}</b></div>` : ''}${row('Daño', d.dmg)}${row('Alcance', d.range)}${row('Cadencia', d.rate, (v) => v.toFixed(1) + ' s')}${row('Ralentiza', d.slow, (v) => Math.round(v * 100) + '%')}
     <div class="bi-btns">
       <button class="bbtn up" type="button" id="bi-up" ${maxed || G.essence < upCost ? 'disabled' : ''}>${maxed ? 'Nivel máximo' : `Mejorar <span class="ess"><img src="${iconURL('essence')}" alt="">${upCost}</span>`}</button>
+      ${b.hp < b.maxHp ? `<button class="bbtn up" type="button" id="bi-fix" ${G.essence < repairCost(b) ? 'disabled' : ''}>Reparar <span class="ess"><img src="${iconURL('essence')}" alt="">${repairCost(b)}</span></button>` : ''}
       <button class="bbtn sell" type="button" id="bi-sell">Vender <span class="ess"><img src="${iconURL('essence')}" alt="">+${refund}</span></button>
     </div>
     <p class="bi-hint">Arrastra el edificio para moverlo</p>`;
@@ -1828,6 +1881,7 @@ function selectBuilding(b) {
   $('bi-close').onclick = () => selectBuilding(null);
   $('bi-up').onclick = () => upgradeBuilding(b);
   $('bi-sell').onclick = () => sellBuilding(b);
+  if ($('bi-fix')) $('bi-fix').onclick = () => { if (ECO.trySpend(P, 'reparar', repairCost(b))) { b.hp = b.maxHp; sfx('coin'); selectBuilding(b); } };
 }
 const shopDrag = { on: false, x: 0, s: 0, moved: false };
 function shopMore(k) {
@@ -1926,7 +1980,7 @@ function updateBuild(dt) {
   let ix = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
   let iz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
   const cy = Math.cos(B.yawNow), sy = Math.sin(B.yawNow), mvx = ix * cy + iz * sy, mvz = -ix * sy + iz * cy; // pan relative to the rotated view
-  B.camX = clamp(B.camX + mvx * 24 * dt * B.zoom * 0.6, -62, 62); B.camZ = clamp(B.camZ + mvz * 24 * dt * B.zoom * 0.6, -62, 62);
+  const CAM_LIM = (GRID * TILE) / 2 - 8; B.camX = clamp(B.camX + mvx * 24 * dt * B.zoom * 0.6, -CAM_LIM, CAM_LIM); B.camZ = clamp(B.camZ + mvz * 24 * dt * B.zoom * 0.6, -CAM_LIM, CAM_LIM);
   const w = mouseWorld(), tip = $('build-tip');
   const type = B.drag ? B.drag.type : B.placing;
   if (type === 'post' && w && B.ghost) {
@@ -1936,7 +1990,7 @@ function updateBuild(dt) {
     if (reason) { tip.hidden = false; tip.textContent = reason; tip.style.transform = `translate(${B.mx + 16}px, ${B.my + 14}px)`; } else tip.hidden = true;
   } else if (type && w && B.ghost) {
     const fp = footprint(w[0], w[1], DEF[type].size);
-    const reason = placeReason(fp, B.drag) || (!B.drag && atLimit(type) ? 'Límite alcanzado: coloca balizas' : '') || (!B.drag && G.essence < priceOf(type) ? 'Te falta esencia' : '');
+    const reason = placeReason(fp, B.drag) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'Ponlo junto a una veta de savia (cristales ámbar)' : '') || (!B.drag && atLimit(type) ? 'Límite alcanzado: coloca balizas' : '') || (!B.drag && G.essence < priceOf(type) ? 'Te falta esencia' : '');
     B.fp = fp; B.reason = reason;
     B.ghost.position.set(fp.x, 0, fp.z); tintGhost(B.ghost, !reason);
     if (reason) { tip.hidden = false; tip.textContent = reason; tip.style.transform = `translate(${B.mx + 16}px, ${B.my + 14}px)`; } else tip.hidden = true;
@@ -1956,7 +2010,7 @@ function tryPlaceHere() {
   if (B.reason) { sfx('hurt'); return false; }
   if (type === 'post') { placePost(B.fp.x, B.fp.z); cancelPlace(); return true; }
   const cost = priceOf(type);
-  G.essence -= cost; placeBuilding(type, B.fp, cost);
+  ECO.spend(P, 'construir', cost); placeBuilding(type, B.fp, cost);
   // walls and traps keep the tool in hand, like painting walls in Clash of Clans
   if ((type === 'wall' || type === 'trap') && G.essence >= priceOf(type) && !atLimit(type)) renderShop(); else cancelPlace();
   return true;
@@ -2028,7 +2082,8 @@ function updateBuildings(dt) {
       const t = targetFrom(b.x, b.z, d.range[l], d.minR || 0);
       if (t && p.head) p.head.rotation.y += angDiff(p.head.rotation.y, Math.atan2(t.x - b.x, t.z - b.z)) * Math.min(1, dt * 10);
       if (t && b.cd <= 0) {
-        b.cd = d.rate[l];
+        if (!ECO.trySpend(P, 'energia', ECO.E.energia[b.type] || 0)) { b.cd = 0.5; b.noPower = true; continue; }
+        b.noPower = false; b.cd = d.rate[l];
         if (b.type === 'tower') {
           const a = Math.atan2(t.z - b.z, t.x - b.x), m = new THREE.Mesh(boltGeo, boltMat); m.position.set(b.x, 2.7, b.z); scene.add(m);
           bolts.push({ m, x: b.x + Math.cos(a) * 0.6, z: b.z + Math.sin(a) * 0.6, vx: Math.cos(a) * 18, vz: Math.sin(a) * 18, dmg: d.dmg[l] * (1 + ARS.gs('danioDefensas')), p: 0, life: d.range[l] / 18 + 0.25, hit: new Set(), raw: true });
@@ -2045,12 +2100,17 @@ function updateBuildings(dt) {
       b.cd -= dt;
       if (b.cd <= 0) {
         b.cd = d.rate[l]; const r = d.range[l];
+        if (!ECO.trySpend(P, 'energia', ECO.E.energia.beacon || 0)) { b.noPower = true; continue; } b.noPower = false;
         purifyCircle(b.x, b.z, r, 4); ring(b.x, b.z, r, 0xa8fff0, 0.6);
         for (const e of enemies) if (Math.hypot(e.x - b.x, e.z - b.z) < r) { e.slowT = 1.6; e.slowMul = 1 - d.slow[l]; }
       }
+    } else if (b.type === 'extractor') {
+      const v = Math.min(b.vein ? b.vein.left : 0, extractorRate(b) * dt);
+      if (p.head) p.head.rotation.y += dt * (v > 0 ? 3 : 0.2);
+      if (v > 0) { b.vein.left -= v; ECO.earn(P, 'extractores', v); b.acc = (b.acc || 0) + v; if (b.acc >= 5) { b.acc -= 5; dmgNum(b.x, 3, b.z, '+5', 'ess'); } if (b.vein.left <= 0) { veinLook(b.vein); toast('Una veta de savia se ha agotado'); } }
     } else if (b.type === 'trap') {
       if (!b.armed) { b.cd -= dt; if (b.cd <= 0) b.armed = true; continue; }
-      if (enemies.some((e) => e.spawnT <= 0 && Math.hypot(e.x - b.x, e.z - b.z) < 0.9)) {
+      if (enemies.some((e) => e.spawnT <= 0 && Math.hypot(e.x - b.x, e.z - b.z) < 0.9) && ECO.trySpend(P, 'energia', ECO.E.energia.trap || 0)) {
         b.armed = false; b.cd = d.rate[l]; b.popT = 0.5;
         for (let j = enemies.length - 1; j >= 0; j--) { const e = enemies[j]; if (Math.hypot(e.x - b.x, e.z - b.z) < d.range[l]) damageEnemy(e, d.dmg[l]); }
         ring(b.x, b.z, d.range[l], 0xc8c8d8, 0.3); emit(b.x, 0.4, b.z, 12, [0xc8c8d8, 0xff2a55], { speed: 4, up: 5, life: 0.5 }); sfx('hit');
@@ -2181,7 +2241,7 @@ function launchBigWave() {
 }
 function bigWaveCleared() {
   const R = OL.oleadas.recompensa; G.bigActive = null;
-  const ess = R.esencia[0] + R.esencia[1] * G.wave; G.essence += ess; dmgNum(mainCore.x, 5, mainCore.z, '+' + ess, 'ess');
+  const ess = R.esencia[0] + R.esencia[1] * G.wave; ECO.earn(P, 'oleadas', ess); dmgNum(mainCore.x, 5, mainCore.z, '+' + ess, 'ess');
   for (const c of cores) c.hp = Math.min(c.maxHp, c.hp + c.maxHp * R.reparaNucleos);
   const heal = Math.round(P.maxHp * R.curaJugador); P.hp = Math.min(P.maxHp, P.hp + heal);
   CH.give(R.cofres + (G.bigN % 5 === 0 ? R.cofresCada5 : 0), `Gran oleada ${G.bigN} superada`);
@@ -2223,7 +2283,7 @@ function startWave(n) {
 function beginPurge() {
   G.phase = 'purging'; G.purgeT = 0;
   for (const c of cores) c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.2);
-  const loot = 30 + 10 * G.wave; G.essence += loot; CH.give(CH.CF.fuentes.hordaSuperada, `Horda ${G.wave} superada`); dmgNum(mainCore.x, 5, mainCore.z, '+' + loot, 'ess');
+  const loot = 30 + 10 * G.wave; ECO.earn(P, 'oleadas', loot); CH.give(CH.CF.fuentes.hordaSuperada, `Horda ${G.wave} superada`); dmgNum(mainCore.x, 5, mainCore.z, '+' + loot, 'ess');
   const heal = Math.round(P.maxHp * 0.35); P.hp = Math.min(P.maxHp, P.hp + heal); dmgNum(P.x, 2.4, P.z, '+' + heal, 'heal');
   banner('¡Horda superada!', 'Los núcleos empujan la corrupción hacia atrás', true, 2.4); sfx('clear');
   for (const b of ebullets) scene.remove(b.m); ebullets = []; groups = []; parties = []; spores = [];
@@ -2232,7 +2292,7 @@ function updateWave(dt) {
   if (G.phase === 'invasion') {
     G.waveTime += dt;
     // nobody wins by waiting behind walls: past a grace time (longer when the horde brings more nests) the swarm gets angrier and angrier
-    updateEvolution(dt); updateBigWaves(dt); G.pressure = 1;
+    updateEvolution(dt); updateBigWaves(dt); updateEconomy(dt); G.pressure = 1;
     G.spreadAcc += dt * G.spreadRate * Math.sqrt(Math.min(ccount, EV.corrupcion?.tope ?? 1e9) + 12) * Math.min(3, G.pressure);
     const steps = Math.floor(G.spreadAcc); G.spreadAcc -= steps; spreadStep(steps);
     if (false) { // fase 4: los nidos los pone updateEvolution según la evolución
@@ -2518,12 +2578,21 @@ function updateCores(dt) {
     }
     // essence: the game's currency, produced by every core that is not under attack or choked by the blight
     if (c.hurtT <= 0 && !c.choked && G.phase === 'invasion') {
-      const v = c.rate * dt; G.essence += v; c.acc += v;
+      const v = coreRate(c) * dt; ECO.earn(P, 'nucleos', v); c.acc += v;
       if (c.acc >= 5) { c.acc -= 5; dmgNum(c.x, p.baseY + 2, c.z, '+5', 'ess'); if (Math.hypot(c.x - P.x, c.z - P.z) < 14) sfx('coin'); }
     }
   }
 }
-const essenceRate = () => cores.reduce((a, c) => a + (c.hurtT <= 0 && !c.choked ? c.rate : 0), 0);
+const essenceRate = () => cores.reduce((a, c) => a + (c.hurtT <= 0 && !c.choked ? coreRate(c) : 0), 0) + buildings.reduce((a, b) => a + (b.type === 'extractor' ? extractorRate(b) : 0), 0);
+/* fase 6: producción con rendimientos decrecientes (data/economia.json) */
+function coreRate(c) { const E = ECO.E.produccion, outs = cores.length - 1; return c.main ? E.nucleo * underdogNow().recursos : (E.baliza / (1 + E.decrecienteBalizas * Math.max(0, outs - 1))) * underdogNow().recursos; }
+const underdogNow = () => ECO.underdog(P, () => claimedRegions());
+function extractorRate(b) {
+  if (!b.vein || b.vein.left <= 0) return 0;
+  const X = ECO.E.extractor, all = buildings.filter((o) => o.type === 'extractor'), same = all.filter((o) => hexAt(o.x, o.z) === hexAt(b.x, b.z));
+  const k = same.indexOf(b);
+  return X.ritmo[b.lvl - 1] * Math.pow(X.decrecienteRegion, Math.max(0, k)) / (1 + X.decrecienteGlobal * Math.max(0, all.length - 1)) * underdogNow().recursos;
+}
 
 /* ---------------- fx update ---------------- */
 function updateFx(dt) {
@@ -2706,7 +2775,7 @@ function initMap() {
   Object.assign(mainCore, { hp: mainCore.maxHp, hurtT: 0, choked: false, acc: 0 });
   healthy.set(healthy0);
   for (const h of hexes) { h.state = h.ring === 0 ? CLAIMED : h.ring === 1 ? WILD : LOCKED; h.fogA = h.state === LOCKED ? 0.82 : 0; writeFogHex(h); }
-  G_CORE.regen = 0; G_CORE.aura = 0;
+  G_CORE.regen = 0; G_CORE.aura = 0; seedVeins();
   resetCorruption(); refreshPassable(); recomputePlazas(); refreshFlow(); colorHexLines(); rewriteAllTiles();
 }
 function newGame() {
@@ -2716,7 +2785,7 @@ function newGame() {
   Object.assign(G, { evo: EV.evolucion.inicial, building: false, pollTotal: 0, pollution: 0, nestT: 0, graceOn: false, state: 'play', phase: 'build', wave: 0, time: 0, waveTime: 0, calmT: 0, kills: 0, nestsKilled: 0, nestsKilled_wave: 0, nestQuota: 0, nestsSpawned: 0, pendingNests: 0, posts: 0, streak: 0, streakT: 0, pendingLevels: 0, blessing: false, shake: 0, hurt: 0, essence: 0, firstRaid: false, recorded: false, dmgTaken: {}, coreDmg: {}, history: [], bestStreak: 0, built: 0 });
   setRecapPlaying(false);
   camTarget.set(P.x, 0, P.z);
-  ['gameover', 'pause', 'levelup'].forEach((id) => ($(id).hidden = true));
+  ['gameover', 'pause', 'levelup'].forEach((id) => ($(id).hidden = true)); G.broke = false;
   hideMenu();
   $('hud').hidden = false; renderLoadout();
   G.essence = 260; enterBuild(); // enough to ring the core with walls, or a few towers: your call
@@ -3070,7 +3139,7 @@ addEventListener('keydown', (e) => {
   if (G.state === 'levelup' && ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].includes(e.code)) { pickOption(+e.code.slice(-1) - 1); e.preventDefault(); return; }
   if (e.code === 'KeyB' && G.state === 'play' && G.phase !== 'build') { toggleBuild(); return; }
   if (G.state === 'play' && (G.phase === 'build' || G.building)) {
-    const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].indexOf(e.code);
+    const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8'].indexOf(e.code);
     if (n >= 0) { const t = SHOP_KEYS[n]; if (B.placing === t) cancelPlace(); else startPlace(t); return; }
     if (e.code === 'Enter') { e.preventDefault(); exitBuild(); return; }
     if (e.code === 'KeyQ' || e.code === 'KeyE') { turnCam(e.code === 'KeyQ' ? -1 : 1); return; }
@@ -3088,6 +3157,14 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); togglePause(true); });
 
 /* ---------------- debug (F1): fase 2 ---------------- */
+addDebugSection('Fase 6 · Economía', [
+  { label: 'Panel de economía sí/no', fn: () => { const el = $('econ-panel'); el.hidden = !el.hidden; renderEconPanel(); return el.hidden ? 'Oculto' : 'Visible arriba a la izquierda'; } },
+  { label: '+500 esencia', fn: () => { ECO.earn(P, 'debug', 500); return 'Esencia: ' + Math.floor(G.essence); } },
+  { label: 'Dar regiones', input: 'number', placeholder: 'cuántas regiones vecinas reclamar', fn: (v) => { let n = Math.max(1, +v | 0), k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); colorHexLines(); return `${k} regiones · mantenimiento ${Math.round(ECO.upkeepPerMin(claimedRegions()))}/min`; } },
+  { label: 'Extractor en la veta más cercana', fn: () => { const v = veins.filter((x) => x.left > 0 && hexes[x.hex].state === CLAIMED && !buildings.some((b) => b.vein === x)).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; if (!v) return 'No hay vetas libres en tu territorio (da regiones primero)'; for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2]]) { const fp = footprint(v.x + dx, v.z + dz, 2); if (!placeReason(fp)) { placeBuilding('extractor', fp, 0); return 'Extractor colocado: ' + (extractorRate(buildings[buildings.length - 1]) * 60).toFixed(0) + '/min'; } } return 'No cabe'; } },
+  { label: 'Reparar todo gratis', fn: () => { for (const b of buildings) b.hp = b.maxHp; return 'Reparado'; } },
+  { label: 'Ver números', fn: () => { const m = ECO.perMinute(P); return { ingresosMin: Math.round(m.inTotal), gastosMin: Math.round(m.outTotal), netoMin: Math.round(m.net), produccion: +(essenceRate() * 60).toFixed(0) + '/min', mantenimiento: Math.round(ECO.upkeepPerMin(claimedRegions())) + '/min', totales: P.econ.total }; } },
+]);
 addDebugSection('Fase 5 · Ataques y oleadas', [
   { label: 'Gran oleada en 30 s', fn: () => { if (G.phase !== 'invasion') return 'Empieza la partida primero'; G.waveTime = Math.max(G.waveTime, EV.gracia.duracion); G.bigT = OL.oleadas.aviso + 0.1; return 'Aviso en marcha'; } },
   { label: 'Gran oleada ya', fn: () => { if (G.phase !== 'invasion') return 'Empieza la partida primero'; launchBigWave(); return `Oleada ${G.bigN}`; } },
@@ -3139,7 +3216,7 @@ addDebugSection('Fase 1 · HUD y definitivo', [
   { label: 'Abrir ranura 6 (Corazón demoníaco)', fn: () => { const r = unlockByItem(P.loadout, 'corazon_demoniaco'); renderLoadout(); return r ? r.texto : 'Ya estaba abierta'; } },
   { label: 'Abrir ranura 7 (hito)', fn: () => { const r = unlockAccessorySlot(P.loadout, 7); renderLoadout(); return r ? r.texto : 'Ya estaba abierta'; } },
   { label: 'Subir de nivel', fn: () => { if (!dbgInPlay()) return 'Empieza una partida'; gainXp(P.xpNext - P.xp); return 'Nivel ' + P.level; } },
-  { label: '+500 esencia', fn: () => { G.essence += 500; return 'Esencia: ' + Math.floor(G.essence); } },
+  { label: '+500 esencia', fn: () => { ECO.earn(P, 'debug', 500); return 'Esencia: ' + Math.floor(G.essence); } },
   { label: 'Curar todo', fn: () => { P.hp = P.maxHp; for (const c of cores) c.hp = c.maxHp; return 'Vida y núcleos al máximo'; } },
   { label: 'Dar objeto', input: 'text', placeholder: 'id de objeto (heart, boots…)', list: () => Object.keys(PASSIVES), fn: (id) => {
     if (!PASSIVES[id]) return 'No existe: ' + Object.keys(PASSIVES).join(', ');
@@ -3251,7 +3328,7 @@ function onKillStreak() {
 }
 function endStreak() {
   if (G.streak >= 10) { // cash in a long streak for a little essence
-    const bonus = Math.floor(G.streak / 5); G.essence += bonus;
+    const bonus = Math.floor(G.streak / 5); ECO.earn(P, 'racha', bonus);
     dmgNum(P.x, 2.8, P.z, `Racha x${G.streak} · +${bonus}`, 'ess');
   }
   G.streak = 0;
@@ -3276,7 +3353,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { G, P, B, DEF, ARS, CH, openChest, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { G, P, B, DEF, ARS, CH, ECO, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();

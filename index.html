@@ -1182,6 +1182,18 @@ body.building #chest-btn { display: none !important; }
 @keyframes bwPulse { 50% { box-shadow: 0 0 22px rgba(255,60,90,.55); } }
 .ind.raid.big::before { background: #ff2a55; filter: drop-shadow(0 0 8px #ff2a55); transform: scale(1.5); }
 @media (prefers-reduced-motion: reduce) { #calm-timer.bigwave { animation: none; } }
+
+/* fase 6: panel de economía (debug) */
+#econ-panel { position: fixed; left: 16px; top: 112px; z-index: 7; width: 330px; padding: 10px 12px; font: 13px/1.35 var(--f-ui); color: var(--pc-text); background: rgba(11,12,19,.9); border: 1px solid var(--pc-line2); border-radius: 4px; pointer-events: none; }
+#econ-panel h4 { margin: 0 0 6px; font: 700 15px var(--f-ui-c); letter-spacing: .06em; text-transform: uppercase; }
+#econ-panel h4 small { font: 400 11px var(--f-ui); letter-spacing: 0; text-transform: none; color: var(--pc-dim); margin-left: 6px; }
+#econ-panel .ec-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#econ-panel h5 { margin: 0 0 3px; font: 600 12px var(--f-ui-c); letter-spacing: .1em; text-transform: uppercase; color: var(--pc-dim); display: flex; justify-content: space-between; }
+#econ-panel section div { display: flex; justify-content: space-between; gap: 6px; border-top: 1px solid rgba(255,255,255,.05); }
+#econ-panel span { color: #cfcdd6; } #econ-panel b { font-weight: 600; }
+#econ-panel .up { color: #7be36a; } #econ-panel .down { color: #ff6a7a; }
+#econ-panel .ec-net { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--pc-line2); }
+#econ-panel .ec-foot { margin-top: 4px; font-size: 11.5px; color: var(--pc-dim); }
 </style>
 </head>
 <body>
@@ -1272,7 +1284,7 @@ body.building #chest-btn { display: none !important; }
     <div id="build-info" class="rq" hidden></div>
     <div class="bs-help-wrap">
       <span class="rh">Controles</span>
-      <div class="build-help"><span><kbd>1</kbd>–<kbd>6</kbd> elegir</span><span><kbd>Clic</kbd> colocar</span><span><kbd>Arrastrar</kbd> mover</span><span><kbd>Clic der.</kbd> cancelar</span><span><kbd>WASD</kbd> cámara</span><span><kbd>Q</kbd><kbd>E</kbd> girar 90°</span><span><kbd>Rueda</kbd> girar</span><span><kbd>Shift</kbd>+<kbd>Rueda</kbd> zoom</span></div>
+      <div class="build-help"><span><kbd>1</kbd>–<kbd>7</kbd> elegir</span><span><kbd>Clic</kbd> colocar</span><span><kbd>Arrastrar</kbd> mover</span><span><kbd>Clic der.</kbd> cancelar</span><span><kbd>WASD</kbd> cámara</span><span><kbd>Q</kbd><kbd>E</kbd> girar 90°</span><span><kbd>Rueda</kbd> girar</span><span><kbd>Shift</kbd>+<kbd>Rueda</kbd> zoom</span></div>
     </div>
     <button id="btn-wave" class="bwave" type="button">¡Empezar horda!<kbd>Enter</kbd></button>
   </aside>
@@ -1288,6 +1300,7 @@ body.building #chest-btn { display: none !important; }
 <div id="indicators"></div>
 <div id="banner"><h2></h2><p></p></div>
 <div id="calm-timer" hidden></div>
+<div id="econ-panel" hidden></div>
 <div id="toast" role="status"></div>
 <div id="streak-burst" aria-hidden="true"></div>
 
