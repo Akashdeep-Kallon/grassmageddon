@@ -18,8 +18,9 @@ export function createChests(api) {
     const L = luck(), w = CF.rarezas.pesos.map((p, i) => (forced && i < CF.pity.rarezaMin ? 0 : p * (1 + L * CF.suerte.porPunto * i)));
     const t = w.reduce((a, b) => a + b, 0); return w.map((x) => x / t);
   }
-  const pityDue = () => P.cofres.pity >= CF.pity.cada - 1;
-  const pityLeft = () => Math.max(1, CF.pity.cada - P.cofres.pity);
+  const pityEvery = () => Math.max(5, CF.pity.cada - Math.round(P.ig?.pity || 0)); // los objetos (pepita grande) acortan la garantía
+  const pityDue = () => P.cofres.pity >= pityEvery() - 1;
+  const pityLeft = () => Math.max(1, pityEvery() - P.cofres.pity);
   function pickW(ws) { let r = Math.random() * ws.reduce((a, b) => a + b, 0); for (let i = 0; i < ws.length; i++) { r -= ws[i]; if (r <= 0) return i; } return ws.length - 1; }
   function rollRarity() { return pickW(odds()); }
 

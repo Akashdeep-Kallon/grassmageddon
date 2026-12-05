@@ -59,7 +59,7 @@ export function renderLoadoutHud(L, { weapon, relic, accessories = [], items = [
   }
 
   // objetos pasivos: se acumulan sin ocupar ranura
-  el.items.innerHTML = items.map((it) => `<div class="item${it.max && it.n >= it.max ? ' maxed' : ''}" title="${tip(it.name, it.desc).replace(/"/g, '&quot;')}"><img src="${icon(it.icon)}" alt=""><span>${it.n}</span></div>`).join('');
+  el.items.innerHTML = items.map((it) => `<div class="item${it.max && it.n >= it.max ? ' maxed' : ''}${rar(it.rareza !== undefined ? { rar: it.rareza } : null)}" title="${tip(it.name, it.desc).replace(/"/g, '&quot;')}"><img src="${src(it.icon)}" alt=""><span>${it.n}</span></div>`).join('');
   el.items.hidden = !items.length;
 }
 

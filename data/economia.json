@@ -67,5 +67,12 @@
  },
  "panel": {
   "ventana": 60
- }
+ },
+ "bonusEsencia": [
+  "nucleos",
+  "extractores",
+  "oleadas",
+  "racha"
+ ],
+ "_notaBonusEsencia": "Fase 8: categorías de ingreso a las que se aplica el bonus de esencia de los objetos (moneda amuleto, fragmento de cometa…)."
 }

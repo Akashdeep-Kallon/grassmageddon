@@ -40,11 +40,13 @@ export function createArsenal(api) {
     }
     const sp = (k) => g.especial.find((e) => e[k] !== undefined)?.[k];
     g.sp = sp; gear = g; P.gear = g;
-    P.minionCap = Math.min(C.topeEsbirros, C.esbirrosBase + (g.esbirros || 0));
+    P.minionCap = Math.min(C.topeEsbirros, C.esbirrosBase + (g.esbirros || 0) + (P.ig?.esbirros || 0));
     syncMinions();
     return g;
   }
-  const gs = (k) => (gear[k] || 0) + (P.tb?.[k] || 0);
+  const gs = (k) => (gear[k] || 0) + (P.tb?.[k] || 0) + (P.ig?.[k] || 0) + (P.ib?.[k] || 0);
+  let hooks = {}; // fase 8: los objetos pasivos enganchan aquí (mul, after, dodge, element)
+  const setHooks = (h) => { hooks = h; };
   const dmgMul = (c = cls()) => P.dmgMul * (1 + gs('danio') + gs('danio.' + c) + (pre().danio || 0)) * (P.buffT > 0 ? 1 + P.buffDmg : 1) * (P.stealth ? 1 + (gear.sp('sigilo')?.danio || 0) : 1);
   const speedMul = (c = cls()) => Math.max(0.25, 1 + gs('vel') + gs('vel.' + c) + (pre().vel || 0));
   const critChance = (c = cls()) => C.critBase + gs('critico') + gs('critico.' + c) + (pre().critico || 0) + (P.stealth ? gear.sp('sigilo')?.critico || 0 : 0);
@@ -56,7 +58,7 @@ export function createArsenal(api) {
   /* ---------- golpes ---------- */
   function roll(base, c = cls(), extraCrit = 0) {
     const crit = Math.random() < critChance(c) + extraCrit;
-    let d = base * dmgMul(c) * (crit ? C.multCritico : 1) * rand(0.92, 1.08) + gs('danioPlano');
+    let d = base * dmgMul(c) * (crit ? C.multCritico + gs('danioCritico') : 1) * rand(0.92, 1.08) + gs('danioPlano');
     const v = pre().variacion; if (v) d *= rand(1 - v, 1 + v);
     return [d, crit];
   }
@@ -64,8 +66,8 @@ export function createArsenal(api) {
   function applyStatus(t, estado, pot = 1) {
     if (!estado || t.isNest || !C.estados[estado]) return;
     const s = C.estados[estado]; t.st = t.st || {};
-    const dps = (s.dps || 0) * baseDmg() * dmgMul() * pot;
-    const cur = t.st[estado]; t.st[estado] = { t: s.duracion * (1 + (P.statusDur || 0)), dps: Math.max(dps, cur?.dps || 0) };
+    const dps = (s.dps || 0) * baseDmg() * dmgMul() * pot * (1 + gs('danioEstados')) * (hooks.element ? hooks.element(estado) : 1);
+    const cur = t.st[estado]; t.st[estado] = { t: s.duracion * (1 + (P.statusDur || 0) + gs('duracion')), dps: Math.max(dps, cur?.dps || 0) };
     if (s.aturde && !t.act) { t.act = 'stun'; t.actT = s.aturde; }
   }
   /** Golpe del jugador: aplica vulnerabilidad, marca de látigo, estados y carga del definitivo. */
@@ -73,13 +75,14 @@ export function createArsenal(api) {
     if (!t || t.dead || (t.hp !== undefined && t.hp <= 0 && !t.isNest)) return 0;
     const c = o.c || cls();
     const [d0, crit] = roll(base, c, o.crit || 0);
-    let d = d0 * vulner(t) * (o.mult || 1);
+    let d = d0 * vulner(t) * (o.mult || 1) * (hooks.mul ? hooks.mul(t, crit, c, o) : 1);
     const kb = (o.kb || 3) * kbMul();
     const ang = o.ang ?? Math.atan2(t.z - P.z, t.x - P.x);
     if (t.isNest) api.damageNest(t, d, crit); else api.damageEnemy(t, d, Math.cos(ang) * kb, Math.sin(ang) * kb, crit);
     P.loadout.ult.charge = Math.min(P.loadout.ult.max, P.loadout.ult.charge + d * C.definitivo.cargaPorDanio * (1 + gs('cargaDefinitivo')));
     const w = weaponDef(), est = o.estado !== undefined ? o.estado : w?.estado;
-    if (est && Math.random() < (o.prob ?? w?.probEstado ?? 0)) applyStatus(t, est);
+    if (est && Math.random() < (o.prob ?? w?.probEstado ?? 0) * (1 + gs('probEstados'))) applyStatus(t, est);
+    if (!o.item) { if (gs('roboVida') > 0) P.hp = Math.min(P.maxHp, P.hp + d * gs('roboVida') * (1 + gs('curacion'))); hooks.after?.(t, d, crit, c, o); }
     for (const e of gear.especial || []) if (e.alGolpe && e.alGolpe.clase === c && Math.random() < e.alGolpe.prob) applyStatus(t, e.alGolpe.estado);
     if (c === 'magic' && gear.sp?.('roboVidaMagia')) P.hp = Math.min(P.maxHp, P.hp + d * gear.sp('roboVidaMagia'));
     return d;
@@ -228,10 +231,10 @@ export function createArsenal(api) {
         api.sfx('dash'); break;
       }
       case 'proyectil': {
-        const n = param(w, 'n') || 1, sp = param(w, 'apertura') || 0.2, extra = Math.random() < gs('gratis') + (w.gratis || 0) ? 1 : 0;
+        const n = (param(w, 'n') || 1) + Math.round(gs('proyectiles')), sp = param(w, 'apertura') || 0.2, extra = Math.random() < gs('gratis') + (w.gratis || 0) ? 1 : 0;
         for (let k = 0; k < n + extra; k++) {
           const a = ang + (n + extra > 1 ? (k / (n + extra - 1) - 0.5) * sp * 2 : 0) + (k >= n ? rand(-0.15, 0.15) : 0);
-          shoot(P.x + ax * 0.5, P.z + az * 0.5, a, { vel: param(w, 'vel'), base, color: col, perfora: param(w, 'perfora'), vida: param(w, 'vida') * (1 + gs('alcance')), vuelve: w.vuelve, guiado: w.guiado, rebotes: w.rebotes, acelera: w.acelera, explosion: w.explosion });
+          shoot(P.x + ax * 0.5, P.z + az * 0.5, a, { vel: param(w, 'vel'), base, color: col, perfora: param(w, 'perfora'), vida: param(w, 'vida') * (1 + gs('alcance')), vuelve: w.vuelve, guiado: w.guiado, rebotes: (w.rebotes || 0) + Math.round(gs('rebotes')), acelera: w.acelera, explosion: w.explosion });
         }
         if (w.cohete && ++shots % w.cohete.cada === 0) rainOn(t.x, t.z, base * w.cohete.danio, 0xff9a3a, w.cohete.radio * areaMul());
         api.sfx('shoot'); break;
@@ -348,11 +351,12 @@ export function createArsenal(api) {
     if (src === 'corr') return d * Math.max(0, 1 - gs('corrRes'));
     d *= 1 + C.escaladoEnemigo.porMinuto * (G.time / 60);
     const sp = gear.sp || (() => undefined);
-    if (Math.random() < gs('esquiva')) { api.dmgNum(P.x, 2.4, P.z, 'Esquiva', 'heal'); if (sp('confunde')) inCircle(P.x, P.z, 4, (o) => { if (!o.isNest) applyStatus(o, 'hielo'); }); return 0; }
+    if (Math.random() < Math.min(0.6, gs('esquiva'))) { api.dmgNum(P.x, 2.4, P.z, 'Esquiva', 'heal'); hooks.dodge?.(); if (sp('confunde')) inCircle(P.x, P.z, 4, (o) => { if (!o.isNest) applyStatus(o, 'hielo'); }); return 0; }
     if (sp('esquivaRecarga') && P.dodgeCd <= 0) { P.dodgeCd = sp('esquivaRecarga'); api.dmgNum(P.x, 2.4, P.z, 'Esquiva', 'heal'); api.ring(P.x, P.z, 1.4, 0xffffff, 0.3); return 0; }
     if (P.beetles > 0) { d *= 1 - 0.15 * P.beetles; P.beetles--; }
-    const def = gs('defensa') * C.defensa.porPunto; d = Math.max(d * C.defensa.minimo, d - def);
+    const def = gs('defensa') * (1 + gs('defensaPct')) * C.defensa.porPunto; d = Math.max(d * C.defensa.minimo, d - def);
     d *= 1 - Math.min(0.8, gs('reduccion'));
+    if (gs('espinas') > 0) { const t = targets(P.x, P.z, 2.6, 1)[0]; if (t && !t.isNest) { hit(t, gs('espinas') * 0.3, { kb: 3, item: true }); if (hooks.curse) applyStatus(t, 'maldicion'); } }
     if (sp('espinas')) { const t = targets(P.x, P.z, 2.6, 1)[0]; if (t && !t.isNest) hit(t, d * sp('espinas') / dmgMul(), { kb: 3 }); }
     if (sp('estrellasAlRecibir')) for (let k = 0; k < sp('estrellasAlRecibir'); k++) { const t = targets(P.x, P.z, 8, 3)[k]; if (t) rainOn(t.x, t.z, baseDmg() * 0.8, 0xb8a8ff, 1.6); }
     if (sp('cargaAlRecibir')) P.loadout.ult.charge = Math.min(P.loadout.ult.max, P.loadout.ult.charge + sp('cargaAlRecibir'));
@@ -383,7 +387,7 @@ export function createArsenal(api) {
   }
 
   return {
-    W, ACC, REL, PRE, C, rollPrefix, makeWeapon, weaponName, weaponDef, cls, recompute, gear: () => gear, gs,
+    W, ACC, REL, PRE, C, setHooks, baseDmg, targets, rollPrefix, makeWeapon, weaponName, weaponDef, cls, recompute, gear: () => gear, gs,
     update, clear, castUltimate, mitigate, onKill, hit, applyStatus, equipWeapon, addAccessory, replaceAccessory, equipRelic, scrapValue,
     stats: () => ({ clase: cls(), danioBase: +(baseDmg()).toFixed(1), multDanio: +dmgMul().toFixed(2), velAtaque: +speedMul().toFixed(2), critico: +critChance().toFixed(2), area: +areaMul().toFixed(2), empuje: +kbMul().toFixed(2), defensa: gs('defensa'), esbirros: P.minionCap, especiales: (gear.especial || []).map((e) => Object.keys(e)[0]) }),
     attacksPerSec: (w, p) => { const d = W[w.id], mods = PRE[p || w.prefijo]?.mods || {}; return 1 / ((d.cd ?? ATK[d.ataque]?.cd ?? 0.5) / Math.max(0.25, 1 + (mods.vel || 0))); },

@@ -20,7 +20,7 @@ export function createAbilities(api) {
     return p;
   }
   const weaponHit = () => (ARS.weaponDef()?.danio || 5) * ARS.C.escalaDanio;
-  const cdOf = (id) => { const p = stat(id); const esc = D.pvp.escape.includes(id) && api.inEnemyTerritory() ? D.pvp.recargaEnTerritorioEnemigo : 1; return (p?.recarga || 1) * P.cdMul * esc; };
+  const cdOf = (id) => { const p = stat(id); const esc = D.pvp.escape.includes(id) && api.inEnemyTerritory() ? D.pvp.recargaEnTerritorioEnemigo : 1; return (p?.recarga || 1) * P.cdMul * esc * (1 - Math.min(0.5, P.ig?.recargaHabilidades || 0)); };
   const combos = (id) => D.combos.filter((c) => c.habilidad === id && c.clase === ARS.cls());
 
   /* ---------- efectos compartidos ---------- */
@@ -60,6 +60,7 @@ export function createAbilities(api) {
     if (id === 'esprint') return false; // se mantiene pulsada
     s.charges[id]--; if (!s.cd[id] || s.cd[id] <= 0) s.cd[id] = cdOf(id);
     api.sfx('dash');
+    api.onMove?.(id);
     if (id === 'deslizamiento') { startMove({ id, t: p.dist / 16, vx: fx * 16, vz: fz * 16, iframe: p.dist / 16 + 0.1, hit: new Set(), p }); }
     else if (id === 'gancho') {
       let tgt = null, best = p.alcance;
@@ -127,7 +128,7 @@ export function createAbilities(api) {
   const dashLv = () => stat('embestida') || BY.embestida.niveles[0];
   /** Llamar al lanzar la embestida. Devuelve true si se ha resuelto como teleporte. */
   function onDash(dx, dz) {
-    const p = dashLv(); S().dashing = { x: P.x, z: P.z, p, hit: new Set() };
+    const p = dashLv(); S().dashing = { x: P.x, z: P.z, p, hit: new Set() }; api.onMove?.('embestida');
     combo('embestida', 'inicio', P.x, P.z);
     if (p.teleporte) {
       const x0 = P.x, z0 = P.z; blink(dx, dz, p.teleporte);
@@ -225,6 +226,6 @@ export function createAbilities(api) {
     for (const a of L.abilities) if (a.id === id && a.tecla !== 'Space') { a.id = null; a.nombre = null; a.icono = null; }
     const h = BY[id]; Object.assign(slot, { id, nombre: h.nombre, icono: `assets/iconos/${h.icono}.svg` }); return true;
   }
-  function earnEcos(n, why) { if (!n) return; S().ecos += n; if (why) api.dmgNum(P.x, 3, P.z, `+${n} ecos`, 'ess'); }
+  function earnEcos(n, why) { if (!n) return; n = Math.round(n * (1 + (P.ig?.ecos || 0))); S().ecos += n; if (why) api.dmgNum(P.x, 3, P.z, `+${n} ecos`, 'ess'); }
   return { BY, D, stat, level, use, update, move, flying, speedMul, onDash, dashCharges, dashCd, hudCds, onKill, clear, nextCost, upgrade, equip, earnEcos, combos, cdOf };
 }

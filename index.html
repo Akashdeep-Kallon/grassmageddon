@@ -970,6 +970,9 @@ body.selecting #build-side .bs-help-wrap { display: none; }
 #item-strip .item img { width: 22px; height: 22px; image-rendering: pixelated; }
 #item-strip .item span { position: absolute; right: 2px; bottom: 0; font: 700 12px/1 var(--f-ui-c); color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
 #item-strip .item.maxed { border-color: rgba(201,168,102,.7); }
+#item-strip .item.rar { border-color: color-mix(in srgb, var(--rc) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 14%, var(--pc-bg)), var(--pc-bg)); }
+#item-strip .item.rar img { image-rendering: auto; }
+#item-strip { max-height: calc(100vh - 330px); overflow: hidden; }
 
 /* barra superior */
 #hud-bar { padding: 8px 18px 16px; }
@@ -1195,6 +1198,9 @@ body.building #chest-btn { display: none !important; }
 #econ-panel .ec-net { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--pc-line2); }
 #econ-panel .ec-foot { margin-top: 4px; font-size: 11.5px; color: var(--pc-dim); }
 
+/* fase 8: cartas de objetos */
+#levelup .lcard.item .lc-tag { clip-path: none; padding: 3px 8px; white-space: nowrap; }
+#levelup .lcard .lc-top span.svg img { image-rendering: auto; }
 /* fase 7: ventana de habilidades */
 #abil { z-index: 9; overflow-y: auto; background: radial-gradient(ellipse at center, rgba(6,7,12,.88), rgba(4,4,8,.97)); backdrop-filter: blur(6px); align-items: start; }
 .ab-box { width: min(1240px, 100%); display: grid; gap: 14px; font-family: var(--f-ui); color: var(--pc-text); padding: 12px 0 24px; }

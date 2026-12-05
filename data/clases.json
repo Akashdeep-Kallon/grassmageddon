@@ -98,6 +98,31 @@
    "vulnerable": 0.2,
    "duracion": 5,
    "color": "#ffd36a"
+  },
+  "raiz": {
+   "nombre": "Enraizado",
+   "lento": 1,
+   "vulnerable": 0.1,
+   "duracion": 1.5,
+   "color": "#8fbf5a"
+  },
+  "sueno": {
+   "nombre": "Dormido",
+   "aturde": 3,
+   "duracion": 3,
+   "color": "#c9b8ff"
+  },
+  "maldicion": {
+   "nombre": "Maldito",
+   "vulnerable": 0.25,
+   "duracion": 4,
+   "color": "#a040ff"
+  },
+  "retroceso": {
+   "nombre": "Retroceso",
+   "aturde": 0.35,
+   "duracion": 0.35,
+   "color": "#ffffff"
   }
  },
  "definitivo": {

@@ -15,9 +15,9 @@ export function newLoadout() {
   };
 }
 
-function syncSlots(L) {
+export function syncSlots(L) {
   const a = DATA.hud.accesorios;
-  L.accSlots = Math.min(a.ranurasMaximas, a.ranurasIniciales + Object.keys(L.unlocked).length);
+  L.accSlots = Math.min(a.ranurasMaximas, a.ranurasIniciales + Object.keys(L.unlocked).length + (L.extraSlots || 0));
 }
 /** Abre una ranura extra de accesorio (6.ª o 7.ª). Devuelve su regla, o null si ya estaba abierta. */
 export function unlockAccessorySlot(L, slot) {
