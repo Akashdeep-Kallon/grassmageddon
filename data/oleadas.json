@@ -16,11 +16,11 @@
   "excavarMax": 0.4
  },
  "oleadas": {
-  "_nota": "Gran oleada programada: la primera a los 'primera' s de empezar; luego cada intervalo (8 min con evolución 0, 4 min con evolución 1). Aviso de 'aviso' s con cuenta atrás y dirección.",
-  "primera": 540,
+  "_nota": "Gran oleada programada: la primera a los 'primera' s de empezar; luego cada intervalo (4,5 min con evolución 0, 2,5 min con evolución 1). Aviso de 'aviso' s con cuenta atrás y dirección.",
+  "primera": 210,
   "intervalo": [
-   480,
-   240
+   270,
+   150
   ],
   "aviso": 30,
   "tamano": {

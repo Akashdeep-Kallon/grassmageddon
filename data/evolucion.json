@@ -23,13 +23,13 @@
  },
  "gracia": {
   "_nota": "Los primeros minutos: solo nidos pequeños, pasivos y cerca, sin ataques.",
-  "duracion": 300,
+  "duracion": 75,
   "nidosMax": 2,
   "radio": [
    12,
    20
   ],
-  "primerNido": 25
+  "primerNido": 12
  },
  "nidos": {
   "_nota": "radioMin = radioInicial + evolución x (radioMax - radioInicial), +-variacion, medido desde la estructura tuya más cercana. El documento pedía 25 -> 120 m; aquí 18 -> 72 m para el mapa actual (unos 85 m de radio). Si el mapa crece, súbelo.",
