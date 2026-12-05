@@ -1,0 +1,597 @@
+{
+  "_nota": "Biomas del mapa. Cada región hexagonal recibe un bioma según su ángulo alrededor del núcleo (sectores en el orden de 'orden', girados al azar en cada carga). El hexágono central siempre es 'inicio'. dens = probabilidad por casilla (1,4 x 1,4 m) de colocar ese adorno; 'agrupado' concentra los adornos en manchas (bosquecillos y claros). Los adornos marcados como bloqueantes en js/biomes.js (árboles, pinos, columnas, rocas grandes, cristales grandes) cortan el paso y no dejan construir encima. Colores en hexadecimal.",
+  "inicio": "pradera",
+  "orden": [
+    "bosque",
+    "otono",
+    "ruinas",
+    "pantano",
+    "cristal",
+    "pradera"
+  ],
+  "bordeOndulado": 4.5,
+  "escalaManchas": 6,
+  "sinBloqueoCerca": 4.2,
+  "biomas": {
+    "pradera": {
+      "nombre": "Pradera de flores",
+      "suelo": [
+        "#2b5a2d",
+        "#3b6f35"
+      ],
+      "mancha": "#58893a",
+      "umbralMancha": 0.62,
+      "camino": "#6a5236",
+      "roca": [
+        "#4a4e5e",
+        "#5a5e70"
+      ],
+      "hierba": {
+        "tono": [
+          0.24,
+          0.31
+        ],
+        "sat": 0.45,
+        "luz": [
+          0.38,
+          0.6
+        ],
+        "dens": 0.6
+      },
+      "decor": [
+        {
+          "tipo": "flor",
+          "dens": 0.4,
+          "colores": [
+            "#ffd36a",
+            "#ff7aa8",
+            "#f4f0ff",
+            "#9ab8ff",
+            "#ff9a3a"
+          ],
+          "escala": [
+            1.4,
+            1.9
+          ]
+        },
+        {
+          "tipo": "arbusto",
+          "dens": 0.018,
+          "colores": [
+            "#3f7a3a",
+            "#4f8a3c",
+            "#2f6a3a"
+          ]
+        },
+        {
+          "tipo": "roca",
+          "dens": 0.006,
+          "colores": [
+            "#6a6e80"
+          ]
+        },
+        {
+          "tipo": "arbol",
+          "dens": 0.007,
+          "agrupado": true,
+          "colores": [
+            "#3f8a3e",
+            "#5a9a3a",
+            "#2f7a46"
+          ]
+        }
+      ],
+      "exterior": [
+        {
+          "tipo": "arbol",
+          "dens": 0.5,
+          "colores": [
+            "#3f8a3e",
+            "#5a9a3a",
+            "#2f7a46"
+          ]
+        },
+        {
+          "tipo": "arbusto",
+          "dens": 0.3,
+          "colores": [
+            "#3f7a3a",
+            "#4f8a3c"
+          ]
+        }
+      ],
+      "luciernagas": {
+        "dens": 0.004,
+        "color": "#fff1a0"
+      },
+      "monumentos": [
+        "menhires",
+        "pozo"
+      ]
+    },
+    "bosque": {
+      "nombre": "Bosque profundo",
+      "suelo": [
+        "#1d3b26",
+        "#27472c"
+      ],
+      "mancha": "#2e5a3c",
+      "umbralMancha": 0.55,
+      "camino": "#4a3a2a",
+      "roca": [
+        "#3a4250",
+        "#485262"
+      ],
+      "hierba": {
+        "tono": [
+          0.3,
+          0.38
+        ],
+        "sat": 0.4,
+        "luz": [
+          0.3,
+          0.48
+        ],
+        "dens": 0.45
+      },
+      "decor": [
+        {
+          "tipo": "pino",
+          "dens": 0.075,
+          "agrupado": true,
+          "colores": [
+            "#1f5a3a",
+            "#2a6a40",
+            "#174a34"
+          ]
+        },
+        {
+          "tipo": "arbol",
+          "dens": 0.02,
+          "agrupado": true,
+          "colores": [
+            "#2f6a3a",
+            "#3a7a3a"
+          ]
+        },
+        {
+          "tipo": "helecho",
+          "dens": 0.08,
+          "colores": [
+            "#3a8a4a",
+            "#4f9a4a",
+            "#2f7a46"
+          ]
+        },
+        {
+          "tipo": "setaBrillo",
+          "dens": 0.018,
+          "colores": [
+            "#5cf2e8",
+            "#7ab8ff",
+            "#a08aff"
+          ]
+        },
+        {
+          "tipo": "roca",
+          "dens": 0.008,
+          "colores": [
+            "#56607a"
+          ]
+        }
+      ],
+      "exterior": [
+        {
+          "tipo": "pino",
+          "dens": 0.9,
+          "colores": [
+            "#1f5a3a",
+            "#2a6a40",
+            "#174a34"
+          ]
+        }
+      ],
+      "luciernagas": {
+        "dens": 0.008,
+        "color": "#9affd8"
+      },
+      "monumentos": [
+        "arbolAncestral",
+        "menhires"
+      ]
+    },
+    "otono": {
+      "nombre": "Arboleda otoñal",
+      "suelo": [
+        "#4a4a26",
+        "#58522a"
+      ],
+      "mancha": "#8a4a1e",
+      "umbralMancha": 0.56,
+      "camino": "#6a4a30",
+      "roca": [
+        "#5a4e4a",
+        "#6a5e56"
+      ],
+      "hierba": {
+        "tono": [
+          0.1,
+          0.16
+        ],
+        "sat": 0.55,
+        "luz": [
+          0.38,
+          0.55
+        ],
+        "dens": 0.45
+      },
+      "decor": [
+        {
+          "tipo": "arbol",
+          "dens": 0.055,
+          "agrupado": true,
+          "colores": [
+            "#e0772b",
+            "#eca33a",
+            "#c0432a",
+            "#f0c94a"
+          ]
+        },
+        {
+          "tipo": "arbusto",
+          "dens": 0.025,
+          "colores": [
+            "#c0602a",
+            "#d08a32",
+            "#a04028"
+          ]
+        },
+        {
+          "tipo": "seta",
+          "dens": 0.02,
+          "colores": [
+            "#e03a3a",
+            "#e88a3a"
+          ]
+        },
+        {
+          "tipo": "roca",
+          "dens": 0.006,
+          "colores": [
+            "#7a6e66"
+          ]
+        }
+      ],
+      "exterior": [
+        {
+          "tipo": "arbol",
+          "dens": 0.8,
+          "colores": [
+            "#e0772b",
+            "#eca33a",
+            "#c0432a",
+            "#f0c94a"
+          ]
+        }
+      ],
+      "luciernagas": {
+        "dens": 0.004,
+        "color": "#ffc46a"
+      },
+      "monumentos": [
+        "santuario",
+        "arbolAncestral"
+      ]
+    },
+    "ruinas": {
+      "nombre": "Ruinas antiguas",
+      "suelo": [
+        "#34472c",
+        "#3d5030"
+      ],
+      "mancha": "#6e6450",
+      "umbralMancha": 0.6,
+      "losas": true,
+      "camino": "#6e6a66",
+      "roca": [
+        "#565868",
+        "#666878"
+      ],
+      "hierba": {
+        "tono": [
+          0.22,
+          0.28
+        ],
+        "sat": 0.35,
+        "luz": [
+          0.35,
+          0.5
+        ],
+        "dens": 0.5
+      },
+      "decor": [
+        {
+          "tipo": "columna",
+          "dens": 0.01,
+          "agrupado": true,
+          "colores": [
+            "#8a8a98"
+          ]
+        },
+        {
+          "tipo": "columnaCaida",
+          "dens": 0.006,
+          "colores": [
+            "#7a7a88"
+          ]
+        },
+        {
+          "tipo": "tumba",
+          "dens": 0.012,
+          "colores": [
+            "#6a6a78",
+            "#7a7a88"
+          ]
+        },
+        {
+          "tipo": "arbusto",
+          "dens": 0.012,
+          "colores": [
+            "#3f6a3a",
+            "#4a7a3a"
+          ]
+        },
+        {
+          "tipo": "flor",
+          "dens": 0.05,
+          "colores": [
+            "#f4f0ff",
+            "#c8b8ff"
+          ],
+          "escala": [
+            1.4,
+            1.9
+          ]
+        },
+        {
+          "tipo": "roca",
+          "dens": 0.01,
+          "colores": [
+            "#6a6e80"
+          ]
+        }
+      ],
+      "exterior": [
+        {
+          "tipo": "columna",
+          "dens": 0.15,
+          "colores": [
+            "#8a8a98"
+          ]
+        },
+        {
+          "tipo": "arbol",
+          "dens": 0.3,
+          "colores": [
+            "#3f7a3e",
+            "#4a8a3a"
+          ]
+        },
+        {
+          "tipo": "rocaGrande",
+          "dens": 0.3,
+          "colores": [
+            "#6a6e80"
+          ]
+        }
+      ],
+      "luciernagas": {
+        "dens": 0.003,
+        "color": "#d8d0ff"
+      },
+      "monumentos": [
+        "torre",
+        "arco",
+        "estatua"
+      ]
+    },
+    "pantano": {
+      "nombre": "Ciénaga",
+      "suelo": [
+        "#25352a",
+        "#2d3c25"
+      ],
+      "mancha": "#3a4a24",
+      "umbralMancha": 0.6,
+      "agua": {
+        "umbral": 0.57,
+        "color": "#0e2a30",
+        "brillo": "#7ae0d0"
+      },
+      "camino": "#3e3a2a",
+      "roca": [
+        "#34403a",
+        "#3e4a40"
+      ],
+      "hierba": {
+        "tono": [
+          0.2,
+          0.26
+        ],
+        "sat": 0.35,
+        "luz": [
+          0.28,
+          0.42
+        ],
+        "dens": 0.55
+      },
+      "decor": [
+        {
+          "tipo": "junco",
+          "dens": 0.12,
+          "orilla": true,
+          "colores": [
+            "#5a7a3a",
+            "#6a8a3a"
+          ]
+        },
+        {
+          "tipo": "nenufar",
+          "dens": 0.25,
+          "enAgua": true,
+          "colores": [
+            "#3a8a4a",
+            "#4a9a4a"
+          ]
+        },
+        {
+          "tipo": "arbolMuerto",
+          "dens": 0.014,
+          "agrupado": true,
+          "colores": [
+            "#3a2e2a"
+          ]
+        },
+        {
+          "tipo": "setaBrillo",
+          "dens": 0.015,
+          "colores": [
+            "#9aff6a",
+            "#5cf2a8"
+          ]
+        },
+        {
+          "tipo": "helecho",
+          "dens": 0.03,
+          "colores": [
+            "#3a6a3a"
+          ]
+        }
+      ],
+      "exterior": [
+        {
+          "tipo": "arbolMuerto",
+          "dens": 0.5,
+          "colores": [
+            "#3a2e2a"
+          ]
+        },
+        {
+          "tipo": "pino",
+          "dens": 0.3,
+          "colores": [
+            "#1f4a34",
+            "#24503a"
+          ]
+        }
+      ],
+      "luciernagas": {
+        "dens": 0.014,
+        "color": "#c8ff6a"
+      },
+      "monumentos": [
+        "arbolMuertoGigante",
+        "santuario"
+      ]
+    },
+    "cristal": {
+      "nombre": "Campos de cristal",
+      "suelo": [
+        "#2a2a3c",
+        "#33324c"
+      ],
+      "mancha": "#403a60",
+      "umbralMancha": 0.58,
+      "camino": "#3a3450",
+      "roca": [
+        "#2e2c48",
+        "#3a3858"
+      ],
+      "hierba": {
+        "tono": [
+          0.5,
+          0.58
+        ],
+        "sat": 0.45,
+        "luz": [
+          0.35,
+          0.55
+        ],
+        "dens": 0.4
+      },
+      "decor": [
+        {
+          "tipo": "cristal",
+          "dens": 0.022,
+          "agrupado": true,
+          "colores": [
+            "#5cf2e8",
+            "#a08aff",
+            "#ff7ad8"
+          ]
+        },
+        {
+          "tipo": "cristalPequeno",
+          "dens": 0.05,
+          "colores": [
+            "#5cf2e8",
+            "#a08aff",
+            "#ff7ad8"
+          ]
+        },
+        {
+          "tipo": "roca",
+          "dens": 0.014,
+          "colores": [
+            "#4a4870"
+          ]
+        },
+        {
+          "tipo": "setaBrillo",
+          "dens": 0.01,
+          "colores": [
+            "#a08aff"
+          ]
+        }
+      ],
+      "exterior": [
+        {
+          "tipo": "cristal",
+          "dens": 0.5,
+          "colores": [
+            "#5cf2e8",
+            "#a08aff",
+            "#ff7ad8"
+          ]
+        },
+        {
+          "tipo": "rocaGrande",
+          "dens": 0.4,
+          "colores": [
+            "#4a4870"
+          ]
+        }
+      ],
+      "luciernagas": {
+        "dens": 0.006,
+        "color": "#c8a8ff"
+      },
+      "monumentos": [
+        "geoda",
+        "menhires"
+      ]
+    }
+  },
+  "monumentos": {
+    "_nota": "Una estructura grande por región (no en el hexágono central), con esta probabilidad. Se coloca cerca del centro de la región, desplazada hasta 'desplazamiento' x radio del hexágono.",
+    "prob": 0.8,
+    "desplazamiento": 0.35
+  },
+  "exterior": {
+    "_nota": "Acantilados en terrazas fuera del mapa. escalon = altura de cada terraza; pendiente = cuánto sube por metro fuera del borde.",
+    "escalon": 1.5,
+    "pendiente": 0.32,
+    "alturaMax": 9,
+    "densidadAdornos": 0.22
+  }
+}

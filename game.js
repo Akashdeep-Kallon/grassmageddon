@@ -10,6 +10,7 @@ import { createEconomy, newLedger, econName } from './js/economy.js';
 import { createAbilities, newAbilityState } from './js/abilities.js';
 import { createItems, newItemState } from './js/items.js';
 import { createBombs, newBombState } from './js/bombs.js';
+import { createBiomes } from './js/biomes.js';
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -326,12 +327,17 @@ const walkable = (x, z) => { const i = tileAt(x, z); return i >= 0 && passable[i
 const onWall = (x, z) => { const i = tileAt(x, z); return i >= 0 && !!tileB[i] && tileB[i].type === 'wall'; };
 const walkableP = (x, z) => walkable(x, z) || onWall(x, z);
 
+/* ---------------- biomes (data/biomas.json, js/biomes.js) ---------------- */
+const PATH_ANG = [0.35, 2.45, 4.35]; // three dirt paths wind out from the core
+function isPath(x, z, w = 0.9) { const d = Math.hypot(x, z) / TILE, ang = Math.atan2(z, x); for (const pa of PATH_ANG) if (Math.abs(angDiff(ang, pa + Math.sin(d * 0.35) * 0.18)) * d < w) return true; return false; }
+const BIO = createBiomes({ THREE, D: DATA.biomas, hexes, hexAt, hexFracDist, HEX_R, HEX_RINGS, NT, GRID, TILE, tx, tz, inMap, hexOf, tdist, MAIN_PLAZA, isPath });
+
 /* ---------------- terrain mesh ---------------- */
 const GW = GRID + MARGIN * 2;
 function vHeight(vx, vz) {
   const wx = (vx - MARGIN - GRID / 2) * TILE, wz = (vz - MARGIN - GRID / 2) * TILE;
   let h = (hash2(vx, vz) - 0.5) * 0.16;
-  if (hexAt(wx, wz) < 0) { const t = clamp((hexFracDist(wx, wz) - (HEX_RINGS + 0.3)) / 0.9, 0, 1); h += 0.9 + t * t * (2.4 + hash2(vx + 7, vz + 3) * 2.6) + t * hash2(vx * 3, vz) * 0.9; }
+  if (hexAt(wx, wz) < 0) h += BIO.outerHeight(wx, wz, hexFracDist(wx, wz), hash2(vx + 7, vz + 3)); // terraced cliffs around the playable hexes
   return h;
 }
 function vHeightWorld(x, z) { return vHeight(Math.round(x / TILE + GRID / 2 + MARGIN), Math.round(z / TILE + GRID / 2 + MARGIN)); }
@@ -342,29 +348,22 @@ const plazaStone = [new THREE.Color(0x4a4a5c), new THREE.Color(0x3d3e50)];
 {
   const pos = new Float32Array(GW * GW * 18), col = new Float32Array(GW * GW * 18);
   const C = (hex) => new THREE.Color(hex);
-  const grassA = C(0x26422a), grassB = C(0x33542f), dirt = C(0x4a3a2c), rockA = C(0x2a2c3c), rockB = C(0x3f4356), moss = C(0x2c3d2e);
   const corrA = C(0x2a1233), corrB = C(0x3a1840), vein = C(0x5e1530), tmp = new THREE.Color();
-  const pathAng = [0.35, 2.45, 4.35];
   let q = 0;
   for (let b = 0; b < GW; b++) for (let a = 0; a < GW; a++, q++) {
     const corners = [[a, b], [a, b + 1], [a + 1, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]];
-    let hsum = 0;
+    let hmin = Infinity, hmax = -Infinity;
     corners.forEach(([vx, vz], k) => {
-      const h = vHeight(vx, vz); hsum += h;
+      const h = vHeight(vx, vz); hmin = Math.min(hmin, h); hmax = Math.max(hmax, h);
       pos[q * 18 + k * 3] = (vx - MARGIN - GRID / 2) * TILE; pos[q * 18 + k * 3 + 1] = h; pos[q * 18 + k * 3 + 2] = (vz - MARGIN - GRID / 2) * TILE;
     });
     const gx = a - MARGIN, gz = b - MARGIN, inGrid = gx >= 0 && gz >= 0 && gx < GRID && gz < GRID, i = inGrid ? gz * GRID + gx : -1;
-    const r = hash2(a * 13, b * 7), checker = (gx + gz) & 1 ? 1.05 : 0.95;
+    const r = hash2(a * 13, b * 7);
     const wx = (gx - GRID / 2 + 0.5) * TILE, wz = (gz - GRID / 2 + 0.5) * TILE, d = Math.hypot(wx, wz) / TILE;
     if (i >= 0 && inMap[i]) {
       if (d < MAIN_PLAZA) tmp.copy(plazaStone[(gx + gz) & 1]).multiplyScalar(0.9 + r * 0.2);
-      else {
-        tmp.copy(grassA).lerp(grassB, r);
-        const ang = Math.atan2(wz, wx);
-        for (const pa of pathAng) { const off = Math.abs(angDiff(ang, pa + Math.sin(d * 0.35) * 0.18)) * d; if (off < 0.9) tmp.copy(dirt).multiplyScalar(0.85 + r * 0.3); }
-        tmp.multiplyScalar(checker);
-      }
-    } else { const hh = hsum / 6; tmp.copy(rockA).lerp(rockB, clamp(hh / 4, 0, 1)); if (r > 0.7 && hh < 2) tmp.lerp(moss, 0.6); tmp.multiplyScalar(0.85 + r * 0.25); }
+      else BIO.groundColor(i, r, isPath(wx, wz), tmp);
+    } else BIO.outerColor(wx, wz, hmin, hmax, r, tmp);
     for (let k = 0; k < 6; k++) { col[q * 18 + k * 3] = tmp.r; col[q * 18 + k * 3 + 1] = tmp.g; col[q * 18 + k * 3 + 2] = tmp.b; }
     if (i >= 0) {
       quadOf[i] = q; healthy[i * 3] = tmp.r; healthy[i * 3 + 1] = tmp.g; healthy[i * 3 + 2] = tmp.b;
@@ -491,7 +490,7 @@ scene.add(spikes);
 const tuftGeo = mergeGeos([0, 1, 2].map((k) => colorByHeight(new THREE.ConeGeometry(0.06, 0.42, 3, 1).translate(0, 0.21, 0).rotateZ(0.35).rotateY(k * 2.1), [[0, new THREE.Color(0x1d3a20)], [0.42, new THREE.Color(0x7fb86a)]])));
 const tuftMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const tuftOf = new Int32Array(NT).fill(-1); let tuftCount = 0;
-for (let i = 0; i < NT; i++) if (inMap[i] && tdist[i] >= MAIN_PLAZA && hash2(i, 91) < 0.5) tuftOf[i] = tuftCount++;
+for (let i = 0; i < NT; i++) if (inMap[i] && tdist[i] >= MAIN_PLAZA && !BIO.blocked[i] && hash2(i, 91) < BIO.grassDens(i)) tuftOf[i] = tuftCount++;
 const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCount); tufts.frustumCulled = false;
 const tuftP = new Float32Array(tuftCount * 4);
 {
@@ -499,7 +498,7 @@ const tuftP = new Float32Array(tuftCount * 4);
   for (let i = 0; i < NT; i++) {
     const t = tuftOf[i]; if (t < 0) continue;
     tuftP[t * 4] = rand(-0.4, 0.4) * TILE; tuftP[t * 4 + 1] = rand(-0.4, 0.4) * TILE; tuftP[t * 4 + 2] = rand(TAU); tuftP[t * 4 + 3] = rand(0.7, 1.4);
-    tc.setHSL(0.27 + rand(0.06), 0.4, rand(0.35, 0.6)); tufts.setColorAt(t, tc);
+    BIO.tuftColor(i, Math.random, tc); tufts.setColorAt(t, tc);
   }
 }
 scene.add(tufts);
@@ -567,12 +566,13 @@ function writeTuft(i) {
   dummy.position.set(tx(i) + tuftP[o], 0, tz(i) + tuftP[o + 1]); dummy.rotation.set(0, tuftP[o + 2], 0); dummy.scale.set(s, s * tuftP[o + 3], s);
   dummy.updateMatrix(); tufts.setMatrixAt(t, dummy.matrix); tuftsDirty = true;
 }
+function writeDecor(i) { writeTuft(i); BIO.wither(i, plaza[i] ? 0 : cv[i]); }
 function updateTiles(dt) {
   for (const i of blessTiles) { bless[i] -= dt; if (bless[i] <= 0) { bless[i] = 0; blessTiles.delete(i); } writeTile(i); }
   for (const i of animTiles) {
     const t = corr[i];
     cv[i] = t ? Math.min(1, cv[i] + dt * 2.4) : Math.max(0, cv[i] - dt * 3.2);
-    writeTile(i); writeSpikes(i); writeTuft(i);
+    writeTile(i); writeSpikes(i); writeDecor(i);
     if (cv[i] === t) animTiles.delete(i);
   }
   for (const h of hexes) { // fog lifts when a region opens
@@ -580,6 +580,7 @@ function updateTiles(dt) {
     if (h.fogA !== target) { h.fogA = target > h.fogA ? Math.min(target, h.fogA + dt * 2) : Math.max(target, h.fogA - dt * 0.6); writeFogHex(h); }
   }
   for (const f of fogLayers) f.uniforms.uT.value += dt;
+  BIO.update(dt, P.x, P.z);
   if (terrainDirty) { tColAttr.needsUpdate = true; terrainDirty = false; }
   if (spikesDirty) { spikes.instanceMatrix.needsUpdate = true; spikesDirty = false; }
   if (tuftsDirty) { tufts.instanceMatrix.needsUpdate = true; tuftsDirty = false; }
@@ -589,7 +590,7 @@ function resetCorruption() {
   ccount = 0; animTiles.clear(); blessTiles.clear();
 }
 function rewriteAllTiles() {
-  for (let i = 0; i < NT; i++) if (inMap[i]) { writeTile(i); writeSpikes(i); writeTuft(i); }
+  for (let i = 0; i < NT; i++) if (inMap[i]) { writeTile(i); writeSpikes(i); writeDecor(i); }
   tColAttr.needsUpdate = true; spikes.instanceMatrix.needsUpdate = true; tufts.instanceMatrix.needsUpdate = true;
 }
 
@@ -635,32 +636,11 @@ function ensureFlow() {
   }
 }
 
-/* ---------------- decor ---------------- */
+/* ---------------- decor: biomes, landmarks, cliffs (js/biomes.js) ---------------- */
 const staticColliders = [];
+BIO.buildDecor({ scene, staticColliders, heightAt: vHeightWorld, glowTex: GLOW });
 {
-  const R = mulberry32(7);
-  const rockMat = lam(0x3a3e52), rockMat2 = lam(0x2c2f40), barkMat = lam(0x2a1e1c), stoneMat = lam(0x4a4b5e);
-  const EXT = (GRID / 2 + MARGIN) * TILE;
-  const outside = () => { for (let t = 0; t < 200; t++) { const x = (R() * 2 - 1) * EXT, z = (R() * 2 - 1) * EXT, fd = hexFracDist(x, z); if (hexAt(x, z) < 0 && fd > 3.45 && fd < 4.5) return [x, z]; } return [EXT, EXT]; };
-  for (let k = 0; k < 140; k++) {
-    const [x, z] = outside(), s = 0.9 + R() * 2.4;
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), R() < 0.5 ? rockMat : rockMat2);
-    m.position.set(x, vHeightWorld(x, z) + s * 0.2, z); m.rotation.set(R() * 3, R() * 3, R() * 3); m.scale.set(1, 0.6 + R() * 0.6, 1); shadowAll(m, true, true); scene.add(m);
-  }
-  const tree = (x, z) => {
-    const g = new THREE.Group(), h = 3 + R() * 3; const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.35, h, 5), barkMat); trunk.position.y = h / 2; g.add(trunk);
-    for (let b = 0; b < 3; b++) { const br = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.12, 1.4 + R(), 4), barkMat); br.position.set(0, h * (0.5 + b * 0.15), 0); br.rotation.set(0.9 + R() * 0.4, R() * TAU, 0); br.translateY(0.6); g.add(br); }
-    g.rotation.y = R() * TAU; g.rotation.z = (R() - 0.5) * 0.25; g.position.set(x, vHeightWorld(x, z) - 0.1, z); shadowAll(g); scene.add(g);
-  };
-  for (let k = 0; k < 34; k++) { const [x, z] = outside(); tree(x, z); }
-  for (let k = 0; k < 40; k++) { // graves and dead trees scattered across the regions
-    const h = hexes[1 + ((R() * (hexes.length - 1)) | 0)], a = R() * TAU, d = R() * HEX_R * 0.8, x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d;
-    if (k % 4 === 0) { tree(x, z); continue; }
-    const g = new THREE.Group();
-    if (R() < 0.5) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 0.12), stoneMat); v.position.y = 0.4; const hz = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.12), stoneMat); hz.position.y = 0.55; g.add(v, hz); }
-    else { const s = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.15), stoneMat); s.position.y = 0.3; g.add(s); }
-    g.position.set(x, 0, z); g.rotation.set((R() - 0.5) * 0.3, R() * TAU, (R() - 0.5) * 0.3); shadowAll(g); scene.add(g);
-  }
+  const stoneMat = lam(0x4a4b5e);
   const runeMat = basic(0x5cf2c8);
   for (let k = 0; k < 4; k++) { // ward obelisks guarding the home core
     const a = (k * TAU) / 4 + Math.PI / 4, d = 6.6, g = new THREE.Group();
@@ -1687,6 +1667,7 @@ function seedVeins() {
     const n = h.ring === 0 ? 1 : V.porRegion[0] + randi(V.porRegion[1] - V.porRegion[0] + 1);
     for (let k = 0; k < n; k++) for (let t = 0; t < 30; t++) {
       const i = h.tiles[randi(h.tiles.length)], x = tx(i), z = tz(i);
+      if (BIO.near[i] || BIO.water[i]) continue;
       if (Math.hypot(x - h.x, z - h.z) > HEX_R * 0.7 || (h.ring === 0 && Math.hypot(x - h.x, z - h.z) < 6.5) || veins.some((o) => Math.hypot(o.x - x, o.z - z) < 6)) continue;
       const g = new THREE.Group();
       for (let c = 0; c < 4; c++) { const m = new THREE.Mesh(veinGeo, veinMat); m.position.set(rand(-0.6, 0.6), 0.3, rand(-0.6, 0.6)); m.scale.set(rand(0.6, 1), rand(1, 1.8), rand(0.6, 1)); m.rotation.set(rand(-0.3, 0.3), rand(TAU), rand(-0.3, 0.3)); g.add(m); }
@@ -2258,7 +2239,7 @@ function structDist(x, z) { let d = Infinity; for (const c of cores) d = Math.mi
 function findNestSpot(lo, hi) {
   const ok = [], ang = (x, z) => Math.atan2(z - mainCore.z, x - mainCore.x); let best = null, bs = Infinity;
   for (let t = 0; t < 400 && ok.length < 14; t++) {
-    const i = randi(NT); if (!inMap[i] || solid[i] || tileB[i] || plaza[i]) continue;
+    const i = randi(NT); if (!inMap[i] || solid[i] || BIO.near[i] || tileB[i] || plaza[i]) continue;
     const h = hexes[hexOf[i]]; if (!h || h.state === CLAIMED || h.ring === 0 || cores.some((c) => c.hex === h.idx)) continue;
     const x = tx(i), z = tz(i);
     if (nests.some((n) => Math.hypot(n.x - x, n.z - z) < EV.nidos.separacion) || Math.hypot(P.x - x, P.z - z) < 10) continue;
@@ -2773,8 +2754,10 @@ function renderLoadout() {
 const claimedRegions = () => hexes.filter((h) => h.state === CLAIMED).length;
 let lastCoreHp = 0;
 const corrPct = () => Math.round((ccount / Math.max(1, passCount)) * 100);
+let zoneT = 0, zoneEl = null;
 function updateHud(dt) {
   bombHudT -= dt; if (bombHudT <= 0) { bombHudT = 0.25; renderBombHud(); }
+  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; zoneEl ||= document.querySelector('#hud .hb-zone'); const zn = BIO.biomeName(P.x, P.z); if (zoneEl && zoneEl.textContent !== zn) zoneEl.textContent = zn; } // the biome the guardian stands in
   hud.hpFill.style.transform = `scaleX(${P.hp / P.maxHp})`; hud.hpText.textContent = `${Math.ceil(P.hp)} / ${P.maxHp}`;
   hud.xpFill.style.transform = `scaleX(${P.xp / P.xpNext})`; hud.lvl.textContent = P.level;
   const cf = mainCore.hp / mainCore.maxHp;
@@ -2871,7 +2854,7 @@ function banner(title, sub = '', good = false, dur = 2) {
 /* ---------------- game flow ---------------- */
 function clearEntities() {
   ARS.clear(); ABL.clear(); ITM.clear(); BMB.clear();
-  for (const b of buildings) scene.remove(b.parts.g); buildings = []; solid.fill(0); tileB.fill(null);
+  for (const b of buildings) scene.remove(b.parts.g); buildings = []; solid.set(BIO.blocked); tileB.fill(null); // trees, ruins and landmarks block like buildings
   leaveBuildUi();
   for (let k = enemies.length - 1; k >= 0; k--) killEnemy(enemies[k], k, false);
   for (const n of nests) scene.remove(n.m.g); nests = [];
@@ -3501,7 +3484,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { BIO, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();
