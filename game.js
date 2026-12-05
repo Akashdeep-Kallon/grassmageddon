@@ -13,6 +13,7 @@ import { createBombs, newBombState } from './js/bombs.js';
 import { createBiomes } from './js/biomes.js';
 import { createWorld } from './js/mundo.js';
 import { createDios, newDiosState } from './js/dios.js';
+import { createAntiguas } from './js/antiguas.js';
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -50,20 +51,7 @@ function saveJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); 
 const REC_DEF = { runs: 0, bestWave: 0, bestTime: 0, bestLevel: 0, nests: 0, kills: 0, essence: 0, top: [] };
 const SET = loadJSON('un.settings', { sound: true, shake: true, dmg: true });
 let REC = loadJSON('un.records', REC_DEF);
-/* two currencies: essence is earned and spent inside a run; seeds are the global currency, banked at the end
-   of every run and spent on permanent upgrades in the menu */
-const META = loadJSON('un.meta', { seeds: 0, up: {} });
-const META_UP = {
-  vigor: { name: 'Vigor', icon: 'heart', desc: '+10 de vida máxima para Vela', max: 5 },
-  power: { name: 'Poder', icon: 'edge', desc: '+5% de daño en todas las armas', max: 5 },
-  haste: { name: 'Celeridad', icon: 'boots', desc: '+3% de velocidad de movimiento', max: 5 },
-  focus: { name: 'Concentración', icon: 'hourglass', desc: '-3% de tiempo de recarga', max: 5 },
-  reach: { name: 'Avidez', icon: 'magnet', desc: '+10% de radio para recoger cristales', max: 5 },
-  roots: { name: 'Raíces Profundas', icon: 'bond', desc: '+60 de vida del núcleo de vida', max: 5 },
-};
-const metaCost = (l) => [20, 40, 70, 110, 160][l] ?? Infinity;
-const metaLv = (id) => META.up[id] || 0;
-function seedsForRun() { return Math.floor(G.wave * 6 + G.nestsKilled * 4 + G.kills / 8 + P.level * 2); }
+/* la tienda de Mejoras y las semillas se quitaron: el progreso permanente es el Círculo antiguo (js/antiguas.js) */
 
 /* ---------------- pixel icons ---------------- */
 const PAL = { c: '#7ffcff', C: '#2fb8a0', w: '#ffffff', r: '#ef4b5f', R: '#8a1830', y: '#ffd36a', o: '#ff9a3a', p: '#a874ff', P: '#4a2a7a', g: '#6ee06a', G: '#2f8a3a', b: '#8a5a3a', s: '#c8c8d8', k: '#2a2440', B: '#5d7bff' };
@@ -841,6 +829,19 @@ const DIOS = createDios({ THREE, scene, P, G, ARS, ABL, ITM, BMB, ECO, get keys(
   emit, ring, zap, sfx, tone: (...a) => { if (Snd.ctx && !Snd.muted) tone(...a); }, banner, toast: (t) => toast(t), dmgNum, purifyCircle, heal: (v) => ITM.heal(v), walkable: (x, z) => walkable(x, z), toScreen: (x, y, z) => toScreen(x, y, z), playerMesh,
   aimPoint: () => { const w = B.mx >= 0 ? mouseWorld() : null; return w || [P.x + Math.sin(P.rot) * 8, P.z + Math.cos(P.rot) * 8]; }, aim: () => { const l = Math.hypot(inputX, inputZ); return l > 0.1 ? [inputX / l, inputZ / l] : [Math.sin(P.rot), Math.cos(P.rot)]; },
   renderLoadout: () => renderLoadout(), renderBombHud: (f) => renderBombHud(f), gameOver: (r) => gameOver(r), refillDash: () => { P.dashCharges = dashMax(); } });
+/* ---------------- reliquias antiguas y círculo (V) ---------------- */
+const ANT = createAntiguas({ THREE, scene, P, G, ARS, recompute: () => ITM.recompute(), walkable: (x, z) => walkable(x, z), spawnEnemy: (t, x, z, o) => spawnEnemy(t, x, z, o), targets: (x, z, r, n) => nearestTargets(x, z, r, n),
+  ring, zap, emit, dmgNum, sfx, banner, toast: (t) => toast(t), tone: (...a) => { if (Snd.ctx && !Snd.muted) tone(...a); }, clearKeys: () => keys.clear(),
+  onBag: () => renderCircHud(), onChange: () => { if (G.state === 'title') renderMenuStats(); else { renderLoadout(); renderCircHud(); } } });
+function renderCircHud() {
+  if (!P.antig) return;
+  let el = $('circ-hud'); if (!el) { el = document.createElement('button'); el.id = 'circ-hud'; el.type = 'button'; el.title = 'Círculo antiguo · V'; el.onclick = () => { if (G.state === 'play') ANT.open(); }; $('hud').appendChild(el); }
+  const sd = ANT.senda(), n = ANT.bag(), c = sd.clases.length ? ARS.C.colores[sd.clases[0]] : '#c8c8d0';
+  el.style.setProperty('--sc', c);
+  el.innerHTML = `<img src="assets/iconos/pentacle.svg" alt=""><span><small>Círculo · ${ANT.total()}/${ANT.D.capacidad}</small><b>${sd.titulo}</b></span>${n ? `<i>${n}</i>` : ''}<kbd>V</kbd>`;
+  el.classList.toggle('has', n > 0);
+  const tag = document.querySelector('#hud-player .ptag'); if (tag) tag.textContent = sd.titulo;
+}
 /* taller de bombas (T) */
 function tallerOpen() { const r = $('taller'); return !!r && !r.hidden; }
 function openTaller() {
@@ -1189,7 +1190,7 @@ function killEnemy(e, idx, drop = true) {
   if (drop) { dropGem(e.x, e.z, e.xp); if (Math.random() < 0.025) dropGem(e.x + 0.4, e.z, 0, 'heart'); if (Math.random() < (e.rank ? EV.enemigos[e.rank].cofre : CH.CF.fuentes.elite[e.type] || 0) * (1 + ARS.gs('cofreElite'))) { MUN.dropChest(e.x - 0.4, e.z, 'elite', 'Botín de élite'); ring(e.x, e.z, 2, 0xffd36a, 0.6); dmgNum(e.x, 2.4, e.z, '¡Cofre!', 'ess'); } }
   scene.remove(e.m.g); e.m.g.visible = false; e.m.mat.emissive.setHex(0); if (e.rank) e.m.mat.color.setHex(EDEF[e.type].color); e.m.body.scale.set(1, 1, 1); e.m.body.rotation.y = 0; enemyPool[e.type].push(e.m);
   enemies[idx] = enemies[enemies.length - 1]; enemies.pop();
-  if (drop) { G.kills++; sfx('kill'); onKillStreak(); ARS.onKill(e); ABL.onKill(); ITM.onKill(e); MUN.onKill(e); DIOS.onKill(e); if (e.rank) ABL.earnEcos(DATA.habilidades.ecos[e.rank] || 0, true); }
+  if (drop) { G.kills++; sfx('kill'); onKillStreak(); ARS.onKill(e); ABL.onKill(); ITM.onKill(e); MUN.onKill(e); DIOS.onKill(e); ANT.onKill(e); if (e.rank) ABL.earnEcos(DATA.habilidades.ecos[e.rank] || 0, true); }
 }
 function alertPack(e) { // a hurt unit calls the ones around it onto the guardian
   if (G.time < e.helpT) return; e.helpT = G.time + 1;
@@ -1284,6 +1285,7 @@ function destroyNest(n, idx) {
     spawnEnemy(k % 4 === 3 && G.wave >= 2 ? 'spitter' : k % 7 === 6 && G.wave >= 3 ? 'brute' : 'crawler', n.x + Math.cos(a) * d, n.z + Math.sin(a) * d, { mode: 'attack', delay: 0.6 + k * 0.06, home: [n.x + Math.cos(a) * 3, n.z + Math.sin(a) * 3] });
   }
   ABL.earnEcos(n.boss ? DATA.habilidades.ecos.colmena : DATA.habilidades.ecos.nido, true); evoAdd(EV.evolucion.porNido); G.nestsKilled++; G.nestsKilled_wave++; G.shake = 0.7; G.flash = 0.5; sfx('nest'); sfx('horn');
+  ANT.onNest(n);
   { const nc = n.boss ? CH.CF.fuentes.colmena + Math.round(ARS.gs('cofresColmena')) : CH.CF.fuentes.nido; if (nc > 0) MUN.dropChest(n.x, n.z, n.boss ? 'alfa' : 'normal', n.boss ? 'Colmena Madre' : 'Nido destruido', nc); MUN.onNest(n); }
   if (n.boss && Math.random() < CH.CF.corazonDemoniaco.colmena) { const r = unlockByItem(P.loadout, 'corazon_demoniaco'); if (r) { renderLoadout(); setTimeout(() => banner('Corazón demoníaco', r.texto, true, 2.4), 2700); } }
   banner(n.boss ? '¡Colmena Madre destruida!' : '¡Nido destruido!', `+1 baliza (tienes ${G.posts}) · colócala con B · sus crías contraatacan`, true, 2.6);
@@ -2861,6 +2863,7 @@ function updateIndicators() {
     for (const p of parties) marks.push([p.x, p.z, 'expand']);
     if (G.bigWarn && G.bigAt && G.bigT > 0) marks.push([G.bigAt[0], G.bigAt[1], 'raid big']);
     marks.push(...MUN.marks());
+    marks.push(...ANT.marks());
   }
   for (const [x, z, cls] of marks) {
     if (k >= indPool.length) break;
@@ -2882,7 +2885,7 @@ function banner(title, sub = '', good = false, dur = 2) {
 
 /* ---------------- game flow ---------------- */
 function clearEntities() {
-  ARS.clear(); ABL.clear(); ITM.clear(); BMB.clear(); DIOS.clear();
+  ARS.clear(); ABL.clear(); ITM.clear(); BMB.clear(); DIOS.clear(); ANT.clear(); const ch = $('circ-hud'); if (ch) ch.remove();
   for (const b of buildings) scene.remove(b.parts.g); buildings = []; solid.set(BIO.blocked); tileB.fill(null); // trees, ruins and landmarks block like buildings
   leaveBuildUi();
   for (let k = enemies.length - 1; k >= 0; k--) killEnemy(enemies[k], k, false);
@@ -2904,14 +2907,14 @@ function initMap() {
 }
 function newGame() {
   for (const m of titleNests) scene.remove(m.g); titleNests.length = 0;
-  clearEntities(); initMap(); resetPlayer(); DIOS.newRun(); applyMetaUpgrades(); ARS.equipWeapon(ARS.makeWeapon(ARS.C.armaInicial, 'normal'));
+  clearEntities(); initMap(); resetPlayer(); mainCore.maxHp = 1000; mainCore.hp = mainCore.maxHp; DIOS.newRun(); ANT.newRun(); ARS.equipWeapon(ARS.makeWeapon(ANT.startWeapon(), 'normal'));
   lastCoreHp = mainCore.hp;
   Object.assign(G, { evo: EV.evolucion.inicial, building: false, pollTotal: 0, pollution: 0, nestT: 0, graceOn: false, state: 'play', phase: 'build', wave: 0, time: 0, waveTime: 0, calmT: 0, kills: 0, nestsKilled: 0, nestsKilled_wave: 0, nestQuota: 0, nestsSpawned: 0, pendingNests: 0, posts: 0, streak: 0, streakT: 0, pendingLevels: 0, blessing: false, shake: 0, hurt: 0, essence: 0, firstRaid: false, recorded: false, dmgTaken: {}, coreDmg: {}, history: [], bestStreak: 0, built: 0 });
   setRecapPlaying(false);
   camTarget.set(P.x, 0, P.z);
   ['gameover', 'pause', 'levelup'].forEach((id) => ($(id).hidden = true)); G.broke = false;
   hideMenu();
-  $('hud').hidden = false; renderLoadout();
+  $('hud').hidden = false; renderLoadout(); renderCircHud();
   MUN.reset();
   G.essence = 260; enterBuild(); // enough to ring the core with walls, or a few towers: your call
   banner('Defiende el núcleo', 'Construye tus primeras defensas', true, 2.2);
@@ -2930,8 +2933,8 @@ function gameOver(reason) {
   S.forEach(([, , v, f], i) => countUp($('go-s' + i), v, f ? (x) => f(Math.round(x)) : undefined, 1000, 450 + i * 60));
   countUp($('go-wave'), G.wave, undefined, 900, 250);
   $('go-wave-sub').textContent = G.wave > prevBest && G.wave > 1 ? '¡Tu mejor marca!' : `Récord: horda ${REC.bestWave}`;
-  countUp($('go-seeds'), G.seedsEarned || 0, (x) => '+' + Math.round(x), 1100, 500);
-  $('go-seed-total').textContent = `Tienes ${META.seeds.toLocaleString('es')} para gastar en Mejoras`;
+  countUp($('go-seeds'), P.antig?.halladas || 0, (x) => Math.round(x), 1100, 500);
+  $('go-seed-total').textContent = `Senda: ${ANT.senda().titulo} · ${ANT.bag()} en la bolsa para el círculo`;
   const ash = $('go-ash'); if (!ash.childElementCount) ash.innerHTML = Array.from({ length: 26 }, () => `<i style="--x:${(Math.random() * 100).toFixed(1)}%;--s:${(2 + Math.random() * 4).toFixed(1)}px;--d:${(6 + Math.random() * 8).toFixed(1)}s;--t:${(-Math.random() * 12).toFixed(1)}s;--dx:${(Math.random() * 80 - 40).toFixed(0)}px"></i>`).join('');
   $('go-scrub').max = G.history.length - 1; buildRecapBars(); drawRecap(0); setTimeout(() => setRecapPlaying(true), 400);
   const rec = $('go-record'); rec.hidden = !(G.wave > prevBest && G.wave > 1); rec.textContent = `¡Nuevo récord: horda ${G.wave}!`;
@@ -2953,11 +2956,10 @@ function recordRun() {
   REC.bestLevel = Math.max(REC.bestLevel, P.level); REC.nests += G.nestsKilled; REC.kills += G.kills;
   REC.top = [...(REC.top || []), { w: G.wave, t: Math.floor(G.time), k: G.kills, n: G.nestsKilled, l: P.level }].sort((a, b) => b.w - a.w || b.k - a.k).slice(0, 6);
   saveJSON('un.records', REC);
-  G.seedsEarned = seedsForRun(); META.seeds += G.seedsEarned; saveJSON('un.meta', META);
 }
 
 /* ---------------- start flow: tap screen → main menu → run ---------------- */
-const PANELS = ['scr-upgrades', 'scr-arsenal', 'scr-guide', 'scr-settings'];
+const PANELS = ['scr-arsenal', 'scr-guide', 'scr-settings'];
 function leaveBuildUi() { cancelPlace(); selectBuilding(null); if (B.grid) B.grid.visible = false; document.body.classList.remove('building'); $('build-ui').hidden = true; }
 function hideMenu() { ['scr-menu', 'topbar', 'credits-line', ...PANELS].forEach((id) => ($(id).hidden = true)); }
 const titleFor = (w) => (w < 3 ? 'Guardiana novata' : w < 6 ? 'Guardiana del páramo' : w < 10 ? 'Azote de la plaga' : 'Leyenda del núcleo');
@@ -2968,15 +2970,14 @@ function renderMenuStats() {
     : '<li class="gb-empty"><b>Aún no hay partidas</b>Juega una y tu mejor resultado aparecerá aquí.</li>';
   $('menu-stats').innerHTML = [['Partidas', r.runs], ['Mejor horda', r.bestWave], ['Nidos destruidos', r.nests], ['Enemigos abatidos', r.kills]]
     .map(([l, v]) => `<div><b>${(+v || 0).toLocaleString('es')}</b><span>${l}</span></div>`).join('');
-  $('pill-best').textContent = META.seeds.toLocaleString('es'); $('pill-wave').textContent = 'Horda ' + r.bestWave;
+  $('pill-best').textContent = ANT.state().halladas.toLocaleString('es'); $('pill-wave').textContent = 'Horda ' + r.bestWave;
   const goal = r.bestWave + 1;
   $('goal-title').textContent = r.bestWave ? `Llega a la horda ${goal}` : 'Supera tu primera horda';
   $('goal-num').textContent = `${r.bestWave} / ${goal}`; $('goal-bar').style.width = (r.bestWave / goal) * 100 + '%';
-  const ups = Object.keys(META_UP).reduce((a, id) => a + metaLv(id), 0), upMax = Object.values(META_UP).reduce((a, u) => a + u.max, 0);
-  $('side-up').textContent = `${ups}/${upMax} compradas`;
-  const gs = [['heart', 'Vida', 120 + 10 * metaLv('vigor'), metaLv('vigor')], ['bolt', 'Daño', 100 + 5 * metaLv('power') + '%', metaLv('power')], ['dash', 'Velocidad', 100 + 3 * metaLv('haste') + '%', metaLv('haste')], ['bond', 'Núcleo', 1000 + 60 * metaLv('roots'), metaLv('roots')]];
-  $('gh-stats').innerHTML = gs.map(([ic, l, v, up]) => `<div class="gh-stat"><img src="${iconURL(ic)}" alt=""><span>${l}</span><b class="${up ? 'up' : ''}">${v}</b></div>`).join('');
-  $('tb-title').textContent = titleFor(r.bestWave);
+  const sd = ANT.senda(), C = ANT.state();
+  $('side-up').textContent = `${C.bolsa.length ? C.bolsa.length + ' por sacrificar · ' : ''}${sd.titulo}`;
+  $('gh-stats').innerHTML = ANT.EJ.map((e) => `<div class="gh-stat"><img src="assets/iconos/${e.icono}.svg" alt="" style="filter:drop-shadow(0 0 2px ${e.color})"><span>${e.nombre}</span><b class="${C.ejes[e.id] ? 'up' : ''}">${C.ejes[e.id]}</b></div>`).join('');
+  $('tb-title').textContent = sd.clases.length ? sd.titulo : titleFor(r.bestWave);
 }
 function showMenu() {
   G.state = 'title'; PANELS.forEach((id) => ($(id).hidden = true));
@@ -3006,28 +3007,6 @@ function backToMenu() {
 }
 function applySound() { Snd.muted = !SET.sound; if (Snd.master) Snd.master.gain.value = Snd.muted ? 0 : 0.32; syncSoundBtn(); }
 function syncSoundBtn() { $('btn-sound').textContent = SET.sound ? 'Sonido: sí' : 'Sonido: no'; $('set-sound').checked = SET.sound; }
-function buildUpgrades() {
-  $('up-seeds').textContent = META.seeds.toLocaleString('es');
-  $('up-list').innerHTML = Object.entries(META_UP).map(([id, u]) => {
-    const l = metaLv(id), cost = metaCost(l), maxed = l >= u.max;
-    const pips = Array.from({ length: u.max }, (_, k) => `<i class="${k < l ? 'on' : ''}"></i>`).join('');
-    return `<div class="uitem"><img src="${iconURL(u.icon)}" alt=""><div class="utext"><b>${u.name}</b><span>${u.desc}</span><div class="pips">${pips}</div></div>` +
-      `<button class="mbtn small${maxed ? ' ghost' : ''}" type="button" id="up-buy-${id}" data-up="${id}" ${maxed || META.seeds < cost ? 'disabled' : ''}>${maxed ? 'Máximo' : `<img class="seed-ico" src="${iconURL('seed')}" alt=""> ${cost}`}</button></div>`;
-  }).join('');
-  $('up-list').querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => {
-    const id = b.dataset.up, l = metaLv(id), cost = metaCost(l);
-    if (l >= META_UP[id].max || META.seeds < cost) return;
-    META.seeds -= cost; META.up[id] = l + 1; saveJSON('un.meta', META); sfx('level'); buildUpgrades(); renderMenuStats();
-    $('up-buy-' + id)?.focus({ preventScroll: true });
-  }));
-}
-function applyMetaUpgrades() {
-  P.maxHp += 10 * metaLv('vigor'); P.hp = P.maxHp;
-  P.dmgMul += 0.05 * metaLv('power'); P.speed *= 1 + 0.03 * metaLv('haste');
-  P.cdMul *= 1 - 0.03 * metaLv('focus'); P.pickup *= 1 + 0.1 * metaLv('reach');
-  mainCore.maxHp = 1000 + 60 * metaLv('roots'); mainCore.hp = mainCore.maxHp;
-}
-
 /* arsenal: one encyclopedia with four tabs */
 const SWARM_INFO = [
   ['crawler', 'Rastrero', 'Rápido', 'Corre en manada. Se agacha un instante, parpadea en rojo y salta sobre ti.'],
@@ -3040,6 +3019,7 @@ const ARS_MENU = {
   weapons: { lead: 'Solo llevas <b>un arma</b> y ella decide tu clase. Salen de los cofres con un <b>prefijo aleatorio</b>, y cada una trae su <b>definitivo</b> (R).', c: 'var(--c-teal)', items: () => Object.values(ARS.W).map((w) => [ico(w.icono), w.nombre, `${ARS.C.rarezas[w.rareza]} · ${ARS.C.nombres[w.clase]}`, `${w.efecto}. Definitivo: ${w.definitivo.nombre}.`]) },
   relics: { lead: 'Accesorios (5 ranuras, hasta 7) y reliquias (1). Los de clase solo rinden con un arma de esa clase; los universales siempre. Un accesorio repetido sube de nivel.', c: 'var(--c-violet)', items: () => [...Object.values(ARS.REL), ...Object.values(ARS.ACC)].map((a) => [ico(a.icono), a.nombre, `${ARS.C.rarezas[a.rareza]} · ${ARS.C.nombres[a.clase]}`, a.efecto]) },
   builds: { lead: 'Se construyen en cualquier momento pulsando <b>B</b>, con la <b>esencia</b> de tus núcleos y suben hasta nivel 3. Cuántas puedes tener depende de tus regiones, y <b>cada estructura nueva cuesta más</b> que la anterior.', c: 'var(--c-green)', items: () => [[POST.icon, POST.name, '1 por nido destruido', POST.desc], ...DEF_KEYS.map((k) => [DEF[k].icon, DEF[k].name, `Desde ${DEF[k].cost[0]} de esencia`, DEF[k].desc])] },
+  antiguas: { lead: 'Reliquias antiguas: se encuentran en el mapa y se sacrifican en el <b>Círculo antiguo</b> (V). Cada una despierta uno o dos ejes del círculo.', c: 'var(--c-green)', items: () => ANT.D.lista.map((r) => [ico(r.icono), r.nombre, `${ARS.C.rarezas[r.rareza]} · ${Object.entries(r.afinidad).map(([k, v]) => `+${v} ${ANT.EJ.find((e) => e.id === k).nombre}`).join(' · ')}`, r.lore]) },
   swarm: { lead: 'Conoce a la plaga antes de que ella te conozca a ti.', c: 'var(--c-crimson)', items: () => SWARM_INFO },
 };
 function buildArsenal(tab = 'weapons') {
@@ -3059,7 +3039,7 @@ const GCH = [
   { name: 'El territorio', ico: 'hex', c: '#9a5cff', bg: '#2c1f52' },
   { name: 'El enjambre', ico: 'crawler', c: '#ff9a3a', bg: '#4a2a14' },
   { name: 'Construcción', ico: 'tower', c: '#6fd24a', bg: '#1f4218' },
-  { name: 'Progreso', ico: 'seed', c: '#4f8bff', bg: '#1d2a5a' },
+  { name: 'Reliquias', ico: 'purge', c: '#4f8bff', bg: '#1d2a5a' },
 ];
 // art items: [icon, x%, y%, size px, label, class] or {t: 'big'|'chip'|'key'|'hex', v, x, y, c}
 const GUIDE = [
@@ -3111,9 +3091,12 @@ const GUIDE = [
   { ch: 5, title: 'Racha', lead: 'Encadena bajas en menos de 2,5 segundos y la racha subirá de nivel con su propio color.',
     pts: [['bolt', 'Racha, <b>¡Imparable!</b>, <b>¡Masacre!</b> y <b>¡Leyenda!</b>'], ['nova', 'Cada nivel nuevo trae un destello y un anillo alrededor de Vela.'], ['essence', 'Una racha de x10 o más te da esencia al terminar.']],
     art: [{ t: 'big', v: '×25', x: 50, y: 42 }, { t: 'chip', v: '¡Masacre!', x: 50, y: 78, c: '#ff4d6d' }] },
-  { ch: 5, title: 'Semillas y mejoras', lead: 'Ganes o pierdas, cada partida te da <b>semillas</b>: la moneda del menú.',
-    pts: [['seed', 'Más semillas cuanto más lejos llegas y más nidos destruyes.'], ['heart', 'Gástalas en <b>Mejoras</b> permanentes: vida, daño, velocidad, núcleo…'], ['trophy', 'Tus mejores partidas quedan en el menú principal.']],
-    art: [['seed', 34, 44, 120, '', 'bob'], ['trophy', 72, 44, 96, '', 'pulse'], { t: 'chip', v: '+73', x: 34, y: 82, c: '#8ff07a' }] },
+  { ch: 5, title: 'Reliquias antiguas', lead: 'Vela se hace más fuerte con <b>reliquias antiguas</b>. Brillan con un haz de luz: síguelo.',
+    pts: [['nest', 'Las sueltan élites, jefes y nidos. La Colmena Madre siempre deja una.'], ['hex', 'Las <b>ruinas</b> aparecen en el mapa: quédate dentro para excavar mientras despiertan sus guardianes.'], ['trophy', 'Las <b>hazañas</b> (bajas, nidos, rachas, aguantar sin golpes…) también regalan una.']],
+    art: [['purge', 34, 44, 110, '', 'pulse'], ['nest', 74, 40, 70, '', 'bob'], { t: 'chip', v: '¡Reliquia antigua!', x: 50, y: 84, c: '#ffd36a' }] },
+  { ch: 5, title: 'El Círculo antiguo', lead: 'Pulsa <b>V</b> para abrir el círculo y sacrificar reliquias. Se guarda entre partidas.',
+    pts: [['bolt', 'Seis ejes: Furia, Puntería, Arcano y Legión deciden tu <b>senda</b> (tu clase); Viento y Raíz te hacen más ágil y resistente.'], ['nova', 'Cada eje despierta <b>sellos</b> a 5, 12, 20 y 30 puntos. Los de 20 desatan poderes propios.'], ['hex', 'El círculo tiene capacidad limitada: si está lleno, lo nuevo resta del eje opuesto. Así puedes cambiar de senda.']],
+    art: [['hex', 50, 44, 130, '', 'pulse'], { t: 'key', v: 'V', x: 50, y: 84 }] },
 ];
 const GD = { i: 0, then: null, seen: new Set() };
 function artHTML(a) {
@@ -3173,7 +3156,7 @@ function renderPause() {
   $('ps-hp').style.transform = `scaleX(${P.hp / P.maxHp})`; $('ps-hp-t').textContent = `${Math.ceil(P.hp)} / ${P.maxHp}`;
   $('ps-xp').style.transform = `scaleX(${P.xp / P.xpNext})`; $('ps-xp-t').textContent = `${Math.floor(P.xp)} / ${P.xpNext}`;
   const tiles = [['Tiempo', fmtTime(G.time)], ['Bajas', G.kills.toLocaleString('es')], ['Nidos destruidos', G.nestsKilled], ['Mejor racha', 'x' + (G.bestStreak || 0)],
-    ['Esencia', `${Math.floor(G.essence)} · +${essenceRate().toFixed(1).replace('.', ',')}/s`], ['Balizas', `${cores.length - 1} · ${G.posts || 0} libres`], ['Regiones', hexes.filter((h) => h.state === CLAIMED).length], ['Corrupción', corrPct() + '%']];
+    ['Esencia', `${Math.floor(G.essence)} · +${essenceRate().toFixed(1).replace('.', ',')}/s`], ['Balizas', `${cores.length - 1} · ${G.posts || 0} libres`], ['Regiones', hexes.filter((h) => h.state === CLAIMED).length], ['Corrupción', corrPct() + '%'], ['Senda', ANT.senda().titulo], ['Círculo', `${ANT.total()} / ${ANT.D.capacidad} runas`]];
   $('ps-tiles').innerHTML = tiles.map(([l, v]) => `<div class="ps-tile"><b>${v}</b><span>${l}</span></div>`).join('');
   const item = (icon, name, lv, desc) => `<div class="ps-item"><span><img src="${iconURL(icon)}" alt=""></span><div><b>${name}<em>Nv ${lv}</em></b><p>${desc}</p></div></div>`;
   const wk = Object.keys(P.weapons), rk = Object.keys(P.passives);
@@ -3212,7 +3195,7 @@ document.querySelectorAll('img[data-ico]').forEach((i) => (i.src = iconURL(i.dat
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
   const go = b.dataset.go; sfx('pickup');
   if (go === 'play') { if (!SET.guideSeen) openGuide('play'); else { initAudio(); applySound(); newGame(); } }
-  else if (go === 'upgrades') { buildUpgrades(); openPanel('scr-upgrades'); }
+  else if (go === 'circulo') ANT.open();
   else if (go === 'arsenal') { buildArsenal(b.dataset.tab || 'weapons'); openPanel('scr-arsenal'); }
   else if (go === 'guide') openGuide(null);
   else if (go === 'settings') openSettings();
@@ -3258,6 +3241,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'Escape') closePanel();
     return;
   }
+  if (ANT.isOpen()) { ANT.key(e); return; }
   if (G.state === 'title') { if (e.code === 'Escape' && $('scr-menu').hidden) showMenu(); return; }
   if (CH.isOpen()) { CH.key(e.code); e.preventDefault(); return; }
   if (DIOS.isOpen()) { DIOS.key(e.code); e.preventDefault(); return; }
@@ -3284,6 +3268,7 @@ addEventListener('keydown', (e) => {
   if (G.state === 'play' && !G.building && G.phase !== 'build') { const sl = P.loadout.abilities.find((a) => a.tecla === e.code && a.tecla !== 'Space' && a.id); if (sl && !e.repeat) { ABL.use(sl.id); e.preventDefault(); } }
   if (e.code === 'KeyH' && G.state === 'play') { openAbilities(); return; }
   if (e.code === 'KeyT' && G.state === 'play') { openTaller(); return; }
+  if (e.code === 'KeyV' && G.state === 'play') { ANT.open(); return; }
   if (G.state === 'play' && !G.building && G.phase !== 'build') { if (e.code === 'KeyQ' && !e.repeat) { if (BMB.use()) renderBombHud(true); } if (e.code === 'Tab') { e.preventDefault(); BMB.cycle(e.shiftKey ? -1 : 1); renderBombHud(true); } }
   if (e.code === 'KeyG' && G.state === 'play') openChest();
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
@@ -3377,6 +3362,8 @@ addDebugSection('Fase 2 · Armas, clases y equipo', [
   { label: 'Arma aleatoria de rareza', input: 'number', placeholder: '0 común … 5 mítico', fn: (v) => {
     const L = Object.values(ARS.W).filter((w) => w.rareza === +v); if (!L.length) return 'Rareza 0-5'; const w = ARS.makeWeapon(L[randi(L.length)].id); offerWeapon(w); return ARS.weaponName(w); } },
   { label: 'Dar accesorio', input: 'text', placeholder: 'id de accesorio', list: () => Object.keys(ARS.ACC), fn: (id) => (ARS.ACC[id] ? offerAccessory(id) : 'No existe') },
+  { label: 'Dar reliquia antigua', input: 'text', placeholder: 'id o rareza 0-5', list: () => Object.keys(ANT.BY), fn: (id) => { const r = ANT.drop(P.x + 2, P.z, 'mundo', /^[0-5]$/.test(id) ? +id : id || null); return r.nombre; } },
+  { label: 'Abrir círculo', fn: () => { ANT.open(); return 'Abierto'; } },
   { label: 'Dar reliquia', input: 'text', placeholder: 'id de reliquia', list: () => Object.keys(ARS.REL), fn: (id) => { if (!ARS.REL[id]) return 'No existe'; offerRelic(id); return ARS.REL[id].nombre; } },
   { label: 'Probar los 4 definitivos', fn: () => { const ids = ['hoja_terra', 'tsunami', 'ultimo_prisma', 'terraprisma']; const w = ARS.makeWeapon(ids[(G.dbgU = ((G.dbgU || 0) + 1) % 4)], 'normal'); ARS.equipWeapon(w); renderLoadout(); P.loadout.ult.charge = P.loadout.ult.max; return 'Equipada ' + ARS.weaponName(w) + ': pulsa R'; } },
   { label: 'Horda de prueba (20)', fn: () => { for (let k = 0; k < 20; k++) { const a = (k / 20) * TAU; spawnEnemy(k % 7 ? 'crawler' : 'brute', P.x + Math.cos(a) * 9, P.z + Math.sin(a) * 9, { mode: 'aggro', delay: 0.2 }); } return 'Vienen 20'; } },
@@ -3530,18 +3517,18 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { MUN, BIO, DIOS, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { MUN, BIO, DIOS, ANT, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();
   if (G.state === 'play') {
     G.time += dt;
-    if (G.phase === 'build') { updateBuild(dt); updateGems(dt); updateBuildings(dt); }
+    if (G.phase === 'build') { updateBuild(dt); updateGems(dt); updateBuildings(dt); ANT.update(dt); }
     else {
       const w = G.building ? EV.construccion.velocidadMundo : 1, sd = dt * w;
       if (G.building) updateBuild(dt); else updatePlayer(dt);
       const sw = sd * DIOS.swarmTime(); // reloj detenido y furia de Ur-Hesh
-      if (sd > 0) { updateWave(sd); if (sw > 0) { updateNests(sw); updateGroups(sw); updateParties(sw); updateEnemies(sw); } ARS.update(sd); updateProjectiles(sd); updateGems(sd); updateBuildings(sd); MUN.update(sd); }
+      if (sd > 0) { updateWave(sd); if (sw > 0) { updateNests(sw); updateGroups(sw); updateParties(sw); updateEnemies(sw); } ARS.update(sd); updateProjectiles(sd); updateGems(sd); updateBuildings(sd); MUN.update(sd); ANT.update(sd); }
     }
   } else if (G.state === 'title') {
     for (const m of titleNests) m.sac.scale.setScalar(1 + Math.sin(now / 250) * 0.12);
@@ -3564,7 +3551,7 @@ function tick(dt, now, skipDraw = false) {
 drawPortrait();
 initLoadoutHud(iconURL); $('weapon-card').addEventListener('click', () => doUltimate()); $('ess-ico').src = iconURL('essence'); $('build-ess-ico').src = iconURL('essence');
 document.documentElement.style.setProperty('--ico-cursor', `url(${iconURL('cursor')})`);
-$('pill-ico').style.backgroundImage = `url(${iconURL('seed')})`;
+$('pill-ico').style.backgroundImage = `url(${iconURL('purge')})`;
 resize();
 addCore(0, 0, true);
 seedTitleScene();

@@ -38,7 +38,7 @@ export function createChests(api) {
   function rollContent(rar) {
     const c = CF.contenido, tipo = ['arma', 'accesorio', 'reliquia'][pickW([c.arma, c.accesorio, c.reliquia])];
     if (tipo === 'arma') {
-      const own = ARS.cls(), mine = Math.random() < c.armaPropia;
+      const own = (window.ANTIGUAS?.senda().clases[0]) || ARS.cls(), mine = Math.random() < c.armaPropia;
       const def = pickItem('arma', rar, (x) => (mine ? x.clase === own : x.clase !== own));
       return { tipo, rar, id: def.id, def, weapon: ARS.makeWeapon(def.id) };
     }
