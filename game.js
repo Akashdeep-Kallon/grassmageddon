@@ -947,7 +947,7 @@ let luOptions = [];
 function openLevelUp(blessing = false) {
   G.state = 'levelup'; G.blessing = blessing; luOptions = rollOptions();
   $('levelup').querySelector('.lu').classList.toggle('bless', blessing);
-  $('lu-eyebrow').textContent = blessing ? `Horda ${G.wave} superada` : `Nivel ${P.level}`;
+  $('lu-eyebrow').textContent = blessing ? `Gran oleada ${G.bigN || ''} superada` : `Nivel ${P.level}`;
   $('lu-title').textContent = blessing ? 'Bendición del Núcleo' : '¡Subes de nivel!';
   $('lu-sub').textContent = blessing ? 'El núcleo te ofrece un don · teclas 1, 2, 3' : 'Elige una mejora · teclas 1, 2, 3';
   const wrap = $('lu-cards'); wrap.innerHTML = '';
@@ -968,7 +968,7 @@ function openLevelUp(blessing = false) {
 function pickOption(k) {
   if (G.state !== 'levelup') return;
   applyOption(luOptions[k]); $('levelup').hidden = true; G.state = 'play';
-  if (G.blessing) { G.blessing = false; enterBuild(); }
+  if (G.blessing) G.blessing = false;
   if (G.pendingLevels > 0) { G.pendingLevels--; openLevelUp(false); }
 }
 
@@ -1240,14 +1240,15 @@ function pickRaidTarget(n) {
   }
   return best;
 }
-function startRaid(n) {
-  const target = pickRaidTarget(n); if (!target) return;
+function startRaid(n, forced = null) {
+  const target = forced || pickRaidTarget(n); if (!target) return;
   const dx = target.x - n.x, dz = target.z - n.z, d = Math.hypot(dx, dz) || 1;
   let rx = n.x + (dx / d) * (n.r + 3.2), rz = n.z + (dz / d) * (n.r + 3.2);
   if (!walkable(rx, rz)) { rx = n.x; rz = n.z; }
-  const size = Math.min(40, Math.round((2 + G.wave * 1.4 + (cores.length - 1) * 0.6 + defensePower() * 0.4) * n.def.grupo * Math.sqrt(G.pressure || 1)));
-  // from horde 3 some raids dig under your territory and surface right next to the life core
-  const burrow = G.wave >= 3 && Math.random() < Math.min(0.5, 0.06 * G.wave);
+  const GR = OL.contaminacionNidos.grupo, CN = OL.contaminacionNidos;
+  const size = Math.min(GR.maximo, Math.round((GR.base + G.wave * GR.porAmenaza + defensePower() * GR.porDefensa) * n.def.grupo));
+  // con amenaza alta algunos grupos excavan bajo tu territorio y salen junto al núcleo de vida
+  const burrow = G.wave >= CN.excavarDesdeAmenaza && Math.random() < Math.min(CN.excavarMax, CN.excavarProb * G.wave);
   const tgt = burrow ? mainCore : target;
   const g = { nest: n, x: rx, z: rz, t: 4, launched: false, target: tgt, burrow, cx: rx, cz: rz, n: 0, alive: size };
   groups.push(g);
@@ -1404,8 +1405,13 @@ function updateNests(dt) {
     n.guardT -= dt;
     if (n.guardT <= 0 && n.guards < cap) { n.guardT = n.frenzy ? 1.6 : 3.2; const a = rand(TAU); spawnEnemy(pickType(n.boss, n.tier), n.x + Math.cos(a) * (n.r + 1), n.z + Math.sin(a) * (n.r + 1), { mode: 'guard', nest: n, home: [n.x, n.z] }); }
     if (n.passive) { if (inGrace()) continue; n.passive = false; }
-    n.raidT -= dt * pollution * Math.min(3.5, G.pressure || 1);
-    if (n.raidT <= 0) { n.raidT = Math.max(16, 36 - G.wave * 1.5) * rand(0.85, 1.15); startRaid(n); }
+    // fase 5: el nido acumula la contaminación que le llega y, al pasar su umbral, ataca la fuente
+    const CN = OL.contaminacionNidos; let got = 0, src = null, best = 0;
+    const add = (o, rate) => { const d = Math.hypot(o.x - n.x, o.z - n.z), f = rate * Math.max(0, 1 - d / CN.alcance); got += f; if (f > best) { best = f; src = o; } };
+    for (const c of cores) add(c, c.main ? EV.contaminacion.nucleo : EV.contaminacion.baliza);
+    for (const b of buildings) { const r = EV.contaminacion[b.type] || 0; if (r) add(b, r); }
+    n.poll = (n.poll || 0) + got * dt; n.pollSrc = src; n.umbral = CN.umbralBase * (1 + CN.porTamano * n.size);
+    if (n.poll >= n.umbral) { n.poll -= n.umbral; startRaid(n, src && (cores.includes(src) ? src : nearestCore(src.x, src.z))); }
     n.expandT -= dt;
     if (n.expandT <= 0) { n.expandT = rand(45, 60); if (n.age > 35 && nests.length + parties.length < nestCap()) startExpansion(n); }
   }
@@ -2004,6 +2010,7 @@ function targetFrom(x, z, range, minR = 0) {
   for (const e of enemies) { if (e.spawnT > 0) continue; const d = Math.hypot(e.x - x, e.z - z); if (d < bd && d >= minR) { bd = d; best = e; } }
   return best; // nests are left alone on purpose: only Vela can destroy them
 }
+function nearestTurret(x, z) { let best = null, bd = Infinity; for (const b of buildings) { if (!OL.ia.objetivosDefensa.includes(b.type)) continue; const d = Math.hypot(b.x - x, b.z - z) - b.rad; if (d < bd) { bd = d; best = b; } } return best; }
 function nearestSolid(x, z) { let best = null, bd = Infinity; for (const b of buildings) { if (b.type === 'trap') continue; const d = Math.hypot(b.x - x, b.z - z) - b.rad; if (d < bd) { bd = d; best = b; } } return best; }
 function updateBuildings(dt) {
   const fighting = G.phase === 'invasion' && G.state === 'play';
@@ -2112,7 +2119,7 @@ function spawnEvoNest(force = null) {
   return n;
 }
 function startLive() {
-  G.phase = 'invasion'; G.waveTime = 0; G.pressure = 1; G.nestT = EV.gracia.primerNido; G.graceOn = true; G.sporeT = rand(40, 60);
+  G.phase = 'invasion'; G.waveTime = 0; G.pressure = 1; G.nestT = EV.gracia.primerNido; G.bigN = 0; G.bigActive = null; scheduleBigWave(true); G.graceOn = true; G.sporeT = rand(40, 60);
   G.spreadRate = 1.2; G.inward = 0.8; G.wave = 1;
   banner('¡A defender!', `${Math.round(EV.gracia.duracion / 60)} minutos de calma: solo nidos pequeños cerca. Constrúyete una base (B).`, true, 3);
   sfx('wave'); $('calm-timer').hidden = true; snapTerritory('Comienza');
@@ -2134,6 +2141,65 @@ function updateEvolution(dt) {
     G.nestT = grace ? 35 : lerpA(EV.nidos.intervalo, G.evo) * rand(0.8, 1.2);
     if (nests.length + parties.length < cap) spawnEvoNest();
   }
+}
+
+/* ---------------- grandes oleadas (fase 5, data/oleadas.json) ---------------- */
+const OL = DATA.oleadas;
+const DIRS = ['el este', 'el sureste', 'el sur', 'el suroeste', 'el oeste', 'el noroeste', 'el norte', 'el noreste'];
+const dirName = (a) => DIRS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
+function bigWaveSize() {
+  const T = OL.oleadas.tamano, reg = claimedRegions(), act = nests.filter((n) => !n.passive).length;
+  return Math.min(T.maximo, Math.round(T.base + G.evo * T.porEvolucion + act * T.porNido + Math.pow(reg, T.expTerritorio) * T.porRegion));
+}
+/** Punto de llegada: la región de la frontera (sin reclamar, junto a terreno abierto) más lejana en esa dirección. Abre la niebla si hace falta. */
+function arrivalPoint(a) {
+  const ang = (h) => Math.abs(angDiff(a, Math.atan2(h.z - mainCore.z, h.x - mainCore.x))), open = (h) => h.state !== LOCKED;
+  const front = hexes.filter((h) => h.ring >= 1 && h.state !== CLAIMED && !cores.some((c) => c.hex === h.idx) && (open(h) || h.nb.some((k) => open(hexes[k]))));
+  if (!front.length) return [mainCore.x + Math.cos(a) * 12, mainCore.z + Math.sin(a) * 12];
+  let lim = (OL.oleadas.llegada.angulo * Math.PI) / 180, cand = [];
+  while (!cand.length && lim < 4) { cand = front.filter((h) => ang(h) < lim); lim *= 1.6; }
+  const h = cand.sort((x, y) => Math.hypot(y.x - mainCore.x, y.z - mainCore.z) - Math.hypot(x.x - mainCore.x, x.z - mainCore.z))[0];
+  if (h.state === LOCKED) setHexState(h, WILD);
+  for (let t = 0; t < 40; t++) { const r = rand(0, HEX_R * 0.6), b = rand(TAU), x = h.x + Math.cos(b) * r, z = h.z + Math.sin(b) * r; if (walkable(x, z)) return [x, z]; }
+  return [h.x, h.z];
+}
+function scheduleBigWave(first = false) {
+  const O = OL.oleadas; G.bigT = first ? O.primera : lerpA(O.intervalo, G.evo); G.bigWarn = false; G.bigDir = rand(TAU); G.bigAt = null;
+}
+function launchBigWave() {
+  const n = bigWaveSize(), [ax, az] = G.bigAt || arrivalPoint(G.bigDir);
+  const g = { nest: null, x: ax, z: az, t: 2, launched: false, target: mainCore, burrow: false, cx: ax, cz: az, n: 0, alive: n, big: true };
+  groups.push(g); G.bigN = (G.bigN || 0) + 1; G.bigActive = g;
+  const tier = EV.nidos.tamanos.reduce((t, d, i) => (G.evo >= d.desde ? i : t), 0) + 1;
+  for (let k = 0; k < n; k++) {
+    const rank = k === 0 && G.evo >= OL.oleadas.jefeDesdeEvolucion ? 'jefe' : Math.random() < OL.oleadas.eliteExtra + EV.nidos.tamanos[tier - 1].elite ? 'elite' : null;
+    spawnEnemy(rank === 'jefe' ? 'brute' : pickType(false, tier), ax + rand(-2.5, 2.5), az + rand(-2.5, 2.5), { mode: 'gather', group: g, raid: g, target: mainCore, delay: 0.3 + k * 0.05, rank, home: [ax, az] });
+  }
+  ring(ax, az, 6, 0xff2a55, 1); emit(ax, 1, az, 40, [0xff2a55, 0x8c4dff], { speed: 6, up: 7, life: 0.9 });
+  banner(`¡Gran oleada ${G.bigN}!`, `${n} enemigos llegan desde ${dirName(G.bigDir)}`, false, 2.6); sfx('wave'); sfx('horn'); G.shake = 0.4;
+  $('calm-timer').hidden = true; scheduleBigWave();
+}
+function bigWaveCleared() {
+  const R = OL.oleadas.recompensa; G.bigActive = null;
+  const ess = R.esencia[0] + R.esencia[1] * G.wave; G.essence += ess; dmgNum(mainCore.x, 5, mainCore.z, '+' + ess, 'ess');
+  for (const c of cores) c.hp = Math.min(c.maxHp, c.hp + c.maxHp * R.reparaNucleos);
+  const heal = Math.round(P.maxHp * R.curaJugador); P.hp = Math.min(P.maxHp, P.hp + heal);
+  CH.give(R.cofres + (G.bigN % 5 === 0 ? R.cofresCada5 : 0), `Gran oleada ${G.bigN} superada`);
+  banner('¡Oleada superada!', `+${ess} esencia · tus núcleos se reparan`, true, 2.4); sfx('clear');
+  if (R.bendicion && G.state === 'play' && !offerOpen() && !CH.isOpen()) openLevelUp(true);
+}
+function updateBigWaves(dt) {
+  if (inGrace() && G.waveTime < OL.oleadas.primera - OL.oleadas.aviso) { G.bigT -= dt; return; }
+  G.bigT -= dt;
+  const el = $('calm-timer');
+  if (G.bigT <= OL.oleadas.aviso) {
+    if (!G.bigWarn) { G.bigWarn = true; G.bigAt = arrivalPoint(G.bigDir); banner('Se acerca una gran oleada', `Llegará desde ${dirName(G.bigDir)} en ${OL.oleadas.aviso} s`, false, 2.4); sfx('horn'); }
+    el.hidden = false; el.classList.add('bigwave');
+    el.innerHTML = `Gran oleada en ${Math.ceil(Math.max(0, G.bigT))} s<small>Desde ${dirName(G.bigDir)} · unos ${bigWaveSize()} enemigos</small>`;
+    if (G.bigAt && Math.random() < dt * 3) ring(G.bigAt[0], G.bigAt[1], 5, 0xff2a55, 0.6);
+  }
+  if (G.bigT <= 0) { el.classList.remove('bigwave'); launchBigWave(); }
+  if (G.bigActive && G.bigActive.launched && G.bigActive.alive <= 0) bigWaveCleared();
 }
 
 /* ---------------- waves ---------------- */
@@ -2166,7 +2232,7 @@ function updateWave(dt) {
   if (G.phase === 'invasion') {
     G.waveTime += dt;
     // nobody wins by waiting behind walls: past a grace time (longer when the horde brings more nests) the swarm gets angrier and angrier
-    updateEvolution(dt); G.pressure = 1;
+    updateEvolution(dt); updateBigWaves(dt); G.pressure = 1;
     G.spreadAcc += dt * G.spreadRate * Math.sqrt(Math.min(ccount, EV.corrupcion?.tope ?? 1e9) + 12) * Math.min(3, G.pressure);
     const steps = Math.floor(G.spreadAcc); G.spreadAcc -= steps; spreadStep(steps);
     if (false) { // fase 4: los nidos los pone updateEvolution según la evolución
@@ -2287,7 +2353,9 @@ function updateEnemies(dt) {
           // walled off from its target? break through the nearest structure. Brutes go for structures anyway.
           const ti2 = tileAt(e.x, e.z), fl = e.target && e.target.flow ? e.target.flow : flow, stuck = ti2 < 0 || fl[ti2] === FLOW_INF;
           const bb = buildings.length ? nearestSolid(e.x, e.z) : null, bd = bb ? Math.hypot(bb.x - e.x, bb.z - e.z) - bb.rad : 99, bl = bb ? bd + bb.rad || 1 : 1;
-          if (bb && bd < e.r + 0.5 && (stuck || e.type === 'brute')) { atB = bb; stop = true; dx = (bb.x - e.x) / bl; dz = (bb.z - e.z) / bl; }
+          const tur = e.raid && buildings.length ? nearestTurret(e.x, e.z) : null, td = tur ? Math.hypot(tur.x - e.x, tur.z - e.z) - tur.rad : 99;
+          if (tur && td < OL.ia.radioTorretas) { const tl = td + tur.rad || 1; dx = (tur.x - e.x) / tl; dz = (tur.z - e.z) / tl; if (td < e.r + 0.5) { atB = tur; stop = true; } }
+          else if (bb && bd < e.r + 0.5 && (stuck || e.type === 'brute' || (e.raid && bb.type === 'wall'))) { atB = bb; stop = true; dx = (bb.x - e.x) / bl; dz = (bb.z - e.z) / bl; }
           else if (bb && ((e.type === 'brute' && bd < 7) || (stuck && bd < 14))) { dx = (bb.x - e.x) / bl; dz = (bb.z - e.z) / bl; }
           else {
             [dx, dz] = steerFlow(e);
@@ -2550,7 +2618,7 @@ function updateHud(dt) {
   hud.rec.textContent = REC.bestWave ? `Récord: horda ${REC.bestWave}` : 'Sin récord todavía';
   const ph = G.building ? ['CONSTRUYENDO', 'calm'] : inGrace() ? [`CALMA ${fmtTime(EV.gracia.duracion - G.waveTime)}`, 'calm'] : G.phase === 'invasion' ? ['INVASIÓN', ''] : G.phase === 'build' ? ['CONSTRUCCIÓN', 'calm'] : G.phase === 'calm' ? ['CALMA', 'calm'] : ['PURIFICANDO', 'purge'];
   hud.phase.textContent = ph[0]; hud.phase.className = 'pill phase ' + ph[1];
-  hud.nestMini.textContent = G.phase !== 'invasion' ? '' : `${nests.length} ${nests.length === 1 ? 'nido' : 'nidos'} · amenaza ${G.wave}`;
+  hud.nestMini.textContent = G.phase !== 'invasion' ? '' : `${nests.length} ${nests.length === 1 ? 'nido' : 'nidos'} · amenaza ${G.wave} · ${G.bigActive ? `oleada ${G.bigN} en curso (${G.bigActive.alive})` : `gran oleada en ${fmtTime(G.bigT)}`}`;
 }
 let toastTimer = null;
 function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200); }
@@ -2580,6 +2648,7 @@ function drawMinimap() {
   mctx.fillStyle = '#ff4b6b'; for (const e of enemies) mctx.fillRect(c + e.x * sc - 1, c + e.z * sc - 1, 2, 2);
   const pulse = 2.5 + Math.sin(G.time * 6) * 1;
   for (const n of nests) { mctx.fillStyle = n.boss ? '#ffb347' : '#ff2a55'; mctx.beginPath(); mctx.arc(c + n.x * sc, c + n.z * sc, pulse + (n.boss ? 1.5 : 0), 0, TAU); mctx.fill(); mctx.strokeStyle = '#000'; mctx.lineWidth = 1; mctx.stroke(); }
+  if (G.bigWarn && G.bigAt && G.bigT > 0) { mctx.strokeStyle = '#ff2a55'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(c + G.bigAt[0] * sc, c + G.bigAt[1] * sc, 5 + pulse, 0, TAU); mctx.stroke(); }
   for (const b of buildings) { mctx.fillStyle = b.type === 'wall' ? '#a08a6a' : b.type === 'trap' ? '#6a6a7a' : '#a8fff0'; const s = b.size; mctx.fillRect(c + b.x * sc - s, c + b.z * sc - s, s * 2, s * 2); }
   for (const k of cores) { const s = k.main ? 4.5 : 3, x = c + k.x * sc, y = c + k.z * sc; mctx.fillStyle = k.hurtT > 0 ? '#ff6b7d' : '#5cf2c8'; mctx.beginPath(); mctx.moveTo(x, y - s); mctx.lineTo(x + s * 0.8, y); mctx.lineTo(x, y + s); mctx.lineTo(x - s * 0.8, y); mctx.fill(); }
   const px = c + P.x * sc, pz = c + P.z * sc; mctx.save(); mctx.translate(px, pz); mctx.rotate(-P.rot + Math.PI);
@@ -2598,6 +2667,7 @@ function updateIndicators() {
     for (const c of cores) if (c.hurtT > 0) marks.push([c.x, c.z, 'core']);
     for (const g of groups) if (g.buried) marks.push([g.ex, g.ez, 'burrow']); else if (g.launched && g.n) marks.push([g.cx, g.cz, 'raid']);
     for (const p of parties) marks.push([p.x, p.z, 'expand']);
+    if (G.bigWarn && G.bigAt && G.bigT > 0) marks.push([G.bigAt[0], G.bigAt[1], 'raid big']);
   }
   for (const [x, z, cls] of marks) {
     if (k >= indPool.length) break;
@@ -3018,6 +3088,13 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); togglePause(true); });
 
 /* ---------------- debug (F1): fase 2 ---------------- */
+addDebugSection('Fase 5 · Ataques y oleadas', [
+  { label: 'Gran oleada en 30 s', fn: () => { if (G.phase !== 'invasion') return 'Empieza la partida primero'; G.waveTime = Math.max(G.waveTime, EV.gracia.duracion); G.bigT = OL.oleadas.aviso + 0.1; return 'Aviso en marcha'; } },
+  { label: 'Gran oleada ya', fn: () => { if (G.phase !== 'invasion') return 'Empieza la partida primero'; launchBigWave(); return `Oleada ${G.bigN}`; } },
+  { label: 'Ataque del nido más cercano', fn: () => { const n = nests.slice().sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; if (!n) return 'No hay nidos'; startRaid(n); return 'Atacan desde ' + n.def.nombre; } },
+  { label: 'Llenar contaminación de los nidos', fn: () => { for (const n of nests) n.poll = n.umbral || 999; return nests.length + ' nidos a punto de atacar'; } },
+  { label: 'Ver estado', fn: () => ({ siguienteOleada: fmtTime(G.bigT), desde: dirName(G.bigDir), tamanoPrevisto: bigWaveSize(), oleadasSuperadas: G.bigN || 0, enCurso: G.bigActive ? G.bigActive.alive : 0, nidos: nests.map((n) => `${n.def.nombre}: ${Math.round(n.poll || 0)}/${Math.round(n.umbral || 0)} contaminación`) }) },
+]);
 addDebugSection('Fase 4 · Evolución y nidos', [
   { label: 'Forzar evolución', input: 'number', placeholder: '0 … 1 (0,5 = 50 %)', fn: (v) => { G.evo = Math.max(0, Math.min(1, +String(v).replace(',', '.') || 0)); return 'Evolución ' + Math.round(G.evo * 100) + ' %'; } },
   { label: '+10 % evolución', fn: () => { G.evo = Math.min(1, G.evo + 0.1); return 'Evolución ' + Math.round(G.evo * 100) + ' %'; } },
