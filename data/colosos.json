@@ -1,0 +1,172 @@
+{
+ "_nota": "Jefes colosales y minijefes. Todos los tiempos en segundos, distancias en metros (1 casilla = 1,4 m). vida y danio crecen con la evolución: x (1 + evolucion x porEvolucion).",
+ "general": {
+  "_nota": "golpeMaximo: ningún golpe quita más de esta fracción de la vida total (para que bombas y remates no los borren de un toque). zoomCamara: la cámara se aleja al pelear contra un coloso.",
+  "golpeMaximo": 0.035,
+  "zoomCamara": 1.35,
+  "zoomMinijefe": 1.12,
+  "vidaPorEvolucion": 2.0,
+  "danioPorEvolucion": 0.8,
+  "barraDistancia": 34
+ },
+ "colosos": [
+  {
+   "id": "ceniza",
+   "nombre": "Devorador de Ceniza",
+   "titulo": "Coloso del anillo 2 · gusano de roca y magma",
+   "forma": "gusano",
+   "anillo": 2,
+   "angulo": 30,
+   "territorio": 15,
+   "persecucion": 1.25,
+   "vida": 6000,
+   "contacto": 22,
+   "colores": { "caparazon": "0x6b625c", "carne": "0x3a2a26", "brillo": "0xff5a1a", "ojos": "0xffb347" },
+   "cuerpo": { "segmentos": 18, "radioCabeza": 2.3, "radioCola": 0.9, "separacion": 1.75, "placas": 3, "pustulas": 0, "mandibulas": 6 },
+   "velocidad": { "patrulla": 3.2, "caza": 6.0, "bajoTierra": 11, "giro": 1.6 },
+   "danioZonas": { "cabeza": 1.3, "cuerpo": 0.8, "pustula": 1.0, "cola": 1.6 },
+   "ataques": [
+    { "tipo": "emboscada", "cd": 9, "peso": 4, "aviso": 1.3, "radio": 5, "danio": 42, "desde": 0 },
+    { "tipo": "aliento", "cd": 6, "peso": 3, "proyectiles": 7, "abanico": 0.9, "velocidad": 13, "danio": 14, "alcance": [4, 22], "desde": 0 },
+    { "tipo": "rastroLava", "cd": 12, "peso": 2, "duracion": 6, "charcos": 8, "radio": 2.0, "dps": 22, "desde": 0 },
+    { "tipo": "lluviaMagma", "cd": 11, "peso": 3, "golpes": 7, "radio": 3, "aviso": 1.4, "danio": 30, "dispersion": 9, "desde": 0.5 }
+   ],
+   "recompensa": { "cofres": 4, "esencia": 450, "ecos": 40, "gemas": 24, "purifica": 16, "trofeo": { "nombre": "Corazón de magma", "danio": 0.12, "vida": 20 } }
+  },
+  {
+   "id": "espinado",
+   "nombre": "Leviatán Espinado",
+   "titulo": "Coloso del anillo 3 · caparazón de púas con pústulas que laten",
+   "forma": "gusano",
+   "anillo": 3,
+   "angulo": 150,
+   "territorio": 17,
+   "persecucion": 1.25,
+   "vida": 10000,
+   "contacto": 26,
+   "colores": { "caparazon": "0x2e2a44", "carne": "0x4a1830", "brillo": "0xff3a8a", "ojos": "0xff5aa0" },
+   "cuerpo": { "segmentos": 22, "radioCabeza": 2.6, "radioCola": 0.8, "separacion": 1.8, "placas": 5, "pustulas": 3, "mandibulas": 4 },
+   "velocidad": { "patrulla": 3.0, "caza": 6.6, "bajoTierra": 12, "giro": 1.4 },
+   "danioZonas": { "cabeza": 1.2, "cuerpo": 0.45, "pustula": 2.2, "cola": 1.0 },
+   "ataques": [
+    { "tipo": "andanada", "cd": 7, "peso": 4, "danio": 12, "velocidad": 12, "porPustula": 2, "desde": 0 },
+    { "tipo": "embestida", "cd": 10, "peso": 3, "aviso": 1.1, "velocidad": 22, "distancia": 26, "danio": 38, "desde": 0 },
+    { "tipo": "emboscada", "cd": 12, "peso": 2, "aviso": 1.2, "radio": 5.5, "danio": 44, "desde": 0 },
+    { "tipo": "enjambre", "cd": 16, "peso": 2, "crias": 6, "tipos": { "crawler": 3, "spitter": 1 }, "desde": 0.4 }
+   ],
+   "recompensa": { "cofres": 5, "esencia": 700, "ecos": 60, "gemas": 30, "purifica": 18, "trofeo": { "nombre": "Púa del Leviatán", "danio": 0.15, "vida": 30 } }
+  },
+  {
+   "id": "estrella",
+   "nombre": "Estrella Abisal",
+   "titulo": "Coloso del anillo 4 · cinco brazos, un ojo en el centro",
+   "forma": "estrella",
+   "anillo": 4,
+   "angulo": 270,
+   "territorio": 18,
+   "persecucion": 1.2,
+   "vida": 15000,
+   "contacto": 24,
+   "colores": { "caparazon": "0x5a3036", "carne": "0x3a1c22", "brillo": "0xff6a5a", "ojos": "0xffd36a" },
+   "cuerpo": { "brazos": 5, "segmentosBrazo": 5, "radioCentro": 3.0, "radioBrazo": 1.35, "separacion": 1.7, "vidaBrazo": 0.12 },
+   "velocidad": { "patrulla": 1.6, "caza": 2.6, "giro": 0.35 },
+   "danioZonas": { "centroConBrazos": 0.3, "porBrazoPerdido": 0.18, "brazo": 1.0 },
+   "ataques": [
+    { "tipo": "golpeBrazo", "cd": 4.5, "peso": 4, "aviso": 1.2, "brazos": [1, 3], "ancho": 3.2, "largo": 15, "danio": 40, "desde": 0 },
+    { "tipo": "giro", "cd": 13, "peso": 2, "duracion": 3.5, "velocidad": 2.6, "danio": 26, "desde": 0 },
+    { "tipo": "esporas", "cd": 8, "peso": 3, "proyectiles": 20, "velocidad": 9, "danio": 12, "espiral": 0, "desde": 0 },
+    { "tipo": "esporas", "cd": 8, "peso": 3, "proyectiles": 36, "velocidad": 9, "danio": 12, "espiral": 1.4, "desde": 0.5 },
+    { "tipo": "enjambre", "cd": 15, "peso": 2, "crias": 5, "tipos": { "crawler": 2, "spitter": 1, "brute": 0.3 }, "desde": 0.3 }
+   ],
+   "recompensa": { "cofres": 6, "esencia": 1000, "ecos": 90, "gemas": 36, "purifica": 20, "trofeo": { "nombre": "Ojo abisal", "danio": 0.2, "vida": 40 } }
+  }
+ ],
+ "minijefes": {
+  "_nota": "Aparecen cada 'intervalo' segundos (de [inicio, final] según la evolución), lejos de ti y van a por ti. Como mucho 'maximo' a la vez. desde = evolución mínima para que salga ese tipo.",
+  "primero": 150,
+  "intervalo": [200, 110],
+  "maximo": 2,
+  "distancia": [24, 32],
+  "tipos": [
+   {
+    "id": "larva",
+    "nombre": "Larva Colosal",
+    "titulo": "Cría de un coloso",
+    "forma": "gusano",
+    "peso": 3,
+    "desde": 0,
+    "vida": 1400,
+    "contacto": 14,
+    "colores": { "caparazon": "0x5e4a40", "carne": "0x3a2428", "brillo": "0xffa040", "ojos": "0xffd36a" },
+    "cuerpo": { "segmentos": 8, "radioCabeza": 1.15, "radioCola": 0.5, "separacion": 0.95, "placas": 2, "pustulas": 0, "mandibulas": 4 },
+    "velocidad": { "patrulla": 4, "caza": 5.4, "bajoTierra": 10, "giro": 2.6 },
+    "danioZonas": { "cabeza": 1.3, "cuerpo": 0.9, "pustula": 1, "cola": 1.3 },
+    "ataques": [
+     { "tipo": "emboscada", "cd": 7, "peso": 3, "aviso": 1.1, "radio": 3.2, "danio": 24, "desde": 0 },
+     { "tipo": "aliento", "cd": 5, "peso": 2, "proyectiles": 3, "abanico": 0.5, "velocidad": 11, "danio": 9, "alcance": [3, 16], "desde": 0 }
+    ],
+    "recompensa": { "cofres": 1, "esencia": 60, "ecos": 8, "gemas": 6, "purifica": 6 }
+   },
+   {
+    "id": "matriarca",
+    "nombre": "Matriarca Escupidora",
+    "titulo": "Lanza ácido desde lejos",
+    "forma": "cuerpo",
+    "modelo": "matriarca",
+    "peso": 3,
+    "desde": 0,
+    "vida": 1600,
+    "radio": 1.7,
+    "contacto": 14,
+    "colores": { "caparazon": "0x2e2a52", "carne": "0x22203a", "brillo": "0xb44cff", "ojos": "0xff2a4a" },
+    "velocidad": { "caza": 2.6, "distancia": 11 },
+    "ataques": [
+     { "tipo": "mortero", "cd": 5, "peso": 3, "golpes": 5, "radio": 2.6, "aviso": 1.3, "danio": 22, "dispersion": 5, "charco": { "duracion": 5, "dps": 14 }, "desde": 0 },
+     { "tipo": "abanico", "cd": 3.5, "peso": 3, "proyectiles": 7, "abanico": 1.0, "velocidad": 10, "danio": 10, "desde": 0 },
+     { "tipo": "enjambre", "cd": 14, "peso": 1, "crias": 4, "tipos": { "spitter": 1 }, "desde": 0.2 }
+    ],
+    "recompensa": { "cofres": 1, "esencia": 70, "ecos": 8, "gemas": 6, "purifica": 6 }
+   },
+   {
+    "id": "ariete",
+    "nombre": "Ariete de Quitina",
+    "titulo": "Embiste tres veces y se queda aturdido",
+    "forma": "cuerpo",
+    "modelo": "ariete",
+    "peso": 3,
+    "desde": 0.1,
+    "vida": 2200,
+    "radio": 1.9,
+    "contacto": 18,
+    "colores": { "caparazon": "0x4a3a2a", "carne": "0x2a1a14", "brillo": "0xffd36a", "ojos": "0xff2a4a" },
+    "velocidad": { "caza": 3.4, "distancia": 0 },
+    "ataques": [
+     { "tipo": "cargas", "cd": 6, "peso": 4, "veces": 3, "aviso": 0.8, "velocidad": 20, "distancia": 14, "danio": 28, "aturdido": 2.6, "multAturdido": 2.0, "desde": 0 },
+     { "tipo": "pisoton", "cd": 4, "peso": 2, "aviso": 0.9, "radio": 5, "danio": 22, "alcance": [0, 6], "desde": 0 }
+    ],
+    "recompensa": { "cofres": 1, "esencia": 80, "ecos": 10, "gemas": 7, "purifica": 6 }
+   },
+   {
+    "id": "tejedora",
+    "nombre": "Tejedora del Vacío",
+    "titulo": "Se teletransporta y teje espirales",
+    "forma": "cuerpo",
+    "modelo": "tejedora",
+    "peso": 2,
+    "desde": 0.25,
+    "vida": 1800,
+    "radio": 1.5,
+    "flota": true,
+    "contacto": 12,
+    "colores": { "caparazon": "0x1a1430", "carne": "0x2a1a4a", "brillo": "0x7a5cff", "ojos": "0xe0d0ff" },
+    "velocidad": { "caza": 3.0, "distancia": 8 },
+    "ataques": [
+     { "tipo": "parpadeo", "cd": 5, "peso": 2, "distancia": [5, 8], "danio": 18, "radio": 3, "desde": 0 },
+     { "tipo": "esporas", "cd": 4.5, "peso": 3, "proyectiles": 24, "velocidad": 8, "danio": 9, "espiral": 1.8, "desde": 0 },
+     { "tipo": "grietas", "cd": 9, "peso": 2, "cantidad": 4, "radio": 2.4, "aviso": 1.0, "duracion": 5, "dps": 16, "dispersion": 6, "desde": 0 }
+    ],
+    "recompensa": { "cofres": 1, "esencia": 80, "ecos": 10, "gemas": 7, "purifica": 6 }
+   }
+  ]
+ }
+}
