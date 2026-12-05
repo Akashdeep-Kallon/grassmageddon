@@ -17,20 +17,22 @@ export function initLoadoutHud(iconURL) {
 }
 
 const tip = (name, desc) => `${name}${desc ? '\n' + desc : ''}`;
+const src = (n) => (n && n.includes('/') ? n : icon(n));
+const rar = (o) => (o && o.rar !== undefined ? ` rar r${o.rar}` : '');
 
 /** weapon: { name, icon, level, clase, desc } · relic / accessories: { name, icon, level, desc } · items: [{ name, icon, n, max, desc }] */
 export function renderLoadoutHud(L, { weapon, relic, accessories = [], items = [] }) {
   // arma + definitivo
   el.wpSlot.classList.toggle('empty', !weapon);
   if (weapon) {
-    el.wpIco.src = icon(weapon.icon); el.wpIco.hidden = false;
+    el.wpIco.src = src(weapon.icon); el.wpSlot.className = 'slot weapon' + rar(weapon); el.wpClass.style.color = weapon.clsColor || ''; el.wpIco.hidden = false;
     el.wpLv.textContent = weapon.level ?? ''; el.wpName.textContent = weapon.name; el.wpClass.textContent = weapon.clase || '';
     el.wpCard.title = tip(weapon.name, weapon.desc);
   } else { el.wpIco.hidden = true; el.wpName.textContent = 'Sin arma'; el.wpClass.textContent = ''; }
 
   // reliquia
-  el.relic.className = 'slot relic' + (relic ? '' : ' empty');
-  el.relic.innerHTML = relic ? `<img src="${icon(relic.icon)}" alt="">` : '';
+  el.relic.className = 'slot relic' + (relic ? rar(relic) + (relic.off ? ' off' : '') : ' empty');
+  el.relic.innerHTML = relic ? `<img src="${src(relic.icon)}" alt="">` : '';
   el.relic.title = relic ? tip(relic.name, relic.desc) : 'Reliquia: vacía';
 
   // accesorios: abiertos, vacíos y bloqueados
@@ -39,7 +41,7 @@ export function renderLoadoutHud(L, { weapon, relic, accessories = [], items = [
   for (let k = 0; k < max; k++) {
     const d = document.createElement('div'), a = accessories[k];
     if (k >= L.accSlots) { d.className = 'slot locked'; d.title = `Ranura ${k + 1} bloqueada\n${lockedReason(k + 1)}`; }
-    else if (a) { d.className = 'slot'; d.innerHTML = `<img src="${icon(a.icon)}" alt="">${a.level > 1 ? `<span class="lv">${a.level}</span>` : ''}`; d.title = tip(a.name, a.desc); }
+    else if (a) { d.className = 'slot' + rar(a) + (a.off ? ' off' : ''); d.innerHTML = `<img src="${src(a.icon)}" alt="">${a.level > 1 ? `<span class="lv">${a.level}</span>` : ''}`; d.title = tip(a.name, a.desc); }
     else { d.className = 'slot empty'; d.title = `Ranura ${k + 1}: vacía`; }
     el.acc.appendChild(d);
   }
@@ -51,7 +53,7 @@ export function renderLoadoutHud(L, { weapon, relic, accessories = [], items = [
     const d = document.createElement('div');
     d.className = 'slot ability-slot' + (h.id ? '' : ' locked');
     d.dataset.key = h.tecla;
-    d.innerHTML = `${h.id ? `<img src="${icon(h.icono)}" alt=""><span class="cd"></span>` : ''}<kbd>${h.etiqueta}</kbd>`;
+    d.innerHTML = `${h.id ? `<img src="${src(h.icono)}" alt=""><span class="cd"></span><b class="chg"></b>` : ''}<kbd>${h.etiqueta}</kbd>`;
     d.title = h.id ? `${h.nombre} (${h.etiqueta})` : `Habilidad por desbloquear (${h.etiqueta})`;
     el.abil.appendChild(d);
   }
@@ -62,7 +64,7 @@ export function renderLoadoutHud(L, { weapon, relic, accessories = [], items = [
 }
 
 /** Barras que cambian cada fotograma: definitivo y recargas. cds: { [abilityId]: [restante, total] } */
-export function updateLoadoutHud(L, cds) {
+export function updateLoadoutHud(L, cds, charges = {}) {
   const p = ultPct(L), ready = ultReady(L);
   el.ultFill.style.transform = `scaleX(${p})`;
   el.ultLabel.textContent = ready ? '¡Definitivo listo!' : `Definitivo ${Math.floor(p * 100)}%`;
@@ -70,5 +72,6 @@ export function updateLoadoutHud(L, cds) {
   for (const d of el.abil.children) {
     const h = L.abilities.find((a) => a.tecla === d.dataset.key), cd = h && cds[h.id];
     const c = d.querySelector('.cd'); if (c && cd) c.style.setProperty('--p', cd[1] ? cd[0] / cd[1] : 0);
+    const ch = d.querySelector('.chg'); if (ch && h) { const n = charges[h.id]; ch.textContent = n > 1 ? n : ''; }
   }
 }

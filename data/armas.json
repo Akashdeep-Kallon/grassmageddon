@@ -1,0 +1,1329 @@
+{
+ "_nota": "Armas del PDF (daño base de Terraria x escalaDanio de clases.json). cd = segundos entre ataques. Los parámetros que faltan usan los de ataques.json.",
+ "lista": [
+  {
+   "id": "espada_cobre",
+   "nombre": "Espada corta de cobre",
+   "original": "Copper Shortsword",
+   "clase": "melee",
+   "rareza": 0,
+   "danio": 5,
+   "ataque": "estocada",
+   "icono": "broadsword",
+   "efecto": "Arma inicial, sin efecto",
+   "definitivo": {
+    "tipo": "torbellino",
+    "nombre": "Remolino de cobre"
+   },
+   "cd": 0.32,
+   "genero": "f"
+  },
+  {
+   "id": "espadon_hierro",
+   "nombre": "Espadón de hierro",
+   "original": "Iron Broadsword",
+   "clase": "melee",
+   "rareza": 0,
+   "danio": 10,
+   "ataque": "barrido",
+   "icono": "broadsword",
+   "efecto": "Sin efecto",
+   "definitivo": {
+    "tipo": "torbellino",
+    "nombre": "Remolino de acero"
+   },
+   "cd": 0.6,
+   "genero": "m"
+  },
+  {
+   "id": "bumeran",
+   "nombre": "Bumerán encantado",
+   "original": "Enchanted Boomerang",
+   "clase": "melee",
+   "rareza": 0,
+   "danio": 13,
+   "ataque": "proyectil",
+   "icono": "boomerang",
+   "efecto": "Atraviesa enemigos a la ida y a la vuelta",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Tormenta de bumeranes",
+    "n": 10,
+    "vuelve": true,
+    "perfora": 99
+   },
+   "cd": 0.9,
+   "vuelve": true,
+   "perfora": 99,
+   "vel": 14,
+   "vida": 1.2,
+   "genero": "m"
+  },
+  {
+   "id": "muramasa",
+   "nombre": "Muramasa",
+   "original": "Muramasa",
+   "clase": "melee",
+   "rareza": 1,
+   "danio": 19,
+   "ataque": "barrido",
+   "icono": "katana",
+   "efecto": "Velocidad de ataque muy alta",
+   "definitivo": {
+    "tipo": "torbellino",
+    "nombre": "Mil cortes",
+    "duracion": 3.5
+   },
+   "cd": 0.26,
+   "radio": 2.4,
+   "genero": "f"
+  },
+  {
+   "id": "hoja_hierba",
+   "nombre": "Hoja de hierba",
+   "original": "Blade of Grass",
+   "clase": "melee",
+   "rareza": 1,
+   "danio": 28,
+   "ataque": "barrido",
+   "icono": "grass",
+   "efecto": "Puede envenenar",
+   "definitivo": {
+    "tipo": "torbellino",
+    "nombre": "Zarzal venenoso",
+    "estado": "veneno"
+   },
+   "cd": 0.55,
+   "estado": "veneno",
+   "probEstado": 0.3,
+   "genero": "f"
+  },
+  {
+   "id": "volcan",
+   "nombre": "Volcán",
+   "original": "Fiery Greatsword",
+   "clase": "melee",
+   "rareza": 2,
+   "danio": 36,
+   "ataque": "barrido",
+   "icono": "flame-spin",
+   "efecto": "Prende fuego",
+   "definitivo": {
+    "tipo": "nova",
+    "nombre": "Erupción",
+    "estado": "fuego",
+    "radio": 9
+   },
+   "cd": 0.8,
+   "radio": 3.4,
+   "estado": "fuego",
+   "probEstado": 0.5,
+   "genero": "m"
+  },
+  {
+   "id": "filo_noche",
+   "nombre": "Filo de la noche",
+   "original": "Night's Edge",
+   "clase": "melee",
+   "rareza": 2,
+   "danio": 42,
+   "ataque": "barrido",
+   "icono": "curvy-knife",
+   "efecto": "El tajo atraviesa enemigos",
+   "definitivo": {
+    "tipo": "oleadaRayos",
+    "nombre": "Noche cerrada",
+    "n": 8
+   },
+   "cd": 0.6,
+   "extra": {
+    "tipo": "proyectil",
+    "danio": 0.6,
+    "perfora": 99,
+    "vel": 16,
+    "vida": 0.7
+   },
+   "genero": "m"
+  },
+  {
+   "id": "excalibur",
+   "nombre": "Excalibur",
+   "original": "Excalibur",
+   "clase": "melee",
+   "rareza": 3,
+   "danio": 72,
+   "ataque": "barrido",
+   "icono": "ancient-sword",
+   "efecto": "Golpe doble por ataque",
+   "definitivo": {
+    "tipo": "oleadaRayos",
+    "nombre": "Juicio sagrado",
+    "n": 10
+   },
+   "cd": 0.6,
+   "golpes": 2,
+   "extra": {
+    "tipo": "proyectil",
+    "danio": 0.5,
+    "perfora": 99,
+    "vel": 18,
+    "vida": 0.7
+   },
+   "genero": "f"
+  },
+  {
+   "id": "hoja_terra",
+   "nombre": "Hoja Terra",
+   "original": "Terra Blade",
+   "clase": "melee",
+   "rareza": 4,
+   "danio": 95,
+   "ataque": "barrido",
+   "icono": "sword-brandish",
+   "efecto": "Dispara un rayo perforante de largo alcance",
+   "definitivo": {
+    "tipo": "oleadaRayos",
+    "nombre": "Oleada Terra",
+    "n": 14
+   },
+   "cd": 0.55,
+   "extra": {
+    "tipo": "proyectil",
+    "danio": 0.8,
+    "perfora": 99,
+    "vel": 24,
+    "vida": 1.4
+   },
+   "genero": "f"
+  },
+  {
+   "id": "flairon",
+   "nombre": "Flairón",
+   "original": "Flairon",
+   "clase": "melee",
+   "rareza": 4,
+   "danio": 66,
+   "ataque": "barrido",
+   "icono": "flail",
+   "efecto": "Suelta burbujas que persiguen enemigos",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Tifón de burbujas",
+    "n": 16,
+    "guiado": true
+   },
+   "cd": 0.7,
+   "radio": 3.0,
+   "extra": {
+    "tipo": "proyectil",
+    "danio": 0.5,
+    "n": 2,
+    "guiado": true,
+    "vel": 10,
+    "vida": 2
+   },
+   "genero": "m"
+  },
+  {
+   "id": "ira_estelar",
+   "nombre": "Ira estelar",
+   "original": "Star Wrath",
+   "clase": "melee",
+   "rareza": 5,
+   "danio": 110,
+   "ataque": "barrido",
+   "icono": "falling-star",
+   "efecto": "Hace caer estrellas sobre el objetivo",
+   "definitivo": {
+    "tipo": "lluvia",
+    "nombre": "Lluvia de estrellas",
+    "n": 30,
+    "radio": 12
+   },
+   "cd": 0.6,
+   "extra": {
+    "tipo": "lluvia",
+    "danio": 0.6,
+    "n": 2
+   },
+   "genero": "f"
+  },
+  {
+   "id": "miaumiau",
+   "nombre": "Miaumiau",
+   "original": "Meowmere",
+   "clase": "melee",
+   "rareza": 5,
+   "danio": 200,
+   "ataque": "barrido",
+   "icono": "cat",
+   "efecto": "Lanza gatos arcoíris que rebotan",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Desfile felino",
+    "n": 20,
+    "rebotes": 3
+   },
+   "cd": 0.6,
+   "extra": {
+    "tipo": "proyectil",
+    "danio": 0.5,
+    "rebotes": 3,
+    "vel": 16,
+    "vida": 1.6
+   },
+   "genero": "m"
+  },
+  {
+   "id": "cenit",
+   "nombre": "Cénit",
+   "original": "Zenith",
+   "clase": "melee",
+   "rareza": 5,
+   "danio": 190,
+   "ataque": "proyectil",
+   "icono": "crossed-swords",
+   "efecto": "Lanza copias fantasma de espadas; arma final",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Cénit absoluto",
+    "n": 36,
+    "guiado": true,
+    "perfora": 5
+   },
+   "cd": 0.45,
+   "n": 3,
+   "guiado": true,
+   "perfora": 3,
+   "vel": 18,
+   "vida": 1.4,
+   "genero": "m"
+  },
+  {
+   "id": "arco_madera",
+   "nombre": "Arco de madera",
+   "original": "Wooden Bow",
+   "clase": "ranged",
+   "rareza": 0,
+   "danio": 4,
+   "ataque": "proyectil",
+   "icono": "pocket-bow",
+   "efecto": "Sin efecto",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Andanada",
+    "n": 16
+   },
+   "cd": 0.55,
+   "vel": 20,
+   "genero": "m"
+  },
+  {
+   "id": "pistola_chispa",
+   "nombre": "Pistola de chispa",
+   "original": "Flintlock Pistol",
+   "clase": "ranged",
+   "rareza": 0,
+   "danio": 10,
+   "ataque": "proyectil",
+   "icono": "revolver",
+   "efecto": "Sin efecto",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Cargador vaciado",
+    "n": 16
+   },
+   "cd": 0.7,
+   "vel": 26,
+   "genero": "f"
+  },
+  {
+   "id": "minitiburon",
+   "nombre": "Minitiburón",
+   "original": "Minishark",
+   "clase": "ranged",
+   "rareza": 1,
+   "danio": 6,
+   "ataque": "proyectil",
+   "icono": "minigun",
+   "efecto": "Cadencia muy alta; 33% de proyectil extra gratis",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Ráfaga eterna",
+    "n": 24
+   },
+   "cd": 0.11,
+   "vel": 26,
+   "gratis": 0.33,
+   "genero": "m"
+  },
+  {
+   "id": "escopeta",
+   "nombre": "Escopeta",
+   "original": "Boomstick",
+   "clase": "ranged",
+   "rareza": 1,
+   "danio": 14,
+   "ataque": "proyectil",
+   "icono": "shotgun",
+   "efecto": "Daño en cono a corta distancia",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Cartuchos al aire",
+    "n": 24
+   },
+   "cd": 1.0,
+   "n": 4,
+   "apertura": 0.5,
+   "vel": 22,
+   "vida": 0.4,
+   "genero": "f"
+  },
+  {
+   "id": "furia_fundida",
+   "nombre": "Furia fundida",
+   "original": "Molten Fury",
+   "clase": "ranged",
+   "rareza": 2,
+   "danio": 29,
+   "ataque": "proyectil",
+   "icono": "high-shot",
+   "efecto": "Las flechas prenden fuego",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Lluvia de brasas",
+    "n": 20,
+    "estado": "fuego"
+   },
+   "cd": 0.55,
+   "vel": 22,
+   "estado": "fuego",
+   "probEstado": 0.5,
+   "genero": "f"
+  },
+  {
+   "id": "fenix",
+   "nombre": "Fénix",
+   "original": "Phoenix Blaster",
+   "clase": "ranged",
+   "rareza": 2,
+   "danio": 24,
+   "ataque": "proyectil",
+   "icono": "winged-sword",
+   "efecto": "Cadencia y velocidad de proyectil altas",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Fénix renacido",
+    "n": 24,
+    "estado": "fuego"
+   },
+   "cd": 0.3,
+   "vel": 32,
+   "genero": "m"
+  },
+  {
+   "id": "canon_estelar",
+   "nombre": "Cañón estelar",
+   "original": "Star Cannon",
+   "clase": "ranged",
+   "rareza": 2,
+   "danio": 55,
+   "ataque": "proyectil",
+   "icono": "cannon",
+   "efecto": "Proyectil perforante",
+   "definitivo": {
+    "tipo": "lluvia",
+    "nombre": "Bombardeo estelar",
+    "n": 24,
+    "radio": 11
+   },
+   "cd": 1.0,
+   "perfora": 99,
+   "vel": 18,
+   "genero": "m"
+  },
+  {
+   "id": "megatiburon",
+   "nombre": "Megatiburón",
+   "original": "Megashark",
+   "clase": "ranged",
+   "rareza": 3,
+   "danio": 25,
+   "ataque": "proyectil",
+   "icono": "bullets",
+   "efecto": "50% de proyectil extra gratis",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Muro de plomo",
+    "n": 32
+   },
+   "cd": 0.09,
+   "vel": 28,
+   "gratis": 0.5,
+   "genero": "m"
+  },
+  {
+   "id": "arco_dedalo",
+   "nombre": "Arco tormenta de Dédalo",
+   "original": "Daedalus Stormbow",
+   "clase": "ranged",
+   "rareza": 3,
+   "danio": 42,
+   "ataque": "lluvia",
+   "icono": "bow-arrow",
+   "efecto": "Las flechas caen del cielo sobre el objetivo",
+   "definitivo": {
+    "tipo": "lluvia",
+    "nombre": "Diluvio de flechas",
+    "n": 40,
+    "radio": 12
+   },
+   "cd": 0.7,
+   "n": 3,
+   "genero": "m"
+  },
+  {
+   "id": "tsunami",
+   "nombre": "Tsunami",
+   "original": "Tsunami",
+   "clase": "ranged",
+   "rareza": 4,
+   "danio": 60,
+   "ataque": "proyectil",
+   "icono": "arrow-flights",
+   "efecto": "Gran área frontal (abanico de 5 flechas)",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Marea de flechas",
+    "n": 36,
+    "estado": "agua"
+   },
+   "cd": 0.8,
+   "n": 5,
+   "apertura": 0.6,
+   "vel": 22,
+   "genero": "m"
+  },
+  {
+   "id": "canon_cadena",
+   "nombre": "Cañón en cadena",
+   "original": "Chain Gun",
+   "clase": "ranged",
+   "rareza": 4,
+   "danio": 31,
+   "ataque": "proyectil",
+   "icono": "heavy-bullets",
+   "efecto": "Cadencia extrema; 50% de proyectil extra gratis",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Tormenta de balas",
+    "n": 40
+   },
+   "cd": 0.06,
+   "vel": 30,
+   "gratis": 0.5,
+   "apertura": 0.1,
+   "genero": "m"
+  },
+  {
+   "id": "francotirador",
+   "nombre": "Rifle de francotirador",
+   "original": "Sniper Rifle",
+   "clase": "ranged",
+   "rareza": 4,
+   "danio": 185,
+   "ataque": "proyectil",
+   "icono": "arrow-scope",
+   "efecto": "Mucho daño por disparo y mucho alcance",
+   "definitivo": {
+    "tipo": "rayoGigante",
+    "nombre": "Disparo perfecto",
+    "duracion": 0.4
+   },
+   "cd": 1.6,
+   "vel": 44,
+   "vida": 1.0,
+   "perfora": 1,
+   "alcance": 26,
+   "genero": "m"
+  },
+  {
+   "id": "fantasma",
+   "nombre": "Fantasma",
+   "original": "Phantasm",
+   "clase": "ranged",
+   "rareza": 5,
+   "danio": 50,
+   "ataque": "proyectil",
+   "icono": "fairy-wand",
+   "efecto": "Añade flechas fantasma; 66% de proyectil extra gratis",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Hueste fantasma",
+    "n": 40,
+    "guiado": true
+   },
+   "cd": 0.4,
+   "n": 2,
+   "vel": 26,
+   "gratis": 0.66,
+   "genero": "m"
+  },
+  {
+   "id": "sdmg",
+   "nombre": "S.D.M.G.",
+   "original": "S.D.M.G.",
+   "clase": "ranged",
+   "rareza": 5,
+   "danio": 77,
+   "ataque": "proyectil",
+   "icono": "space-suit",
+   "efecto": "66% de proyectil extra gratis",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Delfín definitivo",
+    "n": 48
+   },
+   "cd": 0.08,
+   "vel": 32,
+   "gratis": 0.66,
+   "genero": "m"
+  },
+  {
+   "id": "vortice",
+   "nombre": "Golpeador de vórtice",
+   "original": "Vortex Beater",
+   "clase": "ranged",
+   "rareza": 5,
+   "danio": 50,
+   "ataque": "proyectil",
+   "icono": "vortex",
+   "efecto": "Lanza cohetes cada pocos disparos; 66% de proyectil extra gratis",
+   "definitivo": {
+    "tipo": "lluvia",
+    "nombre": "Salva de cohetes",
+    "n": 30,
+    "radio": 12
+   },
+   "cd": 0.1,
+   "vel": 28,
+   "gratis": 0.66,
+   "cohete": {
+    "cada": 6,
+    "radio": 2.4,
+    "danio": 1.5
+   },
+   "genero": "m"
+  },
+  {
+   "id": "varita_chispas",
+   "nombre": "Varita de chispas",
+   "original": "Wand of Sparking",
+   "clase": "magic",
+   "rareza": 0,
+   "danio": 9,
+   "ataque": "proyectil",
+   "icono": "orb-wand",
+   "efecto": "Prende fuego",
+   "definitivo": {
+    "tipo": "nova",
+    "nombre": "Hoguera",
+    "estado": "fuego"
+   },
+   "cd": 0.5,
+   "vel": 16,
+   "estado": "fuego",
+   "probEstado": 0.6,
+   "genero": "f"
+  },
+  {
+   "id": "baculo_amatista",
+   "nombre": "Báculo de amatista",
+   "original": "Amethyst Staff",
+   "clase": "magic",
+   "rareza": 0,
+   "danio": 17,
+   "ataque": "proyectil",
+   "icono": "crystal-wand",
+   "efecto": "Sin efecto",
+   "definitivo": {
+    "tipo": "tormenta",
+    "nombre": "Tormenta de amatista",
+    "n": 20
+   },
+   "cd": 0.6,
+   "vel": 18,
+   "genero": "m"
+  },
+  {
+   "id": "espina_vil",
+   "nombre": "Espina vil",
+   "original": "Vilethorn",
+   "clase": "magic",
+   "rareza": 1,
+   "danio": 10,
+   "ataque": "rayo",
+   "icono": "thorny-vine",
+   "efecto": "Atraviesa todo lo que hay en la línea",
+   "definitivo": {
+    "tipo": "rayoGigante",
+    "nombre": "Zarza infinita",
+    "duracion": 2
+   },
+   "cd": 0.9,
+   "largo": 7,
+   "estado": "veneno",
+   "probEstado": 0.2,
+   "genero": "f"
+  },
+  {
+   "id": "rayo_agua",
+   "nombre": "Rayo de agua",
+   "original": "Water Bolt",
+   "clase": "magic",
+   "rareza": 1,
+   "danio": 19,
+   "ataque": "proyectil",
+   "icono": "water-bolt",
+   "efecto": "Rebota en paredes y enemigos",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Geiser",
+    "n": 18,
+    "rebotes": 4,
+    "estado": "agua"
+   },
+   "cd": 0.7,
+   "vel": 14,
+   "rebotes": 4,
+   "vida": 2,
+   "estado": "agua",
+   "probEstado": 0.5,
+   "genero": "m"
+  },
+  {
+   "id": "misil_magico",
+   "nombre": "Misil mágico",
+   "original": "Magic Missile",
+   "clase": "magic",
+   "rareza": 1,
+   "danio": 22,
+   "ataque": "proyectil",
+   "icono": "missile-swarm",
+   "efecto": "Persigue al objetivo",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Enjambre arcano",
+    "n": 20,
+    "guiado": true
+   },
+   "cd": 0.8,
+   "vel": 12,
+   "guiado": true,
+   "vida": 2,
+   "genero": "m"
+  },
+  {
+   "id": "pistola_espacial",
+   "nombre": "Pistola espacial",
+   "original": "Space Gun",
+   "clase": "magic",
+   "rareza": 1,
+   "danio": 17,
+   "ataque": "proyectil",
+   "icono": "ray-gun",
+   "efecto": "Cadencia alta",
+   "definitivo": {
+    "tipo": "rayoGigante",
+    "nombre": "Láser orbital",
+    "duracion": 2
+   },
+   "cd": 0.22,
+   "vel": 30,
+   "genero": "f"
+  },
+  {
+   "id": "guadana_demoniaca",
+   "nombre": "Guadaña demoníaca",
+   "original": "Demon Scythe",
+   "clase": "magic",
+   "rareza": 2,
+   "danio": 30,
+   "ataque": "proyectil",
+   "icono": "scythe",
+   "efecto": "Atraviesa y acelera en vuelo",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Danza de guadañas",
+    "n": 16,
+    "perfora": 99
+   },
+   "cd": 0.9,
+   "vel": 6,
+   "acelera": 26,
+   "perfora": 99,
+   "vida": 1.5,
+   "genero": "f"
+  },
+  {
+   "id": "flor_fuego",
+   "nombre": "Flor de fuego",
+   "original": "Flower of Fire",
+   "clase": "magic",
+   "rareza": 2,
+   "danio": 48,
+   "ataque": "proyectil",
+   "icono": "flower-emblem",
+   "efecto": "Rebota y prende fuego",
+   "definitivo": {
+    "tipo": "nova",
+    "nombre": "Jardín ardiente",
+    "estado": "fuego",
+    "radio": 9
+   },
+   "cd": 0.8,
+   "vel": 14,
+   "rebotes": 2,
+   "estado": "fuego",
+   "probEstado": 0.6,
+   "vida": 1.8,
+   "genero": "f"
+  },
+  {
+   "id": "tormenta_cristal",
+   "nombre": "Tormenta de cristal",
+   "original": "Crystal Storm",
+   "clase": "magic",
+   "rareza": 3,
+   "danio": 31,
+   "ataque": "proyectil",
+   "icono": "crystal-bars",
+   "efecto": "Los fragmentos rebotan",
+   "definitivo": {
+    "tipo": "tormenta",
+    "nombre": "Tormenta de cristal",
+    "n": 30
+   },
+   "cd": 0.13,
+   "vel": 22,
+   "rebotes": 1,
+   "apertura": 0.25,
+   "genero": "f"
+  },
+  {
+   "id": "lluvia_dorada",
+   "nombre": "Lluvia dorada",
+   "original": "Golden Shower",
+   "clase": "magic",
+   "rareza": 3,
+   "danio": 30,
+   "ataque": "proyectil",
+   "icono": "drop",
+   "efecto": "Icor: reduce la defensa del enemigo",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Diluvio de icor",
+    "n": 30,
+    "estado": "icor"
+   },
+   "cd": 0.25,
+   "n": 3,
+   "apertura": 0.3,
+   "vel": 16,
+   "vida": 0.7,
+   "estado": "icor",
+   "probEstado": 1,
+   "genero": "f"
+  },
+  {
+   "id": "varita_arcoiris",
+   "nombre": "Varita arcoíris",
+   "original": "Rainbow Rod",
+   "clase": "magic",
+   "rareza": 3,
+   "danio": 53,
+   "ataque": "proyectil",
+   "icono": "rainbow-star",
+   "efecto": "Orbe guiado que deja un rastro que daña",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Arcoíris",
+    "n": 20,
+    "guiado": true
+   },
+   "cd": 0.9,
+   "vel": 10,
+   "guiado": true,
+   "vida": 2.5,
+   "perfora": 3,
+   "genero": "f"
+  },
+  {
+   "id": "tifon_cuchillas",
+   "nombre": "Tifón de cuchillas",
+   "original": "Razorblade Typhoon",
+   "clase": "magic",
+   "rareza": 4,
+   "danio": 50,
+   "ataque": "proyectil",
+   "icono": "spinning-blades",
+   "efecto": "Cuchillas que buscan enemigos solas",
+   "definitivo": {
+    "tipo": "andanada",
+    "nombre": "Tifón",
+    "n": 30,
+    "guiado": true,
+    "perfora": 3
+   },
+   "cd": 0.7,
+   "n": 3,
+   "guiado": true,
+   "vel": 14,
+   "vida": 2,
+   "perfora": 2,
+   "genero": "m"
+  },
+  {
+   "id": "rayo_calorico",
+   "nombre": "Rayo calórico",
+   "original": "Heat Ray",
+   "clase": "magic",
+   "rareza": 4,
+   "danio": 80,
+   "ataque": "rayo",
+   "icono": "laser-blast",
+   "efecto": "Atraviesa enemigos",
+   "definitivo": {
+    "tipo": "rayoGigante",
+    "nombre": "Rayo solar",
+    "duracion": 3
+   },
+   "cd": 0.45,
+   "largo": 12,
+   "estado": "fuego",
+   "probEstado": 0.2,
+   "genero": "m"
+  },
+  {
+   "id": "esfera_magnetica",
+   "nombre": "Esfera magnética",
+   "original": "Magnet Sphere",
+   "clase": "magic",
+   "rareza": 4,
+   "danio": 48,
+   "ataque": "aura",
+   "icono": "magnet-blast",
+   "efecto": "Electrocuta a los enemigos cercanos",
+   "definitivo": {
+    "tipo": "tormenta",
+    "nombre": "Campo magnético",
+    "n": 40
+   },
+   "cd": 2.6,
+   "duracion": 4,
+   "radio": 5,
+   "estado": "rayo",
+   "probEstado": 0.25,
+   "genero": "f"
+  },
+  {
+   "id": "ultimo_prisma",
+   "nombre": "Último prisma",
+   "original": "Last Prism",
+   "clase": "magic",
+   "rareza": 5,
+   "danio": 100,
+   "ataque": "rayo",
+   "icono": "prism",
+   "efecto": "El daño sube cuanto más tiempo dispara",
+   "definitivo": {
+    "tipo": "rayoGigante",
+    "nombre": "Prisma definitivo",
+    "duracion": 4,
+    "ancho": 3
+   },
+   "cd": 0.12,
+   "largo": 14,
+   "rampa": true,
+   "genero": "m"
+  },
+  {
+   "id": "llamarada_lunar",
+   "nombre": "Llamarada lunar",
+   "original": "Lunar Flare",
+   "clase": "magic",
+   "rareza": 5,
+   "danio": 90,
+   "ataque": "lluvia",
+   "icono": "moon-orbit",
+   "efecto": "Bolas de energía caen sobre el objetivo",
+   "definitivo": {
+    "tipo": "lluvia",
+    "nombre": "Eclipse",
+    "n": 40,
+    "radio": 13
+   },
+   "cd": 0.5,
+   "n": 3,
+   "genero": "f"
+  },
+  {
+   "id": "llamarada_nebulosa",
+   "nombre": "Llamarada de nebulosa",
+   "original": "Nebula Blaze",
+   "clase": "magic",
+   "rareza": 5,
+   "danio": 75,
+   "ataque": "proyectil",
+   "icono": "spiral-bloom",
+   "efecto": "Probabilidad de una explosión enorme",
+   "definitivo": {
+    "tipo": "nova",
+    "nombre": "Supernova",
+    "radio": 11
+   },
+   "cd": 0.6,
+   "guiado": true,
+   "vel": 16,
+   "vida": 1.8,
+   "explosion": {
+    "prob": 0.15,
+    "radio": 3.2
+   },
+   "genero": "f"
+  },
+  {
+   "id": "baston_pinzon",
+   "nombre": "Bastón de pinzón",
+   "original": "Finch Staff",
+   "clase": "summon",
+   "rareza": 0,
+   "danio": 7,
+   "ataque": "esbirro",
+   "icono": "bird-twitter",
+   "efecto": "Un pinzón que se lanza contra los enemigos",
+   "definitivo": {
+    "tipo": "invocacion",
+    "nombre": "Bandada",
+    "duracion": 12
+   },
+   "esbirro": {
+    "tipo": "embiste",
+    "vel": 9,
+    "color": 16765802
+   },
+   "genero": "m"
+  },
+  {
+   "id": "latigo_cuero",
+   "nombre": "Látigo de cuero",
+   "original": "Leather Whip",
+   "clase": "summon",
+   "rareza": 0,
+   "danio": 10,
+   "ataque": "latigo",
+   "icono": "whiplash",
+   "efecto": "Marca: +4 de daño de esbirros contra el objetivo",
+   "definitivo": {
+    "tipo": "latigazo",
+    "nombre": "Latigazo circular"
+   },
+   "cd": 0.7,
+   "largo": 5,
+   "marca": {
+    "danio": 4
+   },
+   "genero": "f"
+  },
+  {
+   "id": "baston_avispon",
+   "nombre": "Bastón de avispón",
+   "original": "Hornet Staff",
+   "clase": "summon",
+   "rareza": 1,
+   "danio": 9,
+   "ataque": "esbirro",
+   "icono": "wasp-sting",
+   "efecto": "Avispón que dispara aguijones venenosos",
+   "definitivo": {
+    "tipo": "invocacion",
+    "nombre": "Colmena",
+    "duracion": 12
+   },
+   "esbirro": {
+    "tipo": "dispara",
+    "vel": 8,
+    "color": 16756736,
+    "estado": "veneno"
+   },
+   "genero": "m"
+  },
+  {
+   "id": "snapthorn",
+   "nombre": "Látigo espino",
+   "original": "Snapthorn",
+   "clase": "summon",
+   "rareza": 1,
+   "danio": 18,
+   "ataque": "latigo",
+   "icono": "thorny-tentacle",
+   "efecto": "Envenena al objetivo",
+   "definitivo": {
+    "tipo": "latigazo",
+    "nombre": "Espinas en espiral",
+    "estado": "veneno"
+   },
+   "cd": 0.7,
+   "largo": 5.5,
+   "estado": "veneno",
+   "probEstado": 1,
+   "marca": {
+    "danio": 2
+   },
+   "genero": "m"
+  },
+  {
+   "id": "golpe_espinal",
+   "nombre": "Golpe espinal",
+   "original": "Spinal Tap",
+   "clase": "summon",
+   "rareza": 1,
+   "danio": 24,
+   "ataque": "latigo",
+   "icono": "spine-arrow",
+   "efecto": "Marca: +7 de daño de esbirros",
+   "definitivo": {
+    "tipo": "latigazo",
+    "nombre": "Columna rota"
+   },
+   "cd": 0.65,
+   "largo": 5.5,
+   "marca": {
+    "danio": 7
+   },
+   "genero": "m"
+  },
+  {
+   "id": "baston_diablillo",
+   "nombre": "Bastón de diablillo",
+   "original": "Imp Staff",
+   "clase": "summon",
+   "rareza": 2,
+   "danio": 21,
+   "ataque": "esbirro",
+   "icono": "imp",
+   "efecto": "Diablillo que lanza bolas de fuego",
+   "definitivo": {
+    "tipo": "invocacion",
+    "nombre": "Legión infernal",
+    "duracion": 12
+   },
+   "esbirro": {
+    "tipo": "dispara",
+    "vel": 7,
+    "color": 16734762,
+    "estado": "fuego"
+   },
+   "genero": "m"
+  },
+  {
+   "id": "baston_arana",
+   "nombre": "Bastón de araña",
+   "original": "Spider Staff",
+   "clase": "summon",
+   "rareza": 3,
+   "danio": 26,
+   "ataque": "esbirro",
+   "icono": "spider-alt",
+   "efecto": "Arañas que se pegan al enemigo y envenenan",
+   "definitivo": {
+    "tipo": "invocacion",
+    "nombre": "Plaga arácnida",
+    "duracion": 12
+   },
+   "esbirro": {
+    "tipo": "embiste",
+    "vel": 10,
+    "color": 6965898,
+    "estado": "veneno"
+   },
+   "genero": "m"
+  },
+  {
+   "id": "baston_optico",
+   "nombre": "Bastón óptico",
+   "original": "Optic Staff",
+   "clase": "summon",
+   "rareza": 3,
+   "danio": 50,
+   "ataque": "esbirro",
+   "icono": "eyeball",
+   "efecto": "Gemelos: uno dispara láser y otro embiste",
+   "definitivo": {
+    "tipo": "invocacion",
+    "nombre": "Mirada gemela",
+    "duracion": 12
+   },
+   "esbirro": {
+    "tipo": "gemelos",
+    "vel": 10,
+    "color": 16731501
+   },
+   "genero": "m"
+  },
+  {
+   "id": "petardo",
+   "nombre": "Petardo",
+   "original": "Firecracker",
+   "clase": "summon",
+   "rareza": 3,
+   "danio": 100,
+   "ataque": "latigo",
+   "icono": "fire-dash",
+   "efecto": "Marca: el siguiente golpe de esbirro sobre el objetivo explota",
+   "definitivo": {
+    "tipo": "latigazo",
+    "nombre": "Traca final",
+    "estado": "fuego"
+   },
+   "cd": 0.8,
+   "largo": 6,
+   "marca": {
+    "explota": 2.6
+   },
+   "genero": "m"
+  },
+  {
+   "id": "baston_cuervo",
+   "nombre": "Bastón de cuervo",
+   "original": "Raven Staff",
+   "clase": "summon",
+   "rareza": 4,
+   "danio": 55,
+   "ataque": "esbirro",
+   "icono": "raven",
+   "efecto": "Cuervos muy rápidos",
+   "definitivo": {
+    "tipo": "invocacion",
+    "nombre": "Noche de cuervos",
+    "duracion": 12
+   },
+   "esbirro": {
+    "tipo": "embiste",
+    "vel": 15,
+    "color": 2236462
+   },
+   "genero": "m"
+  },
+  {
+   "id": "baston_tempestad",
+   "nombre": "Bastón de la tempestad",
+   "original": "Tempest Staff",
+   "clase": "summon",
+   "rareza": 4,
+   "danio": 40,
+   "ataque": "esbirro",
+   "icono": "shark-jaws",
+   "efecto": "Tiburones que atacan en enjambre",
+   "definitivo": {
+    "tipo": "invocacion",
+    "nombre": "Frenesí",
+    "duracion": 12
+   },
+   "esbirro": {
+    "tipo": "embiste",
+    "vel": 13,
+    "color": 4892415,
+    "estado": "agua"
+   },
+   "genero": "m"
+  },
+  {
+   "id": "estrella_alba",
+   "nombre": "Estrella del alba",
+   "original": "Morning Star",
+   "clase": "summon",
+   "rareza": 4,
+   "danio": 55,
+   "ataque": "latigo",
+   "icono": "spiked-ball",
+   "efecto": "Marca: más daño de esbirros",
+   "definitivo": {
+    "tipo": "latigazo",
+    "nombre": "Amanecer"
+   },
+   "cd": 0.6,
+   "largo": 6.5,
+   "marca": {
+    "danio": 12
+   },
+   "genero": "f"
+  },
+  {
+   "id": "caleidoscopio",
+   "nombre": "Caleidoscopio",
+   "original": "Kaleidoscope",
+   "clase": "summon",
+   "rareza": 4,
+   "danio": 52,
+   "ataque": "latigo",
+   "icono": "beams-aura",
+   "efecto": "Marca: más crítico de esbirros contra el objetivo",
+   "definitivo": {
+    "tipo": "latigazo",
+    "nombre": "Prisma de colores"
+   },
+   "cd": 0.55,
+   "largo": 7,
+   "marca": {
+    "critico": 0.3
+   },
+   "genero": "m"
+  },
+  {
+   "id": "terraprisma",
+   "nombre": "Terraprisma",
+   "original": "Terraprisma",
+   "clase": "summon",
+   "rareza": 5,
+   "danio": 100,
+   "ataque": "esbirro",
+   "icono": "sword-spin",
+   "efecto": "Espadas que orbitan y atacan",
+   "definitivo": {
+    "tipo": "invocacion",
+    "nombre": "Danza prismática",
+    "duracion": 12
+   },
+   "esbirro": {
+    "tipo": "embiste",
+    "vel": 18,
+    "color": 14283775
+   },
+   "genero": "m"
+  },
+  {
+   "id": "dragon_polvo_estelar",
+   "nombre": "Bastón del dragón de polvo estelar",
+   "original": "Stardust Dragon Staff",
+   "clase": "summon",
+   "rareza": 5,
+   "danio": 40,
+   "ataque": "esbirro",
+   "icono": "dragon-head",
+   "efecto": "Un dragón que crece y pega más fuerte con cada invocación",
+   "definitivo": {
+    "tipo": "invocacion",
+    "nombre": "Constelación",
+    "duracion": 12
+   },
+   "esbirro": {
+    "tipo": "embiste",
+    "vel": 12,
+    "color": 8042751,
+    "crece": 0.2
+   },
+   "genero": "m"
+  }
+ ]
+}

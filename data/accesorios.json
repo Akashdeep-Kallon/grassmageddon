@@ -1,0 +1,671 @@
+{
+ "_nota": "mods: estadísticas que suma; especial: efectos con lógica propia. clase any = universal.",
+ "lista": [
+  {
+   "id": "garras_salvajes",
+   "nombre": "Garras salvajes",
+   "original": "Feral Claws",
+   "clase": "melee",
+   "rareza": 1,
+   "icono": "claw-slashes",
+   "efecto": "+12% velocidad de ataque cuerpo a cuerpo",
+   "mods": {
+    "vel.melee": 0.12
+   }
+  },
+  {
+   "id": "piedra_magma",
+   "nombre": "Piedra de magma",
+   "original": "Magma Stone",
+   "clase": "melee",
+   "rareza": 2,
+   "icono": "lava",
+   "efecto": "Los golpes cuerpo a cuerpo prenden fuego",
+   "mods": {},
+   "especial": {
+    "alGolpe": {
+     "clase": "melee",
+     "estado": "fuego",
+     "prob": 0.35
+    }
+   }
+  },
+  {
+   "id": "emblema_guerrero",
+   "nombre": "Emblema del guerrero",
+   "original": "Warrior Emblem",
+   "clase": "melee",
+   "rareza": 2,
+   "icono": "winged-emblem",
+   "efecto": "+15% daño cuerpo a cuerpo",
+   "mods": {
+    "danio.melee": 0.15
+   }
+  },
+  {
+   "id": "guante_titan",
+   "nombre": "Guante del titán",
+   "original": "Titan Glove",
+   "clase": "melee",
+   "rareza": 3,
+   "icono": "gauntlet",
+   "efecto": "+100% empuje, +10% área",
+   "mods": {
+    "empuje": 1.0,
+    "area": 0.1
+   }
+  },
+  {
+   "id": "guante_poder",
+   "nombre": "Guante de poder",
+   "original": "Power Glove",
+   "clase": "melee",
+   "rareza": 3,
+   "icono": "mailed-fist",
+   "efecto": "+12% velocidad cuerpo a cuerpo, +100% empuje, +10% área",
+   "mods": {
+    "vel.melee": 0.12,
+    "empuje": 1.0,
+    "area": 0.1
+   }
+  },
+  {
+   "id": "guante_mecanico",
+   "nombre": "Guante mecánico",
+   "original": "Mechanical Glove",
+   "clase": "melee",
+   "rareza": 3,
+   "icono": "robot-grab",
+   "efecto": "+12% daño y velocidad cuerpo a cuerpo, +100% empuje, +10% área",
+   "mods": {
+    "danio.melee": 0.12,
+    "vel.melee": 0.12,
+    "empuje": 1.0,
+    "area": 0.1
+   }
+  },
+  {
+   "id": "guante_berserker",
+   "nombre": "Guante del berserker",
+   "original": "Berserker's Glove",
+   "clase": "melee",
+   "rareza": 3,
+   "icono": "fist",
+   "efecto": "+12% velocidad, empuje y área, +8 defensa; los enemigos te priorizan",
+   "mods": {
+    "vel.melee": 0.12,
+    "empuje": 0.5,
+    "area": 0.12,
+    "defensa": 8,
+    "amenaza": 0.4
+   }
+  },
+  {
+   "id": "guantelete_fuego",
+   "nombre": "Guantelete de fuego",
+   "original": "Fire Gauntlet",
+   "clase": "melee",
+   "rareza": 4,
+   "icono": "flaming-claw",
+   "efecto": "+12% daño y velocidad cuerpo a cuerpo, empuje y área; golpes con fuego infernal",
+   "mods": {
+    "danio.melee": 0.12,
+    "vel.melee": 0.12,
+    "empuje": 0.5,
+    "area": 0.12
+   },
+   "especial": {
+    "alGolpe": {
+     "clase": "melee",
+     "estado": "fuego",
+     "prob": 0.6
+    }
+   }
+  },
+  {
+   "id": "emblema_tirador",
+   "nombre": "Emblema del tirador",
+   "original": "Ranger Emblem",
+   "clase": "ranged",
+   "rareza": 2,
+   "icono": "archery-target",
+   "efecto": "+15% daño a distancia",
+   "mods": {
+    "danio.ranged": 0.15
+   }
+  },
+  {
+   "id": "carcaj_magico",
+   "nombre": "Carcaj mágico",
+   "original": "Magic Quiver",
+   "clase": "ranged",
+   "rareza": 3,
+   "icono": "quiver",
+   "efecto": "+10% daño y velocidad de proyectil a distancia, 20% de proyectil extra gratis",
+   "mods": {
+    "danio.ranged": 0.1,
+    "velProyectil": 0.1,
+    "gratis": 0.2
+   }
+  },
+  {
+   "id": "carcaj_fundido",
+   "nombre": "Carcaj fundido",
+   "original": "Molten Quiver",
+   "clase": "ranged",
+   "rareza": 3,
+   "icono": "flaming-arrow",
+   "efecto": "Como el carcaj mágico y además los disparos prenden fuego",
+   "mods": {
+    "danio.ranged": 0.1,
+    "velProyectil": 0.1,
+    "gratis": 0.2
+   },
+   "especial": {
+    "alGolpe": {
+     "clase": "ranged",
+     "estado": "fuego",
+     "prob": 0.3
+    }
+   }
+  },
+  {
+   "id": "mira_francotirador",
+   "nombre": "Mira de francotirador",
+   "original": "Sniper Scope",
+   "clase": "ranged",
+   "rareza": 4,
+   "icono": "crosshair",
+   "efecto": "+10% daño y crítico a distancia, más alcance",
+   "mods": {
+    "danio.ranged": 0.1,
+    "critico.ranged": 0.1,
+    "alcance": 0.25
+   }
+  },
+  {
+   "id": "mira_reconocimiento",
+   "nombre": "Mira de reconocimiento",
+   "original": "Recon Scope",
+   "clase": "ranged",
+   "rareza": 4,
+   "icono": "binoculars",
+   "efecto": "+10% daño y crítico a distancia, más alcance; los enemigos te priorizan menos",
+   "mods": {
+    "danio.ranged": 0.1,
+    "critico.ranged": 0.1,
+    "alcance": 0.25,
+    "amenaza": -0.3
+   }
+  },
+  {
+   "id": "carcaj_acechador",
+   "nombre": "Carcaj del acechador",
+   "original": "Stalker's Quiver",
+   "clase": "ranged",
+   "rareza": 4,
+   "icono": "hood",
+   "efecto": "Como el carcaj mágico, +5% crítico; los enemigos te priorizan menos",
+   "mods": {
+    "danio.ranged": 0.1,
+    "velProyectil": 0.1,
+    "gratis": 0.2,
+    "critico": 0.05,
+    "amenaza": -0.3
+   }
+  },
+  {
+   "id": "regalo_naturaleza",
+   "nombre": "Regalo de la naturaleza",
+   "original": "Nature's Gift",
+   "clase": "magic",
+   "rareza": 0,
+   "icono": "flower-twirl",
+   "efecto": "+6% velocidad de ataque mágico (antes: -6% coste de maná)",
+   "mods": {
+    "vel.magic": 0.06
+   }
+  },
+  {
+   "id": "banda_poder_estelar",
+   "nombre": "Banda de poder estelar",
+   "original": "Band of Starpower",
+   "clase": "magic",
+   "rareza": 1,
+   "icono": "star-swirl",
+   "efecto": "+8% velocidad de ataque mágico (antes: +20 maná)",
+   "mods": {
+    "vel.magic": 0.08
+   }
+  },
+  {
+   "id": "banda_regen_mana",
+   "nombre": "Banda de regeneración de maná",
+   "original": "Mana Regeneration Band",
+   "clase": "magic",
+   "rareza": 1,
+   "icono": "ring",
+   "efecto": "+8% velocidad de ataque mágico y +0,5 regeneración (antes: maná)",
+   "mods": {
+    "vel.magic": 0.08,
+    "regen": 0.5
+   }
+  },
+  {
+   "id": "iman_celestial",
+   "nombre": "Imán celestial",
+   "original": "Celestial Magnet",
+   "clase": "magic",
+   "rareza": 1,
+   "icono": "magnet",
+   "efecto": "+50% radio de recogida",
+   "mods": {
+    "recogida": 0.5
+   }
+  },
+  {
+   "id": "flor_mana",
+   "nombre": "Flor de maná",
+   "original": "Mana Flower",
+   "clase": "magic",
+   "rareza": 2,
+   "icono": "lotus-flower",
+   "efecto": "+8% velocidad de ataque mágico y +10% curación",
+   "mods": {
+    "vel.magic": 0.08,
+    "curacion": 0.1
+   }
+  },
+  {
+   "id": "esposas_celestiales",
+   "nombre": "Esposas celestiales",
+   "original": "Celestial Cuffs",
+   "clase": "magic",
+   "rareza": 2,
+   "icono": "manacles",
+   "efecto": "+8% vel. mágica, +30% recogida; al recibir daño cargas el definitivo",
+   "mods": {
+    "vel.magic": 0.08,
+    "recogida": 0.3
+   },
+   "especial": {
+    "cargaAlRecibir": 6
+   }
+  },
+  {
+   "id": "emblema_hechicero",
+   "nombre": "Emblema del hechicero",
+   "original": "Sorcerer Emblem",
+   "clase": "magic",
+   "rareza": 2,
+   "icono": "magic-swirl",
+   "efecto": "+15% daño mágico",
+   "mods": {
+    "danio.magic": 0.15
+   }
+  },
+  {
+   "id": "emblema_celestial",
+   "nombre": "Emblema celestial",
+   "original": "Celestial Emblem",
+   "clase": "magic",
+   "rareza": 3,
+   "icono": "star-medal",
+   "efecto": "+15% daño mágico, +30% recogida",
+   "mods": {
+    "danio.magic": 0.15,
+    "recogida": 0.3
+   }
+  },
+  {
+   "id": "manto_mana",
+   "nombre": "Manto de maná",
+   "original": "Mana Cloak",
+   "clase": "magic",
+   "rareza": 3,
+   "icono": "cape",
+   "efecto": "+8% vel. mágica; caen estrellas al recibir daño",
+   "mods": {
+    "vel.magic": 0.08
+   },
+   "especial": {
+    "estrellasAlRecibir": 3
+   }
+  },
+  {
+   "id": "flor_arcana",
+   "nombre": "Flor arcana",
+   "original": "Arcane Flower",
+   "clase": "magic",
+   "rareza": 4,
+   "icono": "pentacle",
+   "efecto": "+8% vel. mágica; los enemigos te priorizan menos",
+   "mods": {
+    "vel.magic": 0.08,
+    "amenaza": -0.3
+   }
+  },
+  {
+   "id": "emblema_invocador",
+   "nombre": "Emblema del invocador",
+   "original": "Summoner Emblem",
+   "clase": "summon",
+   "rareza": 2,
+   "icono": "pentagram-rose",
+   "efecto": "+15% daño de invocación",
+   "mods": {
+    "danio.summon": 0.15
+   }
+  },
+  {
+   "id": "escudo_escudero",
+   "nombre": "Escudo del escudero",
+   "original": "Squire's Shield",
+   "clase": "summon",
+   "rareza": 3,
+   "icono": "shield",
+   "efecto": "+15% daño de tus defensas (antes: +1 centinela)",
+   "mods": {
+    "danioDefensas": 0.15
+   }
+  },
+  {
+   "id": "escarabajo_hercules",
+   "nombre": "Escarabajo hércules",
+   "original": "Hercules Beetle",
+   "clase": "summon",
+   "rareza": 4,
+   "icono": "beetle-shell",
+   "efecto": "+15% daño y empuje de esbirros",
+   "mods": {
+    "danioEsbirros": 0.15,
+    "empuje": 0.3
+   }
+  },
+  {
+   "id": "collar_pigmeo",
+   "nombre": "Collar pigmeo",
+   "original": "Pygmy Necklace",
+   "clase": "summon",
+   "rareza": 4,
+   "icono": "gem-necklace",
+   "efecto": "+1 esbirro máximo",
+   "mods": {
+    "esbirros": 1
+   }
+  },
+  {
+   "id": "pergamino_nigromantico",
+   "nombre": "Pergamino nigromántico",
+   "original": "Necromantic Scroll",
+   "clase": "summon",
+   "rareza": 4,
+   "icono": "scroll-unfurled",
+   "efecto": "+1 esbirro máximo, +10% daño de esbirros",
+   "mods": {
+    "esbirros": 1,
+    "danioEsbirros": 0.1
+   }
+  },
+  {
+   "id": "escarabajo_papiro",
+   "nombre": "Escarabajo de papiro",
+   "original": "Papyrus Scarab",
+   "clase": "summon",
+   "rareza": 4,
+   "icono": "scarab-beetle",
+   "efecto": "+1 esbirro máximo, +15% daño y empuje de esbirros",
+   "mods": {
+    "esbirros": 1,
+    "danioEsbirros": 0.15,
+    "empuje": 0.3
+   }
+  },
+  {
+   "id": "botas_hermes",
+   "nombre": "Botas de Hermes",
+   "original": "Hermes Boots",
+   "clase": "any",
+   "rareza": 0,
+   "icono": "boots",
+   "efecto": "+15% velocidad de movimiento",
+   "mods": {
+    "velMov": 0.15
+   }
+  },
+  {
+   "id": "nube_botella",
+   "nombre": "Nube en una botella",
+   "original": "Cloud in a Bottle",
+   "clase": "any",
+   "rareza": 0,
+   "icono": "fizzing-flask",
+   "efecto": "+1 carga de embestida (antes: doble salto)",
+   "mods": {
+    "dashCargas": 1
+   }
+  },
+  {
+   "id": "globo_rojo",
+   "nombre": "Globo rojo brillante",
+   "original": "Shiny Red Balloon",
+   "clase": "any",
+   "rareza": 0,
+   "icono": "balloons",
+   "efecto": "+25% distancia de embestida (antes: altura de salto)",
+   "mods": {
+    "dashDist": 0.25
+   }
+  },
+  {
+   "id": "banda_regeneracion",
+   "nombre": "Banda de regeneración",
+   "original": "Band of Regeneration",
+   "clase": "any",
+   "rareza": 0,
+   "icono": "ring",
+   "efecto": "+1 regeneración de vida",
+   "mods": {
+    "regen": 1
+   }
+  },
+  {
+   "id": "herradura_suerte",
+   "nombre": "Herradura de la suerte",
+   "original": "Lucky Horseshoe",
+   "clase": "any",
+   "rareza": 0,
+   "icono": "horseshoe",
+   "efecto": "-30% daño de la corrupción del suelo (antes: sin daño por caída); +5 suerte",
+   "mods": {
+    "corrRes": 0.3,
+    "suerte": 5
+   }
+  },
+  {
+   "id": "collar_diente_tiburon",
+   "nombre": "Collar de diente de tiburón",
+   "original": "Shark Tooth Necklace",
+   "clase": "any",
+   "rareza": 1,
+   "icono": "shark-jaws",
+   "efecto": "+3 de daño plano por golpe (antes: penetración de armadura)",
+   "mods": {
+    "danioPlano": 3
+   }
+  },
+  {
+   "id": "collar_cruz",
+   "nombre": "Collar en cruz",
+   "original": "Cross Necklace",
+   "clase": "any",
+   "rareza": 1,
+   "icono": "ankh",
+   "efecto": "+50% invulnerabilidad tras recibir daño",
+   "mods": {
+    "iframes": 0.5
+   }
+  },
+  {
+   "id": "escudo_cobalto",
+   "nombre": "Escudo de cobalto",
+   "original": "Cobalt Shield",
+   "clase": "any",
+   "rareza": 1,
+   "icono": "round-shield",
+   "efecto": "+1 defensa, inmune al empuje enemigo",
+   "mods": {
+    "defensa": 1,
+    "sinEmpuje": 1
+   }
+  },
+  {
+   "id": "botas_cohete",
+   "nombre": "Botas cohete",
+   "original": "Rocket Boots",
+   "clase": "any",
+   "rareza": 1,
+   "icono": "rocket",
+   "efecto": "+8% velocidad; la embestida cruza muros (antes: vuelo corto)",
+   "mods": {
+    "velMov": 0.08,
+    "dashMuros": 1
+   }
+  },
+  {
+   "id": "bufanda_gusano",
+   "nombre": "Bufanda de gusano",
+   "original": "Worm Scarf",
+   "clase": "any",
+   "rareza": 2,
+   "icono": "worm-mouth",
+   "efecto": "-17% daño recibido",
+   "mods": {
+    "reduccion": 0.17
+   }
+  },
+  {
+   "id": "cerebro_confusion",
+   "nombre": "Cerebro de la confusión",
+   "original": "Brain of Confusion",
+   "clase": "any",
+   "rareza": 2,
+   "icono": "brain",
+   "efecto": "8% de esquivar; al esquivar, ralentiza a los cercanos",
+   "mods": {
+    "esquiva": 0.08
+   },
+   "especial": {
+    "confunde": 1
+   }
+  },
+  {
+   "id": "escudo_cthulhu",
+   "nombre": "Escudo de Cthulhu",
+   "original": "Shield of Cthulhu",
+   "clase": "any",
+   "rareza": 2,
+   "icono": "eye-shield",
+   "efecto": "La embestida hace daño",
+   "mods": {
+    "dashDanio": 1
+   }
+  },
+  {
+   "id": "escudo_obsidiana",
+   "nombre": "Escudo de obsidiana",
+   "original": "Obsidian Shield",
+   "clase": "any",
+   "rareza": 2,
+   "icono": "shield-reflect",
+   "efecto": "+1 defensa, inmune al empuje y a la corrupción del suelo",
+   "mods": {
+    "defensa": 1,
+    "sinEmpuje": 1,
+    "corrRes": 1
+   }
+  },
+  {
+   "id": "emblema_vengador",
+   "nombre": "Emblema del vengador",
+   "original": "Avenger Emblem",
+   "clase": "any",
+   "rareza": 3,
+   "icono": "crowned-heart",
+   "efecto": "+12% daño",
+   "mods": {
+    "danio": 0.12
+   }
+  },
+  {
+   "id": "botas_terraspark",
+   "nombre": "Botas de Terraspark",
+   "original": "Terraspark Boots",
+   "clase": "any",
+   "rareza": 3,
+   "icono": "winged-leg",
+   "efecto": "+15% velocidad, la embestida cruza muros, inmune a la corrupción del suelo",
+   "mods": {
+    "velMov": 0.15,
+    "dashMuros": 1,
+    "corrRes": 1
+   }
+  },
+  {
+   "id": "alas",
+   "nombre": "Alas",
+   "original": "Wings",
+   "clase": "any",
+   "rareza": 3,
+   "icono": "wing-cloak",
+   "efecto": "+12% velocidad, +1 carga de embestida que cruza muros (antes: vuelo)",
+   "mods": {
+    "velMov": 0.12,
+    "dashCargas": 1,
+    "dashMuros": 1
+   }
+  },
+  {
+   "id": "emblema_destructor",
+   "nombre": "Emblema del destructor",
+   "original": "Destroyer Emblem",
+   "clase": "any",
+   "rareza": 4,
+   "icono": "skull-crossed-bones",
+   "efecto": "+10% daño, +8% crítico",
+   "mods": {
+    "danio": 0.1,
+    "critico": 0.08
+   }
+  },
+  {
+   "id": "escudo_anj",
+   "nombre": "Escudo anj",
+   "original": "Ankh Shield",
+   "clase": "any",
+   "rareza": 4,
+   "icono": "ankh",
+   "efecto": "+4 defensa, inmune al empuje y a la corrupción del suelo",
+   "mods": {
+    "defensa": 4,
+    "sinEmpuje": 1,
+    "corrRes": 1
+   }
+  },
+  {
+   "id": "concha_celestial",
+   "nombre": "Concha celestial",
+   "original": "Celestial Shell",
+   "clase": "any",
+   "rareza": 5,
+   "icono": "spiral-shell",
+   "efecto": "+5% daño, +3% crítico, +4 defensa, +1 regeneración",
+   "mods": {
+    "danio": 0.05,
+    "critico": 0.03,
+    "defensa": 4,
+    "regen": 1
+   }
+  }
+ ]
+}

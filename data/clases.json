@@ -1,0 +1,110 @@
+{
+ "_nota": "Clases: la decide el arma equipada. Accesorios y reliquias de clase solo rinden con su clase (los \"any\" siempre).",
+ "nombres": {
+  "melee": "Cuerpo a cuerpo",
+  "ranged": "A distancia",
+  "magic": "Magia",
+  "summon": "Invocación",
+  "any": "Universal"
+ },
+ "colores": {
+  "melee": "#ff9a6a",
+  "ranged": "#9be86a",
+  "magic": "#9a8cff",
+  "summon": "#ffd36a",
+  "any": "#c8c8d0"
+ },
+ "rarezas": [
+  "Común",
+  "Poco común",
+  "Raro",
+  "Épico",
+  "Legendario",
+  "Mítico"
+ ],
+ "coloresRareza": [
+  "#a3a8b3",
+  "#62d36a",
+  "#4aa6ff",
+  "#b56dff",
+  "#ff9f2e",
+  "#ff4d6d"
+ ],
+ "armaInicial": "espada_cobre",
+ "escalaDanio": 2.2,
+ "critBase": 0.08,
+ "multCritico": 2,
+ "topeEsbirros": 8,
+ "esbirrosBase": 1,
+ "defensa": {
+  "_nota": "reducción plana: daño - defensa*porPunto, nunca por debajo de minimo×daño",
+  "porPunto": 0.25,
+  "minimo": 0.2
+ },
+ "escaladoEnemigo": {
+  "_nota": "el daño enemigo sube con el tiempo de partida para que las reliquias de +40 sigan importando",
+  "porMinuto": 0.06
+ },
+ "duplicados": {
+  "nivelMax": 3,
+  "bonoPorNivel": 0.5,
+  "_nota": "un accesorio repetido sube de nivel: sus efectos x(1+0.5 por nivel extra)"
+ },
+ "desguace": {
+  "_nota": "fragmentos al desguazar según rareza",
+  "fragmentos": [
+   3,
+   6,
+   12,
+   25,
+   50,
+   100
+  ]
+ },
+ "estados": {
+  "fuego": {
+   "nombre": "Quemadura",
+   "dps": 0.25,
+   "duracion": 3,
+   "color": "#ff7a2f"
+  },
+  "veneno": {
+   "nombre": "Veneno",
+   "dps": 0.15,
+   "duracion": 6,
+   "color": "#7be36a"
+  },
+  "hielo": {
+   "nombre": "Congelación",
+   "lento": 0.45,
+   "duracion": 2,
+   "color": "#9fdcff"
+  },
+  "rayo": {
+   "nombre": "Parálisis",
+   "aturde": 0.5,
+   "duracion": 0.5,
+   "color": "#ffe46a"
+  },
+  "agua": {
+   "nombre": "Mojado",
+   "lento": 0.15,
+   "vulnerable": 0.1,
+   "duracion": 4,
+   "color": "#4aa6ff"
+  },
+  "icor": {
+   "nombre": "Icor",
+   "vulnerable": 0.2,
+   "duracion": 5,
+   "color": "#ffd36a"
+  }
+ },
+ "definitivo": {
+  "cargaPorDanio": 0.12,
+  "bonoRareza": 0.25,
+  "radioPurifica": 7,
+  "danioBase": 3.0,
+  "_nota": "daño del definitivo = danio del arma x danioBase x (1 + bonoRareza x rareza)"
+ }
+}

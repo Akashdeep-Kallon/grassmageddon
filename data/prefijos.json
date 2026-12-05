@@ -1,0 +1,158 @@
+{
+ "_nota": "Prefijos aleatorios estilo Terraria. peso = probabilidad relativa. mods se multiplican: danio 0.15 = +15%. Inestable varía el daño en cada golpe.",
+ "lista": [
+  {
+   "id": "normal",
+   "nombre": "",
+   "peso": 18,
+   "mods": {}
+  },
+  {
+   "id": "rapida",
+   "nombre": "Rápida",
+   "peso": 8,
+   "mods": {
+    "vel": 0.15
+   },
+   "nombreM": "Rápido"
+  },
+  {
+   "id": "pesada",
+   "nombre": "Pesada",
+   "peso": 7,
+   "mods": {
+    "danio": 0.15,
+    "vel": -0.1,
+    "empuje": 0.5
+   },
+   "nombreM": "Pesado"
+  },
+  {
+   "id": "afilada",
+   "nombre": "Afilada",
+   "peso": 7,
+   "mods": {
+    "danio": 0.1,
+    "critico": 0.05
+   },
+   "nombreM": "Afilado"
+  },
+  {
+   "id": "mortal",
+   "nombre": "Mortal",
+   "peso": 4,
+   "mods": {
+    "danio": 0.12,
+    "vel": 0.08,
+    "critico": 0.05
+   }
+  },
+  {
+   "id": "enorme",
+   "nombre": "Enorme",
+   "peso": 5,
+   "mods": {
+    "area": 0.2,
+    "empuje": 0.3
+   }
+  },
+  {
+   "id": "certera",
+   "nombre": "Certera",
+   "peso": 6,
+   "mods": {
+    "critico": 0.1
+   },
+   "nombreM": "Certero"
+  },
+  {
+   "id": "veloz",
+   "nombre": "Veloz",
+   "peso": 6,
+   "mods": {
+    "velProyectil": 0.25,
+    "vel": 0.05
+   }
+  },
+  {
+   "id": "salvaje",
+   "nombre": "Salvaje",
+   "peso": 5,
+   "mods": {
+    "danio": 0.1,
+    "empuje": 0.2
+   }
+  },
+  {
+   "id": "legendaria",
+   "nombre": "Legendaria",
+   "peso": 1.5,
+   "mods": {
+    "danio": 0.15,
+    "vel": 0.1,
+    "critico": 0.05,
+    "area": 0.1,
+    "empuje": 0.15,
+    "velProyectil": 0.1
+   },
+   "nombreM": "Legendario"
+  },
+  {
+   "id": "torpe",
+   "nombre": "Torpe",
+   "peso": 6,
+   "mods": {
+    "vel": -0.15
+   }
+  },
+  {
+   "id": "rota",
+   "nombre": "Rota",
+   "peso": 5,
+   "mods": {
+    "danio": -0.3,
+    "empuje": -0.2
+   },
+   "nombreM": "Roto"
+  },
+  {
+   "id": "lenta",
+   "nombre": "Lenta",
+   "peso": 5,
+   "mods": {
+    "vel": -0.1,
+    "velProyectil": -0.2
+   },
+   "nombreM": "Lento"
+  },
+  {
+   "id": "diminuta",
+   "nombre": "Diminuta",
+   "peso": 4,
+   "mods": {
+    "area": -0.18,
+    "empuje": -0.1
+   },
+   "nombreM": "Diminuto"
+  },
+  {
+   "id": "inestable",
+   "nombre": "Inestable",
+   "peso": 4,
+   "mods": {
+    "variacion": 0.6
+   }
+  },
+  {
+   "id": "maldita",
+   "nombre": "Maldita",
+   "peso": 2,
+   "mods": {
+    "danio": 0.25,
+    "vel": -0.2,
+    "critico": -0.05
+   },
+   "nombreM": "Maldito"
+  }
+ ]
+}
