@@ -1,0 +1,27 @@
+{
+  "_nota": "Ranuras del HUD y definitivo provisional (fase 1). Todos los números se pueden tocar aquí sin cambiar el código.",
+  "accesorios": {
+    "ranurasIniciales": 5,
+    "ranurasMaximas": 7,
+    "desbloqueos": [
+      { "ranura": 6, "tipo": "objeto", "id": "corazon_demoniaco", "texto": "Se abre con un Corazón demoníaco" },
+      { "ranura": 7, "tipo": "hito", "stat": "regiones", "valor": 8, "texto": "Se abre al dominar 8 regiones" }
+    ]
+  },
+  "habilidades": [
+    { "tecla": "Space", "etiqueta": "Espacio", "id": "dash", "nombre": "Embestida", "icono": "dash", "recarga": 1.9 },
+    { "tecla": "ShiftLeft", "etiqueta": "Shift", "id": null },
+    { "tecla": "KeyF", "etiqueta": "F", "id": null },
+    { "tecla": "KeyC", "etiqueta": "C", "id": null }
+  ],
+  "definitivoProvisional": {
+    "_nota": "Se usa hasta la fase 2, cuando cada arma traiga su propio definitivo.",
+    "nombre": "Estallido del Núcleo",
+    "cargaMax": 100,
+    "cargaPorDanio": 0.12,
+    "radio": 7.5,
+    "danio": 70,
+    "purifica": 10,
+    "empuje": 16
+  }
+}

@@ -11,7 +11,7 @@
 <title>GRASSMAGEDDON</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Pixelify+Sans:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap">
 <style>
 /* Layout: full-screen pixelated 3D canvas, HUD pinned to the four corners + top-center, like a handheld action roguelike. */
 :root {
@@ -934,6 +934,129 @@ body.selecting #build-side .bs-help-wrap { display: none; }
   #shop-wrap { left: calc((100% - var(--side) - 24px) / 2); }
   #shop { max-width: calc(100vw - var(--side) - 150px); }
 }
+
+/* =====================================================================
+   HUD de PC (fase 1): paneles sobrios, tipografía Barlow, ranuras de equipo
+   ===================================================================== */
+:root {
+  --f-ui: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --f-ui-c: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --pc-bg: rgba(11, 12, 19, .80); --pc-bg2: rgba(22, 24, 34, .92);
+  --pc-line: rgba(255, 255, 255, .10); --pc-line2: rgba(255, 255, 255, .20);
+  --pc-text: #e9e7e2; --pc-dim: #8f919e; --pc-gold: #c9a866; --pc-teal: #4fd1b5; --pc-ult: #a77bff;
+}
+#hud { font-family: var(--f-ui); color: var(--pc-text); }
+#hud .rq { clip-path: none; background: var(--pc-bg); border: 1px solid var(--pc-line); border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+#hud .rq::before { display: none; }
+
+/* jugador */
+#hud-player { padding: 10px 14px 10px 10px; }
+#hud .portrait { width: 56px; height: 56px; clip-path: none; border-radius: 3px; background: #0d1018; border: 1px solid var(--pc-line2); }
+#hud .portrait::before { inset: 0; clip-path: none; border-radius: 3px; background: radial-gradient(circle at 50% 35%, #26413f, #0b0e16 75%); }
+#hud .portrait canvas { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); clip-path: none; }
+#hud .pname b { font-family: var(--f-ui-c); font-size: 19px; font-weight: 700; letter-spacing: .06em; text-shadow: none; }
+#hud .ptag { font-size: 12px; color: var(--pc-dim); }
+#hud .rbar { clip-path: none; border-radius: 2px; border: 1px solid rgba(0,0,0,.7); background: rgba(0,0,0,.55); box-shadow: inset 0 1px 2px rgba(0,0,0,.6); }
+#hud .rbar > i::after { background: linear-gradient(180deg, rgba(255,255,255,.18), transparent 50%); }
+#hud .rbar.hp > i { background: linear-gradient(180deg, #e0525a, #a52a34 60%, #7d1c25); }
+#hud .rbar.xp { height: 5px; } #hud .rbar.xp > i { background: linear-gradient(90deg, #c9a866, #f1d08e); }
+#hud .rbar > span { font-family: var(--f-ui-c); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-shadow: 0 1px 2px #000; }
+#hud .lvl-gem { clip-path: none; background: none; border: 1px solid rgba(201,168,102,.6); border-radius: 2px; color: var(--pc-gold); font-family: var(--f-ui-c); font-size: 11px; font-weight: 600; letter-spacing: .08em; padding: 0 6px; }
+#hud .lvl-gem b { font-size: 12px; }
+
+/* objetos pasivos: se acumulan bajo el retrato */
+#item-strip { position: absolute; top: 96px; left: 12px; width: 300px; display: flex; flex-wrap: wrap; gap: 4px; }
+#item-strip .item { position: relative; width: 32px; height: 32px; display: grid; place-items: center; background: var(--pc-bg); border: 1px solid var(--pc-line); border-radius: 3px; pointer-events: auto; }
+#item-strip .item img { width: 22px; height: 22px; image-rendering: pixelated; }
+#item-strip .item span { position: absolute; right: 2px; bottom: 0; font: 700 12px/1 var(--f-ui-c); color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+#item-strip .item.maxed { border-color: rgba(201,168,102,.7); }
+
+/* barra superior */
+#hud-bar { padding: 8px 18px 16px; }
+#hud-bar::after { top: auto; bottom: 0; left: 0; right: 0; height: 1px; opacity: .5; }
+#hud .hb-zone { font-family: var(--f-ui-c); font-size: 16px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; text-shadow: none; }
+#hud-top #wave-pill.hb-wave { text-shadow: none; clip-path: none; border-radius: 2px; background: rgba(201,168,102,.16); color: var(--pc-gold); border: 1px solid rgba(201,168,102,.45); font-family: var(--f-ui-c); font-size: 11px; font-weight: 600; letter-spacing: .1em; padding: 1px 7px; }
+#hud .pill { font-family: var(--f-ui-c); font-size: 11px; font-weight: 600; letter-spacing: .1em; border-radius: 2px; padding: 1px 7px; }
+#hud .hb-nests { font-family: var(--f-ui-c); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+#hud-top #timer { font-family: var(--f-ui-c); font-size: 26px; font-weight: 700; text-shadow: none; }
+#hud #hb-rec { font-size: 12px; color: var(--pc-dim); }
+#core-pill { clip-path: none !important; border-radius: 3px; background: var(--pc-bg2); border: 1px solid rgba(79,209,181,.35); padding: 6px 20px 7px 16px; margin-top: -10px; }
+#core-pill::before { display: none; }
+#core-pill #core-pct, #hud #core-pct { font-family: var(--f-ui-c); font-weight: 700; font-size: 22px; text-shadow: none; }
+#core-pill.low { background: rgba(60,10,22,.92); border-color: rgba(255,61,104,.6); }
+#coin-pill { clip-path: none !important; border-radius: 3px; background: var(--pc-bg); box-shadow: none; border: 1px solid rgba(201,168,102,.35); }
+#coin-pill b { font-family: var(--f-ui-c); font-size: 19px; font-weight: 700; text-shadow: none; }
+#coin-pill #essence-rate { font-family: var(--f-ui-c); font-size: 12px; }
+
+/* minimapa: aro fino en vez de latón */
+#hud .minimap-wrap::before { inset: -3px; background: rgba(11,12,19,.9); border: 1px solid var(--pc-line2); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+#hud .minimap-wrap::after { clip-path: none; border-radius: 2px; width: auto; height: auto; padding: 1px 5px; top: -8px; background: #1b1d28; color: var(--pc-text); border: 1px solid var(--pc-line2); font-family: var(--f-ui-c); font-size: 11px; font-weight: 700; }
+#streak-label, #streak-n { font-family: var(--f-ui-c) !important; }
+
+/* rótulos y avisos fuera del HUD */
+#banner h2 { font-family: var(--f-ui-c); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; text-shadow: 0 2px 18px rgba(0,0,0,.85), 0 0 30px rgba(208,42,85,.45); }
+#banner.good h2 { text-shadow: 0 2px 18px rgba(0,0,0,.85), 0 0 30px rgba(92,242,200,.45); }
+#banner p { font-family: var(--f-ui); font-size: 17px; font-weight: 500; text-shadow: 0 1px 8px #000; }
+#calm-timer { font-family: var(--f-ui-c); font-size: 18px; font-weight: 600; }
+#calm-timer small { font-family: var(--f-ui); }
+#toast { font-family: var(--f-ui); }
+
+/* ranuras de equipo */
+.tray-h { display: flex; gap: 10px; font: 600 11px/1 var(--f-ui-c); letter-spacing: .18em; text-transform: uppercase; color: var(--pc-dim); padding: 0 2px; }
+.tray-h small { font-size: 11px; letter-spacing: .04em; color: var(--pc-text); margin-left: 4px; }
+#hud-gear .tray-h span:first-child { width: 58px; }
+#hud-moves .tray-h { justify-content: flex-end; }
+.tray-row { display: flex; gap: 10px; align-items: flex-end; }
+#hud-gear .tray-row, #hud-moves .slots { padding: 7px; background: var(--pc-bg); border: 1px solid var(--pc-line); border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+#hud .slots { gap: 5px; }
+#hud .slot { width: 44px; height: 44px; clip-path: none; border-radius: 3px; background: linear-gradient(180deg, rgba(42,44,58,.95), rgba(17,18,27,.97)); border: 1px solid rgba(255,255,255,.13); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 -10px 18px rgba(0,0,0,.35); pointer-events: auto; }
+#hud .slot::before { display: none; }
+#hud .slot img { width: 28px; height: 28px; }
+#hud .slot.empty { opacity: 1; background: rgba(8,9,14,.75); border-style: solid; border-color: rgba(255,255,255,.08); }
+#hud .slot.empty::after { content: none; }
+#hud .slot.locked { background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 3px, transparent 3px 7px), rgba(6,7,11,.85); border-color: rgba(255,255,255,.06); }
+#hud .slot.locked::after { content: ""; width: 12px; height: 14px; opacity: .45; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 0 1 6 0v2' fill='none' stroke='%23c8c8d0' stroke-width='1.6'/%3E%3Crect x='1' y='6' width='10' height='8' rx='1' fill='%23c8c8d0'/%3E%3C/svg%3E"); }
+#hud .slot .lv { right: 2px; bottom: 2px; clip-path: none; border-radius: 2px; background: rgba(0,0,0,.78); color: #fff; font: 700 11px/1 var(--f-ui-c); padding: 1px 3px; }
+#hud .slot.relic { width: 58px; height: 58px; border-color: rgba(201,168,102,.45); }
+#hud .slot.relic img { width: 36px; height: 36px; }
+#hud .slot.relic.empty::after { content: ""; width: 18px; height: 18px; border: 1px solid rgba(201,168,102,.35); transform: rotate(45deg); }
+#hud .slot kbd { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); font: 600 10px/1 var(--f-ui-c); letter-spacing: .04em; color: #ddd; background: #1b1d28; border: 1px solid rgba(255,255,255,.22); border-radius: 2px; padding: 2px 5px; white-space: nowrap; }
+#hud .slot .cd { position: absolute; inset: 0; border-radius: 3px; background: conic-gradient(rgba(4,4,8,.78) calc(var(--p, 0) * 1turn), transparent 0); }
+#hud-moves .slots { padding-bottom: 12px; }
+
+/* arma y definitivo */
+#hud-weapon { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); }
+#weapon-card { position: relative; display: flex; align-items: center; gap: 12px; min-width: 320px; padding: 8px 14px 8px 8px; background: var(--pc-bg); border: 1px solid var(--pc-line); border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,.4); pointer-events: auto; cursor: pointer; transition: box-shadow .2s, border-color .2s; }
+#hud #wp-slot { width: 64px; height: 64px; border-color: rgba(79,209,181,.5); }
+#hud #wp-slot img { width: 42px; height: 42px; }
+.wp-info { flex: 1; display: grid; gap: 3px; min-width: 190px; }
+.wp-class { font: 600 11px/1 var(--f-ui-c); letter-spacing: .18em; text-transform: uppercase; color: var(--pc-teal); }
+.wp-class:empty { display: none; }
+#wp-name { font: 700 19px/1.1 var(--f-ui-c); letter-spacing: .02em; color: #fff; }
+.ult-bar { height: 7px; margin-top: 3px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.08); border-radius: 2px; overflow: hidden; }
+.ult-bar i { display: block; height: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #5a3bd6, var(--pc-ult)); transition: transform .12s linear; }
+.ult-label { font: 500 12px/1 var(--f-ui); color: var(--pc-dim); }
+#weapon-card .kc { display: grid; place-items: center; width: 30px; height: 30px; font: 700 16px/1 var(--f-ui-c); color: #fff; background: linear-gradient(180deg, #2c2e3d, #15161f); border: 1px solid rgba(255,255,255,.25); border-bottom-width: 3px; border-radius: 4px; }
+#weapon-card.ready { border-color: rgba(255,211,106,.75); box-shadow: 0 0 0 1px rgba(255,211,106,.35), 0 0 28px rgba(255,190,80,.35), 0 10px 30px rgba(0,0,0,.4); }
+#weapon-card.ready .ult-bar i { background: linear-gradient(90deg, #ffbf47, #fff1c2, #ffbf47); background-size: 200% 100%; animation: ultShine 1.1s linear infinite; }
+#weapon-card.ready .ult-label { color: #ffd36a; font-weight: 600; }
+#weapon-card.ready .kc { border-color: #ffd36a; color: #ffd36a; }
+@keyframes ultShine { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { #weapon-card.ready .ult-bar i { animation: none; } }
+body.building #hud-gear, body.building #hud-weapon, body.building #hud-moves, body.building #item-strip { display: none !important; }
+
+/* panel debug (F1) */
+#debug { position: fixed; top: 12px; right: 12px; bottom: 12px; width: 330px; z-index: 60; overflow-y: auto; padding: 10px 12px; box-sizing: border-box; background: rgba(9,10,15,.95); border: 1px solid rgba(255,255,255,.16); border-radius: 4px; font: 13px/1.35 var(--f-ui); color: #ddd; }
+#debug header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+#debug header b { font: 700 16px var(--f-ui-c); letter-spacing: .12em; text-transform: uppercase; color: #ffd36a; }
+#debug header span { color: #888; font-size: 12px; }
+#debug section { padding: 8px 0; border-top: 1px solid rgba(255,255,255,.08); display: flex; flex-wrap: wrap; gap: 5px; }
+#debug h4 { width: 100%; margin: 0 0 2px; font: 600 12px var(--f-ui-c); letter-spacing: .14em; text-transform: uppercase; color: #9aa; }
+#debug button { font: 500 12px var(--f-ui); color: #eee; background: #1f2130; border: 1px solid rgba(255,255,255,.18); border-radius: 3px; padding: 4px 8px; cursor: pointer; }
+#debug button:hover { background: #2b2e42; }
+#debug .dbg-row { width: 100%; display: flex; gap: 5px; }
+#debug input { flex: 1; min-width: 0; font: 12px var(--f-ui); color: #eee; background: #0f1018; border: 1px solid rgba(255,255,255,.18); border-radius: 3px; padding: 3px 6px; }
+#dbg-out { margin: 8px 0 0; white-space: pre-wrap; font: 12px/1.3 ui-monospace, Consolas, monospace; color: #b8f0d8; }
 </style>
 </head>
 <body>
@@ -948,6 +1071,7 @@ body.selecting #build-side .bs-help-wrap { display: none; }
       <div class="xp-row"><span class="lvl-gem">NV <b id="lvl-badge">1</b></span><div class="rbar xp"><i id="xp-fill"></i></div></div>
     </div>
   </div>
+  <div id="item-strip" hidden></div>
 
   <!-- arriba en el centro: la zona y la horda, la vida del núcleo y las monedas -->
   <div id="hud-top">
@@ -971,19 +1095,33 @@ body.selecting #build-side .bs-help-wrap { display: none; }
     <div id="streak" data-tier="-1" style="opacity:0"><span id="streak-label">Racha</span><b id="streak-n">x3</b><span class="st-bar"><i id="streak-bar"></i></span></div>
   </div>
 
-  <div id="hud-loadout" class="hud-tray left">
-    <span class="rh">Armas</span>
-    <div id="weapon-slots" class="slots"></div>
+  <!-- abajo a la izquierda: reliquia y accesorios -->
+  <div id="hud-gear" class="hud-tray left">
+    <div class="tray-h"><span>Reliquia</span><span>Accesorios <small id="acc-count">0/5</small></span></div>
+    <div class="tray-row">
+      <div id="relic-slot" class="slot relic empty"></div>
+      <div id="acc-slots" class="slots"></div>
+    </div>
   </div>
 
-  <div id="hud-abilities">
-    <button id="ab-dash" class="ability" type="button" aria-label="Embestida (Espacio)"><img id="ico-dash" alt=""><span class="cd"></span><em>Embestida</em><kbd>Espacio</kbd></button>
-    <button id="ab-purge" class="ability big" type="button" aria-label="Purga (R)"><img id="ico-purge" alt=""><span class="cd"></span><em>Purga</em><kbd>R</kbd></button>
+  <!-- abajo en el centro: el arma (una sola) y su definitivo en R -->
+  <div id="hud-weapon">
+    <div id="weapon-card" role="button" aria-label="Arma y definitivo (R)">
+      <div id="wp-slot" class="slot weapon"><img id="wp-ico" alt=""><span class="lv" id="wp-lv"></span></div>
+      <div class="wp-info">
+        <span id="wp-class" class="wp-class"></span>
+        <b id="wp-name">Sin arma</b>
+        <div class="ult-bar"><i id="ult-fill"></i></div>
+        <span class="ult-label" id="ult-label">Definitivo 0%</span>
+      </div>
+      <kbd class="kc">R</kbd>
+    </div>
   </div>
 
-  <div id="hud-relics" class="hud-tray right">
-    <span class="rh">Reliquias</span>
-    <div id="passive-slots" class="slots small"></div>
+  <!-- abajo a la derecha: habilidades de movimiento -->
+  <div id="hud-moves" class="hud-tray right">
+    <div class="tray-h"><span>Habilidades</span></div>
+    <div id="ability-slots" class="slots"></div>
   </div>
 </div>
 
@@ -1195,11 +1333,11 @@ body.selecting #build-side .bs-help-wrap { display: none; }
       <div class="ps-tiles" id="ps-tiles"></div>
     </header>
     <div class="ps-cols">
-      <section class="ps-col teal"><h3>Armas <small id="ps-wn"></small></h3><div class="ps-list" id="ps-weapons"></div></section>
-      <section class="ps-col violet"><h3>Reliquias <small id="ps-rn"></small></h3><div class="ps-list" id="ps-relics"></div></section>
+      <section class="ps-col teal"><h3>Arma y equipo <small id="ps-wn"></small></h3><div class="ps-list" id="ps-weapons"></div></section>
+      <section class="ps-col violet"><h3>Objetos <small id="ps-rn"></small></h3><div class="ps-list" id="ps-relics"></div></section>
       <section class="ps-col ember"><h3>Estadísticas <small>verde: mejor que al empezar</small></h3><div class="ps-stats" id="ps-stats"></div></section>
     </div>
-    <p class="ps-keys"><kbd>Esc</kbd> continuar · <kbd>WASD</kbd> moverse · <kbd>Espacio</kbd> embestida · <kbd>R</kbd> purga · <kbd>M</kbd> silenciar</p>
+    <p class="ps-keys"><kbd>Esc</kbd> continuar · <kbd>WASD</kbd> moverse · <kbd>Espacio</kbd> embestida · <kbd>R</kbd> definitivo · <kbd>F1</kbd> debug · <kbd>M</kbd> silenciar</p>
     <div class="ps-btns">
       <button id="btn-quit" class="gd-btn danger" type="button">Abandonar</button>
       <button id="btn-restart" class="gd-btn ghost" type="button">Reiniciar</button>

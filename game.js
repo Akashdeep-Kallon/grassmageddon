@@ -1,4 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { DATA } from './js/data.js';
+import { newLoadout, addUltCharge, ultReady, unlockAccessorySlot, unlockByItem, checkMilestones } from './js/loadout.js';
+import { initLoadoutHud, renderLoadoutHud, updateLoadoutHud } from './js/hud.js';
+import { addDebugSection, debugOpen } from './js/debug.js';
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -837,20 +841,20 @@ const PASSIVES = {
   salt: { name: 'Sal Bendita', icon: 'salt', desc: '-16% daño al pisar la corrupción.', apply: () => { P.corrRes = Math.min(0.85, P.corrRes + 0.16); } },
   root: { name: 'Raíz Vital', icon: 'root', desc: 'Regeneras 0,6 de vida por segundo.', apply: () => { P.regen += 0.6; } },
   bond: { name: 'Vínculo del Núcleo', icon: 'bond', desc: 'Todos tus núcleos se reparan 1,5/s y purifican la corrupción que los rodea.', apply: () => { G_CORE.regen += 1.5; G_CORE.aura += 1; } },
-  amp: { name: 'Amplitud', icon: 'amp', desc: '+12% área de armas y Purga.', apply: () => { P.area *= 1.12; } },
+  amp: { name: 'Amplitud', icon: 'amp', desc: '+12% área de armas y del definitivo.', apply: () => { P.area *= 1.12; } },
 };
-const MAX_WEAPONS = 4, MAX_PASSIVES = 5, MAX_LV = 5;
+const MAX_LV = 5; // tope de nivel del arma y de acumulaciones de cada objeto
 
 function rollOptions() {
   const pool = [];
+  // fase 1: una sola arma (la equipada); solo se ofrece su mejora. En la fase 2 las armas salen de cofres.
   for (const id in WEAPONS) {
     const l = P.weapons[id] || 0;
-    if (l === 0 && Object.keys(P.weapons).length >= MAX_WEAPONS) continue;
+    if (l === 0) continue;
     if (l < MAX_LV) pool.push({ kind: 'weapon', id, lvl: l + 1, w: l === 0 ? 1.1 : 1.6 });
   }
   for (const id in PASSIVES) {
     const l = P.passives[id] || 0;
-    if (l === 0 && Object.keys(P.passives).length >= MAX_PASSIVES) continue;
     if (l < MAX_LV) pool.push({ kind: 'passive', id, lvl: l + 1, w: 1 });
   }
   const out = [];
@@ -880,7 +884,7 @@ function openLevelUp(blessing = false) {
     const def = o.kind === 'weapon' ? WEAPONS[o.id] : o.kind === 'passive' ? PASSIVES[o.id] : { name: 'Elixir de Savia', icon: 'potion' };
     const desc = o.kind === 'weapon' ? def.desc[o.lvl - 1] : o.kind === 'passive' ? def.desc : 'Cura 40 de vida y repara 60 cada núcleo.';
     const cls = o.kind === 'heal' ? 'heal' : o.kind === 'passive' ? 'relic' : o.lvl > 1 ? 'w-up' : '';
-    const tag = o.kind === 'heal' ? 'Consumible' : o.lvl === 1 ? (o.kind === 'weapon' ? '¡Arma nueva!' : '¡Reliquia nueva!') : `Nivel ${o.lvl - 1} → ${o.lvl}`;
+    const tag = o.kind === 'heal' ? 'Consumible' : o.lvl === 1 ? (o.kind === 'weapon' ? '¡Arma nueva!' : '¡Objeto nuevo!') : o.kind === 'passive' ? `Acumulación ${o.lvl - 1} → ${o.lvl}` : `Nivel ${o.lvl - 1} → ${o.lvl}`;
     const pips = o.kind === 'heal' ? '<span></span>' : `<span class="lc-pips">${Array.from({ length: MAX_LV }, (_, j) => `<i class="${j < o.lvl - 1 ? 'on' : j === o.lvl - 1 ? 'new' : ''}"></i>`).join('')}</span>`;
     const b = document.createElement('button'); b.className = 'lcard ' + cls; b.type = 'button'; b.id = 'lu-card-' + k;
     b.innerHTML = `<span class="lc-top"><span><img src="${iconURL(def.icon)}" alt=""></span></span><span class="lc-tag">${tag}</span><h3>${def.name}</h3><p>${desc}</p>${pips}<span class="lc-key">Tecla ${k + 1}</span>`;
@@ -901,8 +905,8 @@ function pickOption(k) {
 function resetPlayer() {
   Object.assign(P, {
     x: 0, z: 6.5, vx: 0, vz: 0, rot: Math.PI, hp: 120, maxHp: 120, speed: 6.2, dmgMul: 1, cdMul: 1, area: 1, pickup: 3.2, corrRes: 0, regen: 0.5,
-    level: 1, xp: 0, xpNext: 8, iframe: 0, dashT: 0, dashCd: 0, dashX: 0, dashZ: 1, purgeCd: 4, corrTick: 0, walk: 0,
-    weapons: { bolt: 1 }, passives: {}, wt: { bolt: 0.5 },
+    level: 1, xp: 0, xpNext: 8, iframe: 0, dashT: 0, dashCd: 0, dashX: 0, dashZ: 1, corrTick: 0, walk: 0,
+    weapons: { bolt: 1 }, passives: {}, wt: { bolt: 0.5 }, loadout: newLoadout(),
   });
 }
 const xpFor = (l) => Math.floor(5 + l * 4 + l * l * 0.6);
@@ -1027,7 +1031,7 @@ function damageEnemy(e, dmg, kx = 0, kz = 0, crit = false) {
   dmgNum(e.x, 1.6 + e.r, e.z, Math.round(dmg), crit || stunned ? 'big' : '');
   sfx('hit');
 }
-function rollDmg(base) { const crit = Math.random() < 0.08; return [base * P.dmgMul * (crit ? 2 : 1) * rand(0.92, 1.08), crit]; }
+function rollDmg(base) { const crit = Math.random() < 0.08, d = base * P.dmgMul * (crit ? 2 : 1) * rand(0.92, 1.08); addUltCharge(P.loadout, d); return [d, crit]; }
 
 /* ---------------- nests ---------------- */
 const nestMats = { mound: lam(0x2a1236), chunk: lam(0x3a1a48), sac: basic(0xff2a55), sacBoss: basic(0xffa040), flash: basic(0xffffff) };
@@ -1962,20 +1966,25 @@ function doDash() {
   if (G.state !== 'play' || G.phase === 'build' || P.dashCd > 0) return;
   let dx = inputX, dz = inputZ; const l = Math.hypot(dx, dz);
   if (l < 0.1) { dx = Math.sin(P.rot); dz = Math.cos(P.rot); } else { dx /= l; dz /= l; }
-  P.dashX = dx; P.dashZ = dz; P.dashT = 0.17; P.dashCd = 1.9 * P.cdMul; P.iframe = 0.3;
+  P.dashX = dx; P.dashZ = dz; P.dashT = 0.17; P.dashCd = dashCdMax(); P.iframe = 0.3;
   emit(P.x, 0.5, P.z, 12, [0x5cf2c8, 0xffffff], { speed: 3, up: 2, life: 0.4 }); sfx('dash');
 }
-function doPurge() {
-  if (G.state !== 'play' || G.phase === 'build' || P.purgeCd > 0) return;
-  const r = 6.5 * P.area;
-  P.purgeCd = 16 * P.cdMul;
-  purifyCircle(P.x, P.z, r, 10);
-  ring(P.x, P.z, r, 0x5cf2c8, 0.6); ring(P.x, P.z, r * 0.6, 0xffffff, 0.45);
-  emit(P.x, 0.5, P.z, 40, [0x5cf2c8, 0xffffff, 0xa8fff0], { speed: r * 2, up: 4, life: 0.7, grav: 2 });
-  for (let k = enemies.length - 1; k >= 0; k--) { const e = enemies[k], d = Math.hypot(e.x - P.x, e.z - P.z); if (d < r) { const [dm, c] = rollDmg(40); damageEnemy(e, dm, ((e.x - P.x) / (d || 1)) * 14, ((e.z - P.z) / (d || 1)) * 14, c); } }
-  for (const n of nests) if (Math.hypot(n.x - P.x, n.z - P.z) < r + n.r) { const [dm, c] = rollDmg(40); damageNest(n, dm, c); }
-  for (let k = ebullets.length - 1; k >= 0; k--) { const b = ebullets[k]; if (Math.hypot(b.x - P.x, b.z - P.z) < r) { scene.remove(b.m); ebullets.splice(k, 1); } }
-  G.flash = 0.6; G.shake = 0.4; sfx('purge');
+const dashCdMax = () => (DATA.hud.habilidades.find((h) => h.id === 'dash')?.recarga ?? 1.9) * P.cdMul;
+/* definitivo (R): se carga haciendo daño. Hasta la fase 2 todas las armas comparten este estallido provisional,
+   que además limpia la corrupción (sustituye a la antigua Purga). */
+function doUltimate(free = false) {
+  if (G.state !== 'play' || G.phase === 'build') return;
+  const L = P.loadout; if (!free && !ultReady(L)) { if (L.ult.charge > 0) sfx('pickup'); return; }
+  L.ult.charge = 0;
+  const U = DATA.hud.definitivoProvisional, r = U.radio * P.area;
+  purifyCircle(P.x, P.z, r, U.purifica);
+  ring(P.x, P.z, r, 0xffd36a, 0.7); ring(P.x, P.z, r * 0.65, 0xffffff, 0.5); ring(P.x, P.z, r * 0.3, 0x5cf2c8, 0.4);
+  emit(P.x, 0.5, P.z, 70, [0xffd36a, 0xffffff, 0x5cf2c8], { speed: r * 2.4, up: 6, life: 0.9, grav: 2 });
+  const hitAll = (x, z, rr) => Math.hypot(x - P.x, z - P.z) < rr;
+  for (let k = enemies.length - 1; k >= 0; k--) { const e = enemies[k], d = Math.hypot(e.x - P.x, e.z - P.z); if (d < r) { const crit = Math.random() < 0.08, dm = U.danio * P.dmgMul * (crit ? 2 : 1); damageEnemy(e, dm, ((e.x - P.x) / (d || 1)) * U.empuje, ((e.z - P.z) / (d || 1)) * U.empuje, crit); } }
+  for (const n of nests) if (hitAll(n.x, n.z, r + n.r)) damageNest(n, U.danio * P.dmgMul, false);
+  for (let k = ebullets.length - 1; k >= 0; k--) { const b = ebullets[k]; if (hitAll(b.x, b.z, r)) { scene.remove(b.m); ebullets.splice(k, 1); } }
+  G.flash = 0.8; G.shake = 0.6; sfx('purge');
 }
 
 /* ---------------- waves ---------------- */
@@ -2247,7 +2256,7 @@ function updatePlayer(dt) {
   pParts.ring.rotation.z += dt; pParts.body.visible = !(P.iframe > 0 && P.dashT <= 0 && Math.floor(G.time * 20) % 2 === 0);
   lantern.position.set(P.x + Math.sin(P.rot + 0.9) * 0.55, 2.2, P.z + Math.cos(P.rot + 0.9) * 0.55);
   lantern.intensity = 6 + Math.sin(G.time * 13) * 0.4 + Math.sin(G.time * 7.3) * 0.4;
-  P.iframe = Math.max(0, P.iframe - dt); P.dashCd = Math.max(0, P.dashCd - dt); P.purgeCd = Math.max(0, P.purgeCd - dt);
+  P.iframe = Math.max(0, P.iframe - dt); P.dashCd = Math.max(0, P.dashCd - dt);
   if (P.regen > 0) P.hp = Math.min(P.maxHp, P.hp + P.regen * dt);
   P.corrTick -= dt;
   if (P.corrTick <= 0) {
@@ -2351,13 +2360,15 @@ function updateCamera(dt) {
 }
 
 /* ---------------- HUD ---------------- */
-const hud = { hpFill: $('hp-fill'), hpText: $('hp-text'), xpFill: $('xp-fill'), lvl: $('lvl-badge'), wavePill: $('wave-pill'), timer: $('timer'), phase: $('phase-pill'), corePill: $('core-pill'), corePct: $('core-pct'), coreFill: $('core-fill'), coreWarn: $('core-warn'), nestMini: $('nest-mini'), rec: $('hb-rec'), streak: $('streak'), streakN: $('streak-n'), essText: $('essence-text'), essRate: $('essence-rate'), dashCd: document.querySelector('#ab-dash .cd'), purgeCd: document.querySelector('#ab-purge .cd'), abPurge: $('ab-purge') };
-function renderLoadout() {
-  const ws = $('weapon-slots'), ps = $('passive-slots'); ws.innerHTML = ''; ps.innerHTML = '';
-  const wk = Object.keys(P.weapons), pk = Object.keys(P.passives);
-  for (let k = 0; k < MAX_WEAPONS; k++) { const id = wk[k]; const d = document.createElement('div'); d.className = 'slot' + (id ? '' : ' empty'); if (id) { d.innerHTML = `<img src="${iconURL(WEAPONS[id].icon)}" alt=""><span class="lv">${P.weapons[id]}</span>`; d.title = WEAPONS[id].name; } ws.appendChild(d); }
-  for (let k = 0; k < MAX_PASSIVES; k++) { const id = pk[k]; const d = document.createElement('div'); d.className = 'slot' + (id ? '' : ' empty'); if (id) { d.innerHTML = `<img src="${iconURL(PASSIVES[id].icon)}" alt=""><span class="lv">${P.passives[id]}</span>`; d.title = PASSIVES[id].name; } ps.appendChild(d); }
+const hud = { hpFill: $('hp-fill'), hpText: $('hp-text'), xpFill: $('xp-fill'), lvl: $('lvl-badge'), wavePill: $('wave-pill'), timer: $('timer'), phase: $('phase-pill'), corePill: $('core-pill'), corePct: $('core-pct'), coreFill: $('core-fill'), coreWarn: $('core-warn'), nestMini: $('nest-mini'), rec: $('hb-rec'), streak: $('streak'), streakN: $('streak-n'), essText: $('essence-text'), essRate: $('essence-rate') };
+// fase 1: el arma equipada es la primera que lleva Vela (Orbe Arcano); en la fase 2 la decide el cofre
+function weaponView() {
+  const id = Object.keys(P.weapons)[0]; if (!id) return null;
+  return { name: WEAPONS[id].name, icon: WEAPONS[id].icon, level: P.weapons[id], clase: 'Magia', desc: WEAPONS[id].desc[0] };
 }
+function itemViews() { return Object.keys(P.passives).map((id) => ({ name: PASSIVES[id].name, icon: PASSIVES[id].icon, n: P.passives[id], max: MAX_LV, desc: PASSIVES[id].desc })); }
+function renderLoadout() { renderLoadoutHud(P.loadout, { weapon: weaponView(), relic: null, accessories: [], items: itemViews() }); }
+const claimedRegions = () => hexes.filter((h) => h.state === CLAIMED).length;
 let lastCoreHp = 0;
 const corrPct = () => Math.round((ccount / Math.max(1, passCount)) * 100);
 function updateHud(dt) {
@@ -2365,11 +2376,12 @@ function updateHud(dt) {
   hud.xpFill.style.transform = `scaleX(${P.xp / P.xpNext})`; hud.lvl.textContent = P.level;
   const cf = mainCore.hp / mainCore.maxHp;
   hud.coreFill.style.transform = `scaleX(${cf})`; hud.corePct.textContent = Math.max(0, Math.ceil(cf * 100)) + '%';
-  hud.dashCd.style.setProperty('--p', P.dashCd / (1.9 * P.cdMul)); hud.purgeCd.style.setProperty('--p', P.purgeCd / (16 * P.cdMul));
-  hud.abPurge.classList.toggle('ready', P.purgeCd <= 0);
+  updateLoadoutHud(P.loadout, { dash: [P.dashCd, dashCdMax()] });
   hud.essText.textContent = Math.floor(G.essence).toLocaleString('es');
   G.hudT -= dt; if (G.hudT > 0) return; G.hudT = 0.1;
   hud.corePill.classList.toggle('low', cf < 0.35);
+  const opened = checkMilestones(P.loadout, { regiones: claimedRegions() });
+  if (opened) { renderLoadout(); banner('Nueva ranura de accesorio', opened.texto, true, 2.4); sfx('level'); }
   const coresHp = cores.reduce((a, c) => a + c.hp, 0);
   if (coresHp < lastCoreHp - 0.5) { hud.corePill.classList.remove('hurt'); void hud.corePill.offsetWidth; hud.corePill.classList.add('hurt'); }
   lastCoreHp = coresHp;
@@ -2632,8 +2644,8 @@ const GUIDE = [
   { ch: 0, title: 'Defiende el núcleo de vida', lead: 'El <b>núcleo de vida</b> está en el centro del páramo. Si se apaga, la partida termina. Vela, la guardiana, es la única que puede salvarlo.',
     pts: [['dash', 'Muévete con <b>WASD</b>. Tus armas disparan solas.'], ['bond', 'El núcleo genera <b>esencia</b> y se defiende con un rayo corto, pero no aguanta solo.'], ['heart', 'Si Vela cae, también se acaba la partida: cuida tu vida.']],
     art: [['bond', 50, 42, 120, 'Núcleo de vida', 'pulse'], ['vela', 25, 74, 80, 'Vela', 'bob'], ['crawler', 80, 72, 56, '', 'bob'], ['crawler', 72, 18, 44, '', 'bob']] },
-  { ch: 0, title: 'Embestida y Purga', lead: 'Dos habilidades con recarga que te sacarán de más de un apuro.',
-    pts: [['dash', '<b>Embestida</b> (Espacio): un acelerón en el que nada te toca. Úsala para esquivar cargas.'], ['purge', '<b>Purga</b> (R): limpia la corrupción de alrededor, daña y empuja al enjambre.'], ['hourglass', 'Verás su recarga en los dos botones redondos de abajo.']],
+  { ch: 0, title: 'Embestida y definitivo', lead: 'Dos botones que te sacarán de más de un apuro.',
+    pts: [['dash', '<b>Embestida</b> (Espacio): un acelerón en el que nada te toca. Úsala para esquivar cargas.'], ['purge', '<b>Definitivo</b> (R): se carga haciendo daño. Al lanzarlo arrasa, empuja al enjambre y limpia la corrupción.'], ['hourglass', 'La barra del definitivo está bajo tu arma, abajo en el centro.']],
     art: [['dash', 30, 40, 96, '', 'bob'], { t: 'key', v: 'Espacio', x: 30, y: 72 }, ['purge', 70, 40, 110, '', 'pulse'], { t: 'key', v: 'R', x: 70, y: 72 }] },
   { ch: 0, title: 'Cristales y niveles', lead: 'Los enemigos sueltan <b>cristales</b>. Recógelos para subir de nivel y elegir una mejora.',
     pts: [['salt', 'Pasa cerca de los cristales: se acercan solos.'], ['edge', 'Cada nivel eliges 1 de 3 cartas: armas nuevas, mejoras o reliquias.'], ['bolt', 'Hasta <b>4 armas</b> y <b>5 reliquias</b>, cada una hasta nivel 5.']],
@@ -2651,7 +2663,7 @@ const GUIDE = [
     pts: [['hex', 'Turquesa: tus regiones. Violeta: la frontera. Oscuro: niebla.'], ['nest', 'Los nidos se abren paso entre la niebla.'], ['bond', 'Al colocar balizas, la niebla se levanta y tu territorio crece.']],
     art: [{ t: 'hex', x: 50, y: 50, c: '#2fd3a8' }, { t: 'hex', x: 50, y: 25, c: '#6a3ac8' }, { t: 'hex', x: 50, y: 75, c: '#6a3ac8' }, { t: 'hex', x: 29, y: 37, c: '#6a3ac8' }, { t: 'hex', x: 71, y: 37, c: '#6a3ac8' }, { t: 'hex', x: 29, y: 63, c: '#6a3ac8' }, { t: 'hex', x: 71, y: 63, c: '#6a3ac8' }, { t: 'hex', x: 8, y: 50, c: '#141024' }, { t: 'hex', x: 92, y: 50, c: '#141024' }, { t: 'hex', x: 8, y: 24, c: '#141024' }, { t: 'hex', x: 92, y: 76, c: '#141024' }, ['bond', 50, 50, 44, '', 'pulse']] },
   { ch: 2, title: 'La corrupción', lead: 'La plaga avanza <b>casilla a casilla</b> hacia tus núcleos, siguiendo los mismos caminos que el enjambre.',
-    pts: [['nova', 'Pisarla quema a Vela y la frena.'], ['purge', 'Límpiala con la Purga, la Nova Sagrada, las bombas o el Faro Purificador.'], ['bond', 'Si toca la plaza de un núcleo, le hace daño y deja de dar esencia.']],
+    pts: [['nova', 'Pisarla quema a Vela y la frena.'], ['purge', 'Límpiala con el definitivo, la Nova Sagrada, las bombas o el Faro Purificador.'], ['bond', 'Si toca la plaza de un núcleo, le hace daño y deja de dar esencia.']],
     art: [{ t: 'chip', v: 'Corrupción', x: 26, y: 22, c: '#ff4d6d' }, ['nest', 22, 56, 80, '', 'pulse'], ['purge', 58, 56, 72, '', 'bob'], ['bond', 84, 56, 72, '', '']] },
   { ch: 2, title: 'Esencia y balizas perdidas', lead: 'Tu núcleo y tus balizas generan <b>esencia</b> durante cada horda, mientras no los ataquen ni los rodee la corrupción.',
     pts: [['essence', 'La esencia se gasta en defensas entre hordas.'], ['nest', 'Si el enjambre destruye una baliza, se convierte en un nido.'], ['heart', 'Si cae el núcleo de vida, se acaba todo.']],
@@ -2743,9 +2755,9 @@ function renderPause() {
   $('ps-tiles').innerHTML = tiles.map(([l, v]) => `<div class="ps-tile"><b>${v}</b><span>${l}</span></div>`).join('');
   const item = (icon, name, lv, desc) => `<div class="ps-item"><span><img src="${iconURL(icon)}" alt=""></span><div><b>${name}<em>Nv ${lv}</em></b><p>${desc}</p></div></div>`;
   const wk = Object.keys(P.weapons), rk = Object.keys(P.passives);
-  $('ps-wn').textContent = `${wk.length} de ${MAX_WEAPONS}`; $('ps-rn').textContent = `${rk.length} de ${MAX_PASSIVES}`;
+  $('ps-wn').textContent = `· ${P.loadout.accSlots} ranuras de accesorio`; $('ps-rn').textContent = `${rk.length}`;
   $('ps-weapons').innerHTML = wk.map((id) => item(WEAPONS[id].icon, WEAPONS[id].name, P.weapons[id], WEAPONS[id].desc[0])).join('');
-  $('ps-relics').innerHTML = rk.length ? rk.map((id) => item(PASSIVES[id].icon, PASSIVES[id].name, P.passives[id], PASSIVES[id].desc)).join('') : '<p class="ps-empty">Aún no llevas reliquias. Aparecen en las cartas al subir de nivel.</p>';
+  $('ps-relics').innerHTML = rk.length ? rk.map((id) => item(PASSIVES[id].icon, PASSIVES[id].name, P.passives[id], PASSIVES[id].desc)).join('') : '<p class="ps-empty">Aún no llevas objetos. Aparecen en las cartas al subir de nivel y se acumulan sin ocupar ranura.</p>';
   const pct = (v) => Math.round(v * 100) + '%';
   const rows = [
     ['Vida máxima', P.maxHp, 120, (v) => v],
@@ -2809,6 +2821,7 @@ function renderStage(dt) {
 
 /* ---------------- input (keyboard and mouse) ---------------- */
 addEventListener('keydown', (e) => {
+  if (e.target?.closest?.('#debug') || debugOpen() && e.code.startsWith('Digit')) return;
   if (e.repeat && (e.code === 'Space' || e.code === 'KeyR')) return;
   if (!$('tap-start').hidden) { if (!['Tab', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'ControlLeft', 'MetaLeft'].includes(e.code)) { e.preventDefault(); leaveTap(); } return; }
   const openP = PANELS.find((id) => !$(id).hidden);
@@ -2829,14 +2842,30 @@ addEventListener('keydown', (e) => {
     if (e.code === 'Space') e.preventDefault();
   }
   if (e.code === 'Space') { e.preventDefault(); doDash(); }
-  if (e.code === 'KeyR') doPurge();
+  if (e.code === 'KeyR') doUltimate();
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   if (e.code === 'KeyM') { SET.sound = !SET.sound; saveJSON('un.settings', SET); applySound(); }
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); togglePause(true); });
-$('ab-dash').addEventListener('click', doDash); $('ab-purge').addEventListener('click', doPurge);
+
+/* ---------------- debug (F1): fase 1 ---------------- */
+const dbgInPlay = () => G.state === 'play' || G.state === 'paused' || G.state === 'levelup';
+addDebugSection('Fase 1 · HUD y definitivo', [
+  { label: 'Llenar definitivo', fn: () => { P.loadout.ult.charge = P.loadout.ult.max; return 'Definitivo lleno: pulsa R'; } },
+  { label: 'Lanzar definitivo gratis', fn: () => { doUltimate(true); return 'Lanzado'; } },
+  { label: 'Abrir ranura 6 (Corazón demoníaco)', fn: () => { const r = unlockByItem(P.loadout, 'corazon_demoniaco'); renderLoadout(); return r ? r.texto : 'Ya estaba abierta'; } },
+  { label: 'Abrir ranura 7 (hito)', fn: () => { const r = unlockAccessorySlot(P.loadout, 7); renderLoadout(); return r ? r.texto : 'Ya estaba abierta'; } },
+  { label: 'Subir de nivel', fn: () => { if (!dbgInPlay()) return 'Empieza una partida'; gainXp(P.xpNext - P.xp); return 'Nivel ' + P.level; } },
+  { label: '+500 esencia', fn: () => { G.essence += 500; return 'Esencia: ' + Math.floor(G.essence); } },
+  { label: 'Curar todo', fn: () => { P.hp = P.maxHp; for (const c of cores) c.hp = c.maxHp; return 'Vida y núcleos al máximo'; } },
+  { label: 'Dar objeto', input: 'text', placeholder: 'id de objeto (heart, boots…)', list: () => Object.keys(PASSIVES), fn: (id) => {
+    if (!PASSIVES[id]) return 'No existe: ' + Object.keys(PASSIVES).join(', ');
+    const l = P.passives[id] || 0; if (l >= MAX_LV) return 'Ya está al máximo';
+    applyOption({ kind: 'passive', id, lvl: l + 1 }); return `${PASSIVES[id].name} x${l + 1}`; } },
+  { label: 'Ver equipo', fn: () => ({ arma: weaponView()?.name, ranurasAccesorio: P.loadout.accSlots, abiertas: Object.keys(P.loadout.unlocked), definitivo: Math.round(P.loadout.ult.charge) + '/' + P.loadout.ult.max, objetos: P.passives }) },
+]);
 $('btn-resume').addEventListener('click', () => togglePause(false));
 $('btn-restart').addEventListener('click', () => newGame());
 $('btn-retry').addEventListener('click', () => newGame());
@@ -2965,7 +2994,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { G, P, B, DEF, levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { G, P, B, DEF, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();
@@ -2992,7 +3021,7 @@ function tick(dt, now, skipDraw = false) {
 
 /* ---------------- boot ---------------- */
 drawPortrait();
-$('ico-dash').src = iconURL('dash'); $('ico-purge').src = iconURL('purge'); $('ess-ico').src = iconURL('essence'); $('build-ess-ico').src = iconURL('essence');
+initLoadoutHud(iconURL); $('weapon-card').addEventListener('click', () => doUltimate()); $('ess-ico').src = iconURL('essence'); $('build-ess-ico').src = iconURL('essence');
 document.documentElement.style.setProperty('--ico-cursor', `url(${iconURL('cursor')})`);
 $('pill-ico').style.backgroundImage = `url(${iconURL('seed')})`;
 resize();
