@@ -4,7 +4,7 @@ import { DATA } from './data.js';
 
 const NAMES = {
   nucleos: 'Núcleo y balizas', extractores: 'Extractores', oleadas: 'Oleadas', ventas: 'Ventas', racha: 'Racha', nidos: 'Nidos', bombas: 'Bombas', mundo: 'Mapa', debug: 'Debug',
-  construir: 'Construir', mejorar: 'Mejorar', reparar: 'Reparar', energia: 'Energía de torres', mantenimiento: 'Mantenimiento',
+  construir: 'Construir', mejorar: 'Mejorar', reparar: 'Reparar', energia: 'Energía de torres', mantenimiento: 'Mantenimiento', dios: 'Ur-Hesh',
 };
 export const econName = (k) => NAMES[k] || k;
 
@@ -19,7 +19,7 @@ export function createEconomy(api) {
     if (!b || b.s !== s) { b = { s, in: {}, out: {} }; L.buckets.push(b); while (L.buckets.length && L.buckets[0].s <= s - E.panel.ventana) L.buckets.shift(); }
     return b;
   }
-  function earn(P, cat, v) { if (!(v > 0)) return 0; if (E.bonusEsencia?.includes(cat)) v *= 1 + (P.ig?.esencia || 0); G.essence += v; const b = bucket(P); b.in[cat] = (b.in[cat] || 0) + v; P.econ.total.in[cat] = (P.econ.total.in[cat] || 0) + v; return v; }
+  function earn(P, cat, v) { if (!(v > 0)) return 0; if (E.bonusEsencia?.includes(cat)) v *= Math.max(0, 1 + (P.ig?.esencia || 0) + (P.dg?.esencia || 0)); G.essence += v; const b = bucket(P); b.in[cat] = (b.in[cat] || 0) + v; P.econ.total.in[cat] = (P.econ.total.in[cat] || 0) + v; return v; }
   function spend(P, cat, v) { if (!(v > 0)) return 0; G.essence -= v; const b = bucket(P); b.out[cat] = (b.out[cat] || 0) + v; P.econ.total.out[cat] = (P.econ.total.out[cat] || 0) + v; return v; }
   /** Gasta solo si llega. */
   function trySpend(P, cat, v) { if (G.essence < v) return false; spend(P, cat, v); return true; }

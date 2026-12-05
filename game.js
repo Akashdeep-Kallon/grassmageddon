@@ -12,6 +12,7 @@ import { createItems, newItemState } from './js/items.js';
 import { createBombs, newBombState } from './js/bombs.js';
 import { createBiomes } from './js/biomes.js';
 import { createWorld } from './js/mundo.js';
+import { createDios, newDiosState } from './js/dios.js';
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -833,6 +834,13 @@ const BMB = createBombs({ THREE, scene, P, G, targets: (x, z, r, n) => nearestTa
   payShield: () => ECO.trySpend(P, 'energia', DATA.bombas.escudo.energia),
   siren: () => { if (!Snd.ctx || Snd.muted) return; tone(520, 900, 'sawtooth', 0.42, 0.035); tone(900, 520, 'sawtooth', 0.42, 0.035, 0.45); },
   boom: (n) => { if (!Snd.ctx || Snd.muted) return; tone(90, 28, 'sine', 0.8 + n * 0.3, 0.35); tone(60, 20, 'triangle', 1 + n * 0.3, 0.25, 0.05); } });
+/* ---------------- el dios antiguo Ur-Hesh: apuestas (data/dios.json) ---------------- */
+const DIOS = createDios({ THREE, scene, P, G, ARS, ABL, ITM, BMB, ECO, get keys() { return keys; }, enemies: () => enemies, nests: () => nests, cores: () => cores, buildings: () => buildings, colliders: () => staticColliders,
+  removeBuilding: (b) => removeBuilding(b), loseCore: (c) => hurtCore(c, c.hp + 1, 'bomb'), hurtCore: (c, d) => hurtCore(c, d, 'bomb'), spawnEnemy: (t, x, z, o) => spawnEnemy(t, x, z, o), spawnNest: () => spawnEvoNest(), evoAdd: (v) => { G.evo = Math.min(1, (G.evo || 0) + v); },
+  bigWaveNow: (extra) => { G.mareaExtra = extra; if (G.phase === 'invasion') G.bigT = Math.min(G.bigT, OL.oleadas.aviso + 1); },
+  emit, ring, zap, sfx, tone: (...a) => { if (Snd.ctx && !Snd.muted) tone(...a); }, banner, toast: (t) => toast(t), dmgNum, purifyCircle, heal: (v) => ITM.heal(v), walkable: (x, z) => walkable(x, z), toScreen: (x, y, z) => toScreen(x, y, z), playerMesh,
+  aimPoint: () => { const w = B.mx >= 0 ? mouseWorld() : null; return w || [P.x + Math.sin(P.rot) * 8, P.z + Math.cos(P.rot) * 8]; }, aim: () => { const l = Math.hypot(inputX, inputZ); return l > 0.1 ? [inputX / l, inputZ / l] : [Math.sin(P.rot), Math.cos(P.rot)]; },
+  renderLoadout: () => renderLoadout(), renderBombHud: (f) => renderBombHud(f), gameOver: (r) => gameOver(r), refillDash: () => { P.dashCharges = dashMax(); } });
 /* taller de bombas (T) */
 function tallerOpen() { const r = $('taller'); return !!r && !r.hidden; }
 function openTaller() {
@@ -888,7 +896,7 @@ function openAbilities() {
       ${mine ? `<p class="ab-combo on">Combo con tu clase: <b>${mine.nombre}</b>. ${mine.desc}</p>` : combo.length ? `<p class="ab-combo">Combos: ${combo.map((c) => `${ARS.C.nombres[c.clase]} (${c.nombre})`).join(', ')}</p>` : ''}
       ${syn.length ? `<p class="ab-syn">${syn.map((x) => `<span class="${have.has(x.accesorio) ? 'on' : ''}">${ARS.ACC[x.accesorio]?.nombre || x.accesorio}: ${x.desc}</span>`).join('')}</p>` : ''}
       <div class="ab-btns">
-        ${cost !== null ? `<button class="of-btn${S.ecos >= cost ? ' primary' : ''}" data-up="${h.id}" ${S.ecos >= cost ? '' : 'disabled'}>${l ? 'Mejorar' : 'Desbloquear'} · ${cost} ecos</button>` : '<span class="ab-max">Al máximo</span>'}
+        ${cost !== null ? `<button class="of-btn${S.ecos >= cost ? ' primary' : ''}" data-up="${h.id}" ${S.ecos >= cost ? '' : 'disabled'}>${l ? 'Mejorar' : 'Desbloquear'} · ${cost} ecos</button>` : ABL.divineNext(h.id) ? '<span class="ab-max">Último nivel: solo apostando con Ur-Hesh</span>' : '<span class="ab-max">Al máximo</span>'}
         ${l && h.ranura !== 'Space' ? slots.map((sl) => `<button class="of-btn ab-slot${eq && eq.tecla === sl.tecla ? ' on' : ''}" data-eq="${h.id}" data-k="${sl.tecla}">${sl.etiqueta}</button>`).join('') : ''}
       </div></div>`;
   }).join('');
@@ -1067,7 +1075,7 @@ function resetPlayer() {
   Object.assign(P, {
     x: 0, z: 6.5, vx: 0, vz: 0, rot: Math.PI, hp: 120, maxHp: 120, speed: 6.2, dmgMul: 1, cdMul: 1, area: 1, pickup: 3.2, corrRes: 0, regen: 0.5,
     level: 1, xp: 0, xpNext: 8, iframe: 0, dashT: 0, dashCd: 0, dashX: 0, dashZ: 1, corrTick: 0, walk: 0,
-    weapons: {}, passives: {}, wt: {}, loadout: newLoadout(), cofres: newChestState(), econ: newLedger(), abil: newAbilityState(), items: newItemState(), bombs: newBombState(), ig: {}, ib: {}, ibT: {}, itemHp: 0, tb: {}, tbT: {}, flyT: 0, air: 0, dashCharges: 1, buffT: 0, beetles: 0, dodgeCd: 0, ultMinions: 0,
+    weapons: {}, passives: {}, wt: {}, loadout: newLoadout(), cofres: newChestState(), econ: newLedger(), abil: newAbilityState(), items: newItemState(), bombs: newBombState(), ig: {}, ib: {}, ibT: {}, itemHp: 0, tb: {}, tbT: {}, flyT: 0, air: 0, dashCharges: 1, buffT: 0, beetles: 0, dodgeCd: 0, ultMinions: 0, dios: newDiosState(), dg: {},
   });
 }
 const xpFor = (l) => Math.floor(5 + l * 4 + l * l * 0.6);
@@ -1085,6 +1093,7 @@ function hurtPlayer(d, src = 'hit') {
   dmgNum(P.x, 2.2, P.z, '-' + Math.round(d), src === 'corr' ? 'corr' : 'hurt');
   if (src === 'hit') { P.iframe = 0.7 * (1 + ARS.gs('iframes')); G.shake = Math.max(G.shake, 0.35); sfx('hurt'); } else sfx('corr');
   if (P.hp <= 0 && ITM.cheatDeath()) return;
+  if (P.hp <= 0 && DIOS.cheatDeath()) return;
   if (P.hp <= 0) { P.hp = 0; gameOver('player'); return; }
   if (src === 'hit') { ITM.onHurt(d); MUN.onHurt(); }
 }
@@ -1180,7 +1189,7 @@ function killEnemy(e, idx, drop = true) {
   if (drop) { dropGem(e.x, e.z, e.xp); if (Math.random() < 0.025) dropGem(e.x + 0.4, e.z, 0, 'heart'); if (Math.random() < (e.rank ? EV.enemigos[e.rank].cofre : CH.CF.fuentes.elite[e.type] || 0) * (1 + ARS.gs('cofreElite'))) { MUN.dropChest(e.x - 0.4, e.z, 'elite', 'Botín de élite'); ring(e.x, e.z, 2, 0xffd36a, 0.6); dmgNum(e.x, 2.4, e.z, '¡Cofre!', 'ess'); } }
   scene.remove(e.m.g); e.m.g.visible = false; e.m.mat.emissive.setHex(0); if (e.rank) e.m.mat.color.setHex(EDEF[e.type].color); e.m.body.scale.set(1, 1, 1); e.m.body.rotation.y = 0; enemyPool[e.type].push(e.m);
   enemies[idx] = enemies[enemies.length - 1]; enemies.pop();
-  if (drop) { G.kills++; sfx('kill'); onKillStreak(); ARS.onKill(e); ABL.onKill(); ITM.onKill(e); MUN.onKill(e); if (e.rank) ABL.earnEcos(DATA.habilidades.ecos[e.rank] || 0, true); }
+  if (drop) { G.kills++; sfx('kill'); onKillStreak(); ARS.onKill(e); ABL.onKill(); ITM.onKill(e); MUN.onKill(e); DIOS.onKill(e); if (e.rank) ABL.earnEcos(DATA.habilidades.ecos[e.rank] || 0, true); }
 }
 function alertPack(e) { // a hurt unit calls the ones around it onto the guardian
   if (G.time < e.helpT) return; e.helpT = G.time + 1;
@@ -2313,7 +2322,7 @@ const DIRS = ['el este', 'el sureste', 'el sur', 'el suroeste', 'el oeste', 'el 
 const dirName = (a) => DIRS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
 function bigWaveSize() {
   const T = OL.oleadas.tamano, reg = claimedRegions(), act = nests.filter((n) => !n.passive).length;
-  return Math.min(T.maximo, Math.round((T.base + G.evo * T.porEvolucion + act * T.porNido + Math.pow(reg, T.expTerritorio) * T.porRegion) * (1 + ARS.gs('enemigos'))));
+  return Math.min(T.maximo, Math.round((T.base + G.evo * T.porEvolucion + act * T.porNido + Math.pow(reg, T.expTerritorio) * T.porRegion) * (1 + ARS.gs('enemigos')) * (1 + (G.mareaExtra || 0))));
 }
 /** Punto de llegada: la región de la frontera (sin reclamar, junto a terreno abierto) más lejana en esa dirección. Abre la niebla si hace falta. */
 function arrivalPoint(a) {
@@ -2341,7 +2350,7 @@ function launchBigWave() {
   }
   ring(ax, az, 6, 0xff2a55, 1); emit(ax, 1, az, 40, [0xff2a55, 0x8c4dff], { speed: 6, up: 7, life: 0.9 });
   banner(`¡Gran oleada ${G.bigN}!`, `${n} enemigos llegan desde ${dirName(G.bigDir)}`, false, 2.6); sfx('wave'); sfx('horn'); G.shake = 0.4;
-  $('calm-timer').hidden = true; scheduleBigWave();
+  $('calm-timer').hidden = true; scheduleBigWave(); G.mareaExtra = 0;
 }
 function bigWaveCleared() {
   const R = OL.oleadas.recompensa; G.bigActive = null; ABL.earnEcos(DATA.habilidades.ecos.oleada, true); ITM.onBigWave();
@@ -2614,8 +2623,9 @@ function updatePlayer(dt) {
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   inputX = ix; inputZ = iz;
   const ti = tileAt(P.x, P.z), onC = ti >= 0 && cv[ti] > 0.5;
-  const flying = ABL.flying();
+  const flying = ABL.flying() || DIOS.flying();
   if (ABL.move(dt)) { /* deslizamiento, gancho, salto o cohete */ }
+  else if (DIOS.move(dt)) { /* cometa de Ur-Hesh */ }
   else if (P.dashT > 0) {
     P.dashT -= dt; P.vx = P.dashX * 23; P.vz = P.dashZ * 23;
     if (Math.random() < 0.8) emit(P.x, 0.6, P.z, 1, [0x5cf2c8, 0x2c3550], { speed: 0.5, up: 0.5, life: 0.35, grav: 0, size: 0.25 });
@@ -2645,7 +2655,7 @@ function updatePlayer(dt) {
   lantern.intensity = 6 + Math.sin(G.time * 13) * 0.4 + Math.sin(G.time * 7.3) * 0.4;
   P.iframe = Math.max(0, P.iframe - dt);
   const rg = P.regen + ARS.gs('regen'); if (rg > 0) ITM.heal(rg * dt);
-  dashRecharge(dt); ABL.update(dt); ITM.update(dt); BMB.update(dt);
+  dashRecharge(dt); ABL.update(dt); ITM.update(dt); BMB.update(dt); DIOS.update(dt);
   P.corrTick -= dt;
   if (P.corrTick <= 0) {
     P.corrTick = 0.5;
@@ -2872,7 +2882,7 @@ function banner(title, sub = '', good = false, dur = 2) {
 
 /* ---------------- game flow ---------------- */
 function clearEntities() {
-  ARS.clear(); ABL.clear(); ITM.clear(); BMB.clear();
+  ARS.clear(); ABL.clear(); ITM.clear(); BMB.clear(); DIOS.clear();
   for (const b of buildings) scene.remove(b.parts.g); buildings = []; solid.set(BIO.blocked); tileB.fill(null); // trees, ruins and landmarks block like buildings
   leaveBuildUi();
   for (let k = enemies.length - 1; k >= 0; k--) killEnemy(enemies[k], k, false);
@@ -2894,7 +2904,7 @@ function initMap() {
 }
 function newGame() {
   for (const m of titleNests) scene.remove(m.g); titleNests.length = 0;
-  clearEntities(); initMap(); resetPlayer(); applyMetaUpgrades(); ARS.equipWeapon(ARS.makeWeapon(ARS.C.armaInicial, 'normal'));
+  clearEntities(); initMap(); resetPlayer(); DIOS.newRun(); applyMetaUpgrades(); ARS.equipWeapon(ARS.makeWeapon(ARS.C.armaInicial, 'normal'));
   lastCoreHp = mainCore.hp;
   Object.assign(G, { evo: EV.evolucion.inicial, building: false, pollTotal: 0, pollution: 0, nestT: 0, graceOn: false, state: 'play', phase: 'build', wave: 0, time: 0, waveTime: 0, calmT: 0, kills: 0, nestsKilled: 0, nestsKilled_wave: 0, nestQuota: 0, nestsSpawned: 0, pendingNests: 0, posts: 0, streak: 0, streakT: 0, pendingLevels: 0, blessing: false, shake: 0, hurt: 0, essence: 0, firstRaid: false, recorded: false, dmgTaken: {}, coreDmg: {}, history: [], bestStreak: 0, built: 0 });
   setRecapPlaying(false);
@@ -2909,8 +2919,8 @@ function newGame() {
 function gameOver(reason) {
   if (G.state === 'over') return;
   G.state = 'over'; $('hud').hidden = true; $('calm-timer').hidden = true; leaveBuildUi();
-  $('go-title').textContent = reason === 'core' ? 'El núcleo ha sido corrompido' : 'La guardiana ha caído';
-  $('go-sub').textContent = reason === 'core' ? 'La plaga cubrió el núcleo de vida. El páramo se apaga.' : 'Sin nadie que lo defienda, el núcleo no resistirá mucho más.';
+  $('go-title').textContent = reason === 'core' ? 'El núcleo ha sido corrompido' : reason === 'dios' ? 'Ur-Hesh se ha cobrado la partida' : 'La guardiana ha caído';
+  $('go-sub').textContent = reason === 'core' ? 'La plaga cubrió el núcleo de vida. El páramo se apaga.' : reason === 'dios' ? 'Lo apostaste todo y el Dios Bajo la Hierba ganó. Volverá a esperarte.' : 'Sin nadie que lo defienda, el núcleo no resistirá mucho más.';
   snapTerritory(reason === 'core' ? 'El núcleo cae' : 'La guardiana cae');
   const maxReg = Math.max(...G.history.map((h) => h.claimed));
   const prevBest = REC.bestWave; recordRun();
@@ -3250,6 +3260,7 @@ addEventListener('keydown', (e) => {
   }
   if (G.state === 'title') { if (e.code === 'Escape' && $('scr-menu').hidden) showMenu(); return; }
   if (CH.isOpen()) { CH.key(e.code); e.preventDefault(); return; }
+  if (DIOS.isOpen()) { DIOS.key(e.code); e.preventDefault(); return; }
   if (abilOpen()) { if (e.code === 'KeyH' || e.code === 'Escape') closeAbilities(); e.preventDefault(); return; }
   if (tallerOpen()) { if (e.code === 'KeyT' || e.code === 'Escape') closeTaller(); e.preventDefault(); return; }
   if (offerOpen()) { if (offerKey(e.code)) e.preventDefault(); return; }
@@ -3264,6 +3275,9 @@ addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && (B.placing || B.sel)) { cancelPlace(); selectBuilding(null); return; }
     if (e.code === 'Space') e.preventDefault();
   }
+  if (e.code === 'KeyE' && G.state === 'play' && !G.building && G.phase !== 'build' && DIOS.nearAltar()) { DIOS.open(); return; }
+  if (DIOS.silenced() && G.state === 'play' && ['Space', 'KeyX', 'KeyZ', ...P.loadout.abilities.map((a) => a.tecla)].includes(e.code)) { e.preventDefault(); if (!e.repeat) toast('Silencio: Ur-Hesh te ha quitado las habilidades'); return; }
+  if ((e.code === 'KeyX' || e.code === 'KeyZ') && G.state === 'play' && !G.building && G.phase !== 'build' && !e.repeat) { DIOS.use(e.code === 'KeyX' ? 0 : 1); e.preventDefault(); }
   if (e.code === 'Space') { e.preventDefault(); doDash(); }
   if (e.code === 'KeyR') doUltimate();
   if (e.code === 'KeyE' && G.state === 'play' && !G.building && G.phase !== 'build' && !e.repeat) { if (MUN.interact()) e.preventDefault(); }
@@ -3298,6 +3312,16 @@ addDebugSection('Fase 8 · Objetos', [
   { label: 'Ver cambios respecto a PokeBonk', fn: () => ITM.D.eliminados.map((e) => `${e.original} → ${e.ahora}: ${e.que.replace('REHECHO: ', '')}`) },
 ]);
 addDebugSection('Mapa vivo', MUN.debug);
+addDebugSection('Ur-Hesh · Apuestas', [
+  { label: 'Abrir el altar desde aquí', fn: () => { if (!dbgInPlay()) return 'Empieza una partida'; toggleDebug(false); DIOS.open(); return 'Abierto'; } },
+  { label: 'Ir al altar', fn: () => { const c = staticColliders.find((x) => x.altar); if (!c) return 'Sin altar'; P.x = c.x; P.z = c.z + 2.2; return 'Delante del altar'; } },
+  { label: 'Dar don o ascensión', input: 'text', placeholder: 'juicio, meteoro, singularidad, avatar, reloj, marea, legion, tormenta, cometa, resurreccion, hambre, ojo, raiz, codicia, sello, gancho…', list: () => [...Object.keys(DIOS.DON), ...Object.keys(DIOS.D.ascensiones.precio)], fn: (v) => { const id = String(v).trim(); if (DIOS.D.ascensiones.precio[id] && ABL.level(id) < ABL.BY[id].niveles.length - 1) P.abil.owned[id] = ABL.BY[id].niveles.length - 1; DIOS.grant(id); renderLoadout(); return DIOS.DON[id] ? `${DIOS.DON[id].nombre} rango ${DIOS.rank(id)}` : `${id} nivel ${ABL.level(id)}`; } },
+  { label: 'Todos los dones activos (rango 3)', fn: () => { for (const d of DIOS.D.dones.lista) { while (DIOS.rank(d.id) < Math.min(3, d.max || 3)) DIOS.grant(d.id); } return 'Hecho: X y Z llevan los primeros'; } },
+  { label: 'Maldición', input: 'text', placeholder: 'marea, plaga, furia, hambre, ceguera, silencio, pobreza, juicio, sangria, olvido, eclipse', list: () => DIOS.D.maldiciones.lista.map((c) => c.id), fn: (v) => { const [id, g] = String(v).split(':'); if (!DIOS.D.maldiciones.lista.find((c) => c.id === id)) return 'No existe'; DIOS.curse(id.trim(), +(g || 0)); return 'Lanzada ' + id; } },
+  { label: 'La próxima apuesta gana', fn: () => { DIOS.force('win'); return 'Ganará'; } },
+  { label: 'La próxima apuesta pierde', fn: () => { DIOS.force('lose'); return 'Perderá'; } },
+  { label: 'Ver lo apostable y su favor', fn: () => DIOS.stakes().map((x) => `${x.cat} · ${x.nombre}: ${Math.round(x.favor)}`) },
+]);
 addDebugSection('Fase 9 · Bombas', [
   { label: 'Abrir taller (T)', fn: () => { toggleDebug(false); openTaller(); return 'Abierto'; } },
   { label: 'Evolución al 100 % (todos los niveles)', fn: () => { G.evo = 1; return 'Evolución 100 %'; } },
@@ -3506,7 +3530,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { MUN, BIO, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { MUN, BIO, DIOS, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();
@@ -3516,11 +3540,13 @@ function tick(dt, now, skipDraw = false) {
     else {
       const w = G.building ? EV.construccion.velocidadMundo : 1, sd = dt * w;
       if (G.building) updateBuild(dt); else updatePlayer(dt);
-      if (sd > 0) { updateWave(sd); updateNests(sd); updateGroups(sd); updateParties(sd); updateEnemies(sd); ARS.update(sd); updateProjectiles(sd); updateGems(sd); updateBuildings(sd); MUN.update(sd); }
+      const sw = sd * DIOS.swarmTime(); // reloj detenido y furia de Ur-Hesh
+      if (sd > 0) { updateWave(sd); if (sw > 0) { updateNests(sw); updateGroups(sw); updateParties(sw); updateEnemies(sw); } ARS.update(sd); updateProjectiles(sd); updateGems(sd); updateBuildings(sd); MUN.update(sd); }
     }
   } else if (G.state === 'title') {
     for (const m of titleNests) m.sac.scale.setScalar(1 + Math.sin(now / 250) * 0.12);
   }
+  if (G.state === 'play') DIOS.updateAltar(dt);
   if (G.state !== 'paused') { updateCores(dt); updateTiles(dt); updateFx(G.state === 'levelup' || G.state === 'choice' ? 0 : dt); }
   updateCamera(dt);
   if (G.state === 'play' || G.state === 'levelup' || G.state === 'paused' || G.state === 'choice') {
