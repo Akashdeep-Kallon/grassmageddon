@@ -27,6 +27,7 @@ export function openOffer(opts) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'of-btn' + (a.primary ? ' primary' : '');
     b.innerHTML = `${esc(a.label)}${a.key ? `<kbd>${esc(a.key)}</kbd>` : ''}`;
     const run = () => { closeOffer(); a.fn(); };
+    if (a.disabled) { b.disabled = true; bar.appendChild(b); continue; }
     b.addEventListener('click', run); bar.appendChild(b);
     if (a.code) keymap[a.code] = run;
   }

@@ -1,0 +1,72 @@
+{
+ "_nota": "Cofres (fase 3). Todo es por jugador. Las probabilidades se enseñan en el juego tal cual salen de aquí.",
+ "rarezas": {
+  "_nota": "Peso de cada rareza (Común, Poco común, Raro, Épico, Legendario, Mítico). Suman 100.",
+  "pesos": [50, 26, 13, 7, 3, 1]
+ },
+ "suerte": {
+  "_nota": "Cada punto de suerte multiplica el peso de la rareza i por (1 + suerte x porPunto x i). La suerte nunca pasa del tope.",
+  "porPunto": 0.04,
+  "tope": 25,
+  "base": 0
+ },
+ "pity": {
+  "_nota": "Cada 'cada' cofres sin sacar 'rarezaMin' o mejor, el siguiente la garantiza.",
+  "cada": 20,
+  "rarezaMin": 3
+ },
+ "contenido": {
+  "_nota": "Qué sale en el cofre (pesos). armaPropia = probabilidad de que el arma sea de tu clase actual.",
+  "arma": 50,
+  "accesorio": 30,
+  "reliquia": 20,
+  "armaPropia": 0.6
+ },
+ "fuentes": {
+  "_nota": "Cómo se ganan cofres. Solo jugando: no hay compra.",
+  "nido": 1,
+  "colmena": 2,
+  "hordaSuperada": 1,
+  "hitosRegiones": [2, 4, 6, 9, 12, 16, 20, 25, 30, 36],
+  "elite": {
+   "_nota": "Probabilidad de que un enemigo suelte un cofre al morir.",
+   "brute": 0.02,
+   "spitter": 0.003,
+   "crawler": 0.0008
+  }
+ },
+ "corazonDemoniaco": {
+  "_nota": "Abre la 6.ª ranura de accesorio. Sale seguro de la primera Colmena Madre y con esta probabilidad en cofres Míticos.",
+  "colmena": 1,
+  "enMitico": 0.5
+ },
+ "ruleta": {
+  "_nota": "Tiras de la ruleta: casillas totales, casilla ganadora, segundos de giro y casillas falsas de alta rareza para tentar (cerca del ganador).",
+  "casillas": 56,
+  "ganadora": 48,
+  "duracion": 6.2,
+  "duracionRapida": 0.35,
+  "anchoCasilla": 132,
+  "senuelos": 2
+ },
+ "fusiones": {
+  "_nota": "Si llevas 'a' y el cofre da 'b' (o al revés), puedes fusionarlas en 'resultado' pagando fragmentos. El prefijo de la fusión es el mejor de los dos.",
+  "recetas": [
+   { "a": "muramasa", "b": "hoja_hierba", "resultado": "filo_noche", "coste": 20 },
+   { "a": "muramasa", "b": "volcan", "resultado": "filo_noche", "coste": 20 },
+   { "a": "hoja_hierba", "b": "volcan", "resultado": "filo_noche", "coste": 20 },
+   { "a": "filo_noche", "b": "excalibur", "resultado": "hoja_terra", "coste": 60 },
+   { "a": "hoja_terra", "b": "miaumiau", "resultado": "cenit", "coste": 150 },
+   { "a": "hoja_terra", "b": "ira_estelar", "resultado": "cenit", "coste": 150 },
+   { "a": "minitiburon", "b": "escopeta", "resultado": "megatiburon", "coste": 40 },
+   { "a": "megatiburon", "b": "canon_estelar", "resultado": "sdmg", "coste": 150 },
+   { "a": "arco_madera", "b": "fenix", "resultado": "arco_dedalo", "coste": 40 },
+   { "a": "varita_chispas", "b": "baculo_amatista", "resultado": "misil_magico", "coste": 15 },
+   { "a": "rayo_agua", "b": "flor_fuego", "resultado": "varita_arcoiris", "coste": 40 },
+   { "a": "varita_arcoiris", "b": "rayo_calorico", "resultado": "ultimo_prisma", "coste": 150 },
+   { "a": "baston_pinzon", "b": "baston_avispon", "resultado": "baston_diablillo", "coste": 15 },
+   { "a": "baston_diablillo", "b": "baston_arana", "resultado": "baston_optico", "coste": 40 },
+   { "a": "baston_optico", "b": "baston_tempestad", "resultado": "terraprisma", "coste": 150 }
+  ]
+ }
+}

@@ -2,9 +2,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import { DATA } from './js/data.js';
 import { newLoadout, addUltCharge, ultReady, unlockAccessorySlot, unlockByItem, checkMilestones } from './js/loadout.js';
 import { initLoadoutHud, renderLoadoutHud, updateLoadoutHud } from './js/hud.js';
-import { addDebugSection, debugOpen } from './js/debug.js';
+import { addDebugSection, debugOpen, toggleDebug } from './js/debug.js';
 import { createArsenal } from './js/arsenal.js';
 import { openOffer, offerOpen, offerKey } from './js/offer.js';
+import { createChests, newChestState } from './js/chests.js';
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -825,6 +826,26 @@ const G = {
 const ico = (n) => `assets/iconos/${n}.svg`;
 const ARS = createArsenal({ THREE, scene, P, G, enemies: () => enemies, nests: () => nests, nearestTargets, damageEnemy, damageNest, emit, ring, zap, sfx, purifyCircle, dmgNum, banner });
 const rarName = (r) => ARS.C.rarezas[r];
+/* ---------------- cofres (fase 3) ---------------- */
+const CH = createChests({ P, G, ARS, ico, tone: (...a) => { if (Snd.ctx && !Snd.muted) tone(...a); }, sfx, onGain: (n, why) => { if (!why) return; toast(`${why}: +${n} ${n === 1 ? 'cofre' : 'cofres'} · pulsa G para abrirlo`); sfx('level'); const b = $('chest-btn'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
+function openChest(force = null) {
+  if (G.state !== 'play' || offerOpen() || CH.isOpen()) return 'Ahora no se puede';
+  if (P.cofres.n <= 0 && force === null) { toast('No tienes cofres. Se ganan destruyendo nidos, superando hordas y conquistando regiones.'); return 'Sin cofres'; }
+  if (P.cofres.n > 0) P.cofres.n--;
+  keys.clear(); G.state = 'choice';
+  CH.spin((res) => { G.state = 'play'; deliverChest(res); }, force);
+  return 'Girando';
+}
+function deliverChest(res) {
+  if (res.corazon) { const r = unlockByItem(P.loadout, 'corazon_demoniaco'); if (r) banner('Corazón demoníaco', r.texto, true, 2.4); }
+  const next = () => { if (P.cofres.n > 0) toast(`Te quedan ${P.cofres.n} ${P.cofres.n === 1 ? 'cofre' : 'cofres'} · G para abrir`); };
+  if (res.tipo === 'arma') offerWeapon(res.weapon, next);
+  else if (res.tipo === 'accesorio') offerAccessory(res.id, next);
+  else offerRelic(res.id, next);
+}
+/** Receta de fusión para dos armas (en cualquier orden), o null. */
+const fusionOf = (a, b) => a && b && CH.CF.fusiones.recetas.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a)) || null;
+const prefixScore = (id) => Object.entries(ARS.PRE[id]?.mods || {}).reduce((t, [k, v]) => t + (k === 'variacion' ? 0.05 : v), 0);
 function weaponCard(w, tag, vs) {
   if (!w) return null; const d = ARS.W[w.id], p = ARS.PRE[w.prefijo], dmg = ARS.hitDamage(w), aps = ARS.attacksPerSec(w);
   const cmp = (a, b) => (vs ? (a > b * 1.001 ? true : a < b * 0.999 ? false : undefined) : undefined);
@@ -835,14 +856,21 @@ function weaponCard(w, tag, vs) {
     text: d.efecto, foot: `Basada en ${d.original}` };
 }
 const gearCard = (def, tag, extra = '') => def && { tag, name: def.nombre, rar: def.rareza, rarName: rarName(def.rareza), icon: ico(def.icono), cls: ARS.C.nombres[def.clase], clsColor: ARS.C.colores[def.clase], text: def.efecto + extra, foot: def.clase !== 'any' && def.clase !== ARS.cls() ? 'No es de tu clase actual: no rinde hasta que lleves un arma de esa clase.' : `Basado en ${def.original}` };
-function choose(then) { const prev = G.state; G.state = 'choice'; return (fn) => () => { G.state = prev === 'choice' ? 'play' : prev; fn(); renderLoadout(); then?.(); }; }
+function choose(then) { const prev = G.state; G.state = 'choice'; return (fn) => () => { G.state = prev === 'choice' ? 'play' : prev; fn(); renderLoadout(); then?.(); if (G.state === 'play' && G.pendingLevels > 0 && !offerOpen()) { G.pendingLevels--; openLevelUp(false); } }; }
 function scrap(rar, what) { const f = ARS.scrapValue(rar); G.fragmentos = (G.fragmentos || 0) + f; toast(`${what} desguazado: +${f} fragmentos`); sfx('pickup'); }
 /** Arma nueva: quedártela (sustituye a la actual) o desguazarla. */
 function offerWeapon(w, then) {
   const cur = P.loadout.weapon, d = ARS.W[w.id], go = choose(then);
-  openOffer({ title: 'Arma nueva', sub: 'Solo puedes llevar una. La clase la decide el arma.', cards: [weaponCard(cur, 'Equipada'), weaponCard(w, 'Nueva', cur)],
-    actions: [{ label: 'Equipar', key: 'E', code: 'KeyE', primary: true, fn: go(() => { const old = ARS.equipWeapon(w); if (old) scrap(ARS.W[old.id].rareza, 'Arma anterior'); }) },
-              { label: `Desguazar (+${ARS.scrapValue(d.rareza)} fragmentos)`, key: 'Q', code: 'KeyQ', fn: go(() => scrap(d.rareza, 'Arma')) }] });
+  const fu = fusionOf(cur?.id, w.id), fr = G.fragmentos || 0;
+  const actions = [{ label: 'Equipar', key: 'E', code: 'KeyE', primary: !fu, fn: go(() => { const old = ARS.equipWeapon(w); if (old) scrap(ARS.W[old.id].rareza, 'Arma anterior'); }) },
+              { label: `Desguazar (+${ARS.scrapValue(d.rareza)} fragmentos)`, key: 'Q', code: 'KeyQ', fn: go(() => scrap(d.rareza, 'Arma')) }];
+  if (fu) {
+    const pf = prefixScore(cur.prefijo) >= prefixScore(w.prefijo) ? cur.prefijo : w.prefijo, res = ARS.makeWeapon(fu.resultado, pf), ok = fr >= fu.coste;
+    if (!ok) actions[0].primary = true;
+    actions.unshift({ label: ok ? `Fusionar en ${ARS.weaponName(res)} (${fu.coste} fragmentos)` : `Fusión: faltan ${fu.coste - fr} fragmentos`, key: 'F', code: 'KeyF', primary: ok, disabled: !ok,
+      fn: go(() => { G.fragmentos -= fu.coste; ARS.equipWeapon(res); banner('¡Fusión!', `${ARS.W[cur.id].nombre} + ${d.nombre} = ${ARS.weaponName(res)}`, true, 2.6); sfx('nest'); G.flash = 0.5; }) });
+  }
+  openOffer({ title: fu ? 'Arma nueva · fusión posible' : 'Arma nueva', sub: fu ? `Receta: ${ARS.W[fu.a].nombre} + ${ARS.W[fu.b].nombre} = ${ARS.W[fu.resultado].nombre}. Tienes ${fr} fragmentos.` : 'Solo puedes llevar una. La clase la decide el arma.', cards: [weaponCard(cur, 'Equipada'), weaponCard(w, 'Nueva', cur)], actions });
 }
 function offerAccessory(id, then) {
   const r = ARS.addAccessory(id), def = ARS.ACC[id];
@@ -949,7 +977,7 @@ function resetPlayer() {
   Object.assign(P, {
     x: 0, z: 6.5, vx: 0, vz: 0, rot: Math.PI, hp: 120, maxHp: 120, speed: 6.2, dmgMul: 1, cdMul: 1, area: 1, pickup: 3.2, corrRes: 0, regen: 0.5,
     level: 1, xp: 0, xpNext: 8, iframe: 0, dashT: 0, dashCd: 0, dashX: 0, dashZ: 1, corrTick: 0, walk: 0,
-    weapons: {}, passives: {}, wt: {}, loadout: newLoadout(), dashCharges: 1, buffT: 0, beetles: 0, dodgeCd: 0, ultMinions: 0,
+    weapons: {}, passives: {}, wt: {}, loadout: newLoadout(), cofres: newChestState(), dashCharges: 1, buffT: 0, beetles: 0, dodgeCd: 0, ultMinions: 0,
   });
 }
 const xpFor = (l) => Math.floor(5 + l * 4 + l * l * 0.6);
@@ -1054,7 +1082,7 @@ function killEnemy(e, idx, drop = true) {
   if (e.tele) { scene.remove(e.tele); e.tele = null; }
   if (e.nest && (e.mode === 'guard' || e.back === 'guard')) e.nest.guards = Math.max(0, e.nest.guards - 1);
   emit(e.x, 0.6, e.z, e.type === 'brute' ? 22 : 10, [0x8c4dff, 0xd02a55, 0x1a0a22], { speed: e.type === 'brute' ? 6 : 4, up: 5, life: 0.7, size: e.type === 'brute' ? 0.3 : 0.18 });
-  if (drop) { dropGem(e.x, e.z, e.xp); if (Math.random() < 0.025) dropGem(e.x + 0.4, e.z, 0, 'heart'); }
+  if (drop) { dropGem(e.x, e.z, e.xp); if (Math.random() < 0.025) dropGem(e.x + 0.4, e.z, 0, 'heart'); if (Math.random() < (CH.CF.fuentes.elite[e.type] || 0)) { dropGem(e.x - 0.4, e.z, 0, 'chest'); ring(e.x, e.z, 2, 0xffd36a, 0.6); dmgNum(e.x, 2.4, e.z, '¡Cofre!', 'ess'); } }
   scene.remove(e.m.g); e.m.g.visible = false; e.m.mat.emissive.setHex(0); e.m.body.scale.set(1, 1, 1); e.m.body.rotation.y = 0; enemyPool[e.type].push(e.m);
   enemies[idx] = enemies[enemies.length - 1]; enemies.pop();
   if (drop) { G.kills++; sfx('kill'); onKillStreak(); ARS.onKill(e); }
@@ -1148,6 +1176,8 @@ function destroyNest(n, idx) {
     spawnEnemy(k % 4 === 3 && G.wave >= 2 ? 'spitter' : k % 7 === 6 && G.wave >= 3 ? 'brute' : 'crawler', n.x + Math.cos(a) * d, n.z + Math.sin(a) * d, { mode: 'attack', delay: 0.6 + k * 0.06, home: [n.x + Math.cos(a) * 3, n.z + Math.sin(a) * 3] });
   }
   G.nestsKilled++; G.nestsKilled_wave++; G.shake = 0.7; G.flash = 0.5; sfx('nest'); sfx('horn');
+  CH.give(n.boss ? CH.CF.fuentes.colmena : CH.CF.fuentes.nido, n.boss ? 'Colmena Madre' : 'Nido destruido');
+  if (n.boss && Math.random() < CH.CF.corazonDemoniaco.colmena) { const r = unlockByItem(P.loadout, 'corazon_demoniaco'); if (r) { renderLoadout(); setTimeout(() => banner('Corazón demoníaco', r.texto, true, 2.4), 2700); } }
   banner(n.boss ? '¡Colmena Madre destruida!' : '¡Nido destruido!', `+1 baliza (tienes ${G.posts}) · colócala entre hordas · sus crías contraatacan`, true, 2.6);
 }
 function nestsIn(h) { let k = 0; for (const n of nests) if (n.hex === h.idx) k++; return k; }
@@ -1381,10 +1411,10 @@ function updateNests(dt) {
 
 /* ---------------- pickups ---------------- */
 const gemGeo = new THREE.OctahedronGeometry(0.17, 0), gemBigGeo = new THREE.OctahedronGeometry(0.3, 0), heartGeo = new THREE.IcosahedronGeometry(0.25, 0);
-const gemMats = { small: basic(0x5cf2c8), big: basic(0xffb347), heart: basic(0xff4b6b) };
+const gemMats = { small: basic(0x5cf2c8), big: basic(0xffb347), heart: basic(0xff4b6b), chest: basic(0xffd36a) }, chestGeo = new THREE.BoxGeometry(0.6, 0.45, 0.42);
 function dropGem(x, z, v, kind = 'small') {
-  if (gems.length > 350) { const g = gems[randi(gems.length)]; g.v += v; return; }
-  const m = new THREE.Mesh(kind === 'big' ? gemBigGeo : kind === 'heart' ? heartGeo : gemGeo, gemMats[kind]);
+  if (gems.length > 350 && kind !== 'chest') { const g = gems[randi(gems.length)]; if (g.kind !== 'chest') g.v += v; return; }
+  const m = new THREE.Mesh(kind === 'big' ? gemBigGeo : kind === 'heart' ? heartGeo : kind === 'chest' ? chestGeo : gemGeo, gemMats[kind]);
   m.position.set(x, 0.4, z); scene.add(m);
   gems.push({ m, x, z, v, kind, mag: false, sp: 0, t: rand(TAU), vy: 3, y: 0.4 });
 }
@@ -1397,7 +1427,8 @@ function updateGems(dt) {
     if (!g.mag && (d < pr || G.phase === 'purging' || G.phase === 'calm')) g.mag = true;
     if (g.mag) { g.sp = Math.min(26, g.sp + 30 * dt); g.x += (dx / (d || 1)) * g.sp * dt; g.z += (dz / (d || 1)) * g.sp * dt; }
     if (d < 0.6) {
-      if (g.kind === 'heart') { const h = 18; P.hp = Math.min(P.maxHp, P.hp + h); dmgNum(P.x, 2.2, P.z, '+' + h, 'heal'); }
+      if (g.kind === 'chest') CH.give(1, 'Botín de élite');
+      else if (g.kind === 'heart') { const h = 18; P.hp = Math.min(P.maxHp, P.hp + h); dmgNum(P.x, 2.2, P.z, '+' + h, 'heal'); }
       else gainXp(g.v);
       sfx('pickup'); scene.remove(g.m); gems[k] = gems[gems.length - 1]; gems.pop(); continue;
     }
@@ -2046,7 +2077,7 @@ function startWave(n) {
 function beginPurge() {
   G.phase = 'purging'; G.purgeT = 0;
   for (const c of cores) c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.2);
-  const loot = 30 + 10 * G.wave; G.essence += loot; dmgNum(mainCore.x, 5, mainCore.z, '+' + loot, 'ess');
+  const loot = 30 + 10 * G.wave; G.essence += loot; CH.give(CH.CF.fuentes.hordaSuperada, `Horda ${G.wave} superada`); dmgNum(mainCore.x, 5, mainCore.z, '+' + loot, 'ess');
   const heal = Math.round(P.maxHp * 0.35); P.hp = Math.min(P.maxHp, P.hp + heal); dmgNum(P.x, 2.4, P.z, '+' + heal, 'heal');
   banner('¡Horda superada!', 'Los núcleos empujan la corrupción hacia atrás', true, 2.4); sfx('clear');
   for (const b of ebullets) scene.remove(b.m); ebullets = []; groups = []; parties = []; spores = [];
@@ -2426,6 +2457,9 @@ function updateHud(dt) {
   hud.corePill.classList.toggle('low', cf < 0.35);
   const opened = checkMilestones(P.loadout, { regiones: claimedRegions() });
   if (opened) { renderLoadout(); banner('Nueva ranura de accesorio', opened.texto, true, 2.4); sfx('level'); }
+  const hitos = CH.CF.fuentes.hitosRegiones, reg = claimedRegions();
+  while (P.cofres.hitos < hitos.length && reg >= hitos[P.cofres.hitos]) { P.cofres.hitos++; CH.give(1, `${hitos[P.cofres.hitos - 1]} regiones`); }
+  const cb = $('chest-btn'); cb.hidden = P.cofres.n <= 0; $('chest-n').textContent = P.cofres.n; $('chest-pity').textContent = CH.pityDue() ? 'Épico garantizado' : `Épico en ${CH.pityLeft()}`;
   const coresHp = cores.reduce((a, c) => a + c.hp, 0);
   if (coresHp < lastCoreHp - 0.5) { hud.corePill.classList.remove('hurt'); void hud.corePill.offsetWidth; hud.corePill.classList.add('hurt'); }
   lastCoreHp = coresHp;
@@ -2881,6 +2915,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (G.state === 'title') { if (e.code === 'Escape' && $('scr-menu').hidden) showMenu(); return; }
+  if (CH.isOpen()) { CH.key(e.code); e.preventDefault(); return; }
   if (offerOpen()) { if (offerKey(e.code)) e.preventDefault(); return; }
   keys.add(e.code);
   if (G.state === 'levelup' && ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].includes(e.code)) { pickOption(+e.code.slice(-1) - 1); e.preventDefault(); return; }
@@ -2894,6 +2929,7 @@ addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space') { e.preventDefault(); doDash(); }
   if (e.code === 'KeyR') doUltimate();
+  if (e.code === 'KeyG' && G.state === 'play') openChest();
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   if (e.code === 'KeyM') { SET.sound = !SET.sound; saveJSON('un.settings', SET); applySound(); }
   if (e.code.startsWith('Arrow')) e.preventDefault();
@@ -2902,6 +2938,18 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); togglePause(true); });
 
 /* ---------------- debug (F1): fase 2 ---------------- */
+addDebugSection('Fase 3 · Cofres', [
+  { label: '+1 cofre', fn: () => { CH.give(1); return 'Cofres: ' + P.cofres.n; } },
+  { label: '+10 cofres', fn: () => { CH.give(10); return 'Cofres: ' + P.cofres.n; } },
+  { label: 'Abrir cofre de rareza', input: 'number', placeholder: '0 común … 5 mítico', fn: (v) => { if (debugOpen()) toggleDebug(false); return openChest(Math.max(0, Math.min(5, +v | 0))); } },
+  { label: 'Simular 100 cofres', fn: () => { const s = CH.simulate(100), N = ARS.C.rarezas; return { rarezas: Object.fromEntries(N.map((n, i) => [n, s.hist[i]])), tipos: s.tipos, rachaSinEpicoMax: s.maxDry, probabilidades: CH.odds(false).map((p, i) => N[i] + ' ' + (p * 100).toFixed(1) + '%').join(' · ') }; } },
+  { label: 'Simular 10.000 cofres (%)', fn: () => { const s = CH.simulate(10000); return ARS.C.rarezas.map((n, i) => `${n} ${(s.hist[i] / 100).toFixed(2)}%`).join(' · ') + ` · racha máx. sin Épico ${s.maxDry}`; } },
+  { label: 'Suerte extra', input: 'number', placeholder: 'puntos (tope en cofres.json)', fn: (v) => { P.suerteExtra = +v || 0; return 'Suerte efectiva: ' + CH.luck(); } },
+  { label: 'Pity a punto (19)', fn: () => { P.cofres.pity = CH.CF.pity.cada - 1; return 'El próximo cofre garantiza Épico o mejor'; } },
+  { label: '+100 fragmentos', fn: () => { G.fragmentos = (G.fragmentos || 0) + 100; return 'Fragmentos: ' + G.fragmentos; } },
+  { label: 'Probar fusión', input: 'text', placeholder: 'id1+id2 (muramasa+volcan)', fn: (v) => { const [a, b] = v.split('+').map((x) => x.trim()); if (!ARS.W[a] || !ARS.W[b]) return 'Ids de arma'; ARS.equipWeapon(ARS.makeWeapon(a)); renderLoadout(); if (debugOpen()) toggleDebug(false); offerWeapon(ARS.makeWeapon(b)); return fusionOf(a, b) ? 'Receta encontrada' : 'Esa pareja no tiene receta'; } },
+  { label: 'Ver estado de cofres', fn: () => ({ ...P.cofres, suerte: CH.luck(), garantia: CH.pityDue() ? 'próximo' : 'en ' + CH.pityLeft(), fragmentos: G.fragmentos || 0 }) },
+]);
 addDebugSection('Fase 2 · Armas, clases y equipo', [
   { label: 'Dar arma', input: 'text', placeholder: 'id o id:prefijo (hoja_terra:legendaria)', list: () => Object.keys(ARS.W), fn: (v) => {
     const [id, pf] = v.trim().split(':'); const w = ARS.makeWeapon(id, pf || undefined); if (!w) return 'No existe. Ids: ' + Object.keys(ARS.W).join(', ');
@@ -2933,6 +2981,7 @@ addDebugSection('Fase 1 · HUD y definitivo', [
   { label: 'Ver equipo', fn: () => ({ arma: weaponView()?.name, ranurasAccesorio: P.loadout.accSlots, abiertas: Object.keys(P.loadout.unlocked), definitivo: Math.round(P.loadout.ult.charge) + '/' + P.loadout.ult.max, objetos: P.passives }) },
 ]);
 $('btn-resume').addEventListener('click', () => togglePause(false));
+$('chest-btn').addEventListener('click', () => openChest());
 $('btn-restart').addEventListener('click', () => newGame());
 $('btn-retry').addEventListener('click', () => newGame());
 $('btn-menu').addEventListener('click', backToMenu);
@@ -3060,7 +3109,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { G, P, B, DEF, ARS, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { G, P, B, DEF, ARS, CH, openChest, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();
