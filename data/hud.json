@@ -1,5 +1,15 @@
 {
   "_nota": "Ranuras del HUD y definitivo provisional (fase 1). Todos los números se pueden tocar aquí sin cambiar el código.",
+  "render": {
+    "_nota": "Calidad de imagen. resolucion 1 = resolución nativa de la pantalla (limpio); menos de 1 baja la resolución interna para ganar rendimiento. pixelRatioMax limita la nitidez en pantallas retina/4K. msaa = suavizado de bordes (0, 2, 4 u 8). contornoPx = grosor del contorno negro en píxeles de pantalla. tramado 0 lo quita (22 devuelve el tramado retro).",
+    "resolucion": 1,
+    "pixelRatioMax": 2,
+    "msaa": 4,
+    "contornoPx": 1.5,
+    "tramado": 0,
+    "sombraMapa": 2048,
+    "sombrasSuaves": true
+  },
   "accesorios": {
     "ranurasIniciales": 5,
     "ranurasMaximas": 7,

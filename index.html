@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="css/dios.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Pixelify+Sans:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <style>
-/* Layout: full-screen pixelated 3D canvas, HUD pinned to the four corners + top-center, like a handheld action roguelike. */
+/* Layout: full-screen 3D canvas at native resolution, HUD pinned to the four corners + top-center, like a handheld action roguelike. */
 :root {
   --ink: #0a0a14;          /* night ground */
   --panel: #15122a;        /* hud panel fill */
@@ -27,14 +27,14 @@
   --violet: #8c4dff;       /* corruption violet */
   --ember: #ffb347;        /* xp / lantern */
   --hp: #ef4b5f;
-  --f-display: "Silkscreen", "Courier New", monospace;
-  --f-body: "Pixelify Sans", "Trebuchet MS", system-ui, sans-serif;
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Barlow", "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
 }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; background: var(--ink); color: var(--bone); overflow: hidden; }
 body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-user-select: none; }
-#game { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* ---------- shared HUD pieces ---------- */
 .panel {
@@ -150,7 +150,7 @@ body { font-family: var(--f-body); font-size: 14px; user-select: none; -webkit-u
 .mlogo .t1 { font-weight: 700; font-size: clamp(34px, 5vw, 64px); line-height: 1; color: var(--core); text-shadow: 3px 3px 0 #0f5a4a, 6px 6px 0 var(--shadow); letter-spacing: 1px; text-wrap: balance; }
 .mlogo .t2 { font-size: 18px; color: #ffd0da; margin-top: 8px; letter-spacing: 4px; text-transform: uppercase; text-shadow: 2px 2px 0 var(--shadow); }
 .partner-card { text-align: center; margin-top: 6px; }
-.stage { display: block; margin: 8px auto 8px; width: 260px; height: 200px; max-width: 100%; image-rendering: pixelated; background: radial-gradient(ellipse at 50% 88%, rgba(92,242,200,.2), transparent 60%), linear-gradient(180deg, rgba(34,24,64,.9), rgba(10,7,22,.94)); border: 3px solid var(--core); border-radius: 14px; box-shadow: 0 0 0 3px var(--edge-out), 0 10px 30px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.06); }
+.stage { display: block; margin: 8px auto 8px; width: 260px; height: 200px; max-width: 100%; background: radial-gradient(ellipse at 50% 88%, rgba(92,242,200,.2), transparent 60%), linear-gradient(180deg, rgba(34,24,64,.9), rgba(10,7,22,.94)); border: 3px solid var(--core); border-radius: 14px; box-shadow: 0 0 0 3px var(--edge-out), 0 10px 30px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.06); }
 .partner-card .nm { font-size: 26px; font-weight: 700; text-shadow: 3px 3px 0 var(--shadow); }
 .partner-card .lv { margin-top: 4px; display: flex; gap: 6px; justify-content: center; align-items: center; }
 .chip { font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 999px; border: 2px solid var(--edge-out); text-shadow: 1px 1px 0 var(--shadow); }
@@ -455,7 +455,7 @@ body.selecting #shop { display: flex; }
 .gh-stage { position: relative; aspect-ratio: 13 / 10; display: grid; place-items: end center; background: radial-gradient(ellipse at 50% 92%, rgba(92,242,200,.35), transparent 55%), radial-gradient(circle at 50% 40%, #241c44, #0a0814 75%);
   clip-path: polygon(50% 0, 100% 18%, 100% 82%, 50% 100%, 0 82%, 0 18%); }
 .gh-stage::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px); pointer-events: none; }
-#menu-partner { width: 100%; height: 100%; image-rendering: pixelated; }
+#menu-partner { width: 100%; height: 100%; }
 .gh-info { display: grid; gap: 6px; align-content: center; min-width: 0; }
 .gh-name { font-family: var(--f-display); font-size: 26px; line-height: 1; color: #fff; text-shadow: 0 3px 0 #000, 0 0 16px rgba(92,242,200,.35); letter-spacing: .06em; }
 #tb-title { font-size: 13px; color: var(--r-brass); }
@@ -1434,7 +1434,7 @@ body.building #bomb-hud { display: none !important; }
   <button id="btn-sound" class="tb-btn" type="button">Sonido: sí</button>
   <button id="btn-full" class="tb-btn" type="button">Pantalla completa</button>
 </div>
-<div id="credits-line" class="credits-line" hidden>Proyecto original · Hecho con Three.js · Fuentes Pixelify Sans y Silkscreen (OFL) · v0.5</div>
+<div id="credits-line" class="credits-line" hidden>Proyecto original · Hecho con Three.js · Fuentes Barlow y Barlow Condensed (OFL) · v0.5</div>
 
 <!-- ====== Mejoras permanentes ====== -->
 <section id="scr-upgrades" class="gm-wrap" hidden>

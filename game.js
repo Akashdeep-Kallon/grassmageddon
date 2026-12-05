@@ -172,12 +172,13 @@ function sfx(name) {
   }
 }
 
-/* ---------------- renderer + pixel post ---------------- */
+/* ---------------- renderer + post (outline, tone, vignette) ---------------- */
 const canvas = $('game');
+const RQ = DATA.hud.render; // image quality knobs (data/hud.json → render)
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.BasicShadowMap;
+renderer.shadowMap.type = RQ.sombrasSuaves ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
 
 const scene = new THREE.Scene();
 const SKY = 0x0b0c1a;
@@ -190,10 +191,10 @@ const camTarget = new THREE.Vector3(0, 0, 4);
 
 let rt = null;
 const postMat = new THREE.ShaderMaterial({
-  uniforms: { tColor: { value: null }, tDepth: { value: null }, res: { value: new THREE.Vector2(320, 180) }, cNear: { value: camera.near }, cFar: { value: camera.far }, hurt: { value: 0 }, flash: { value: 0 }, flashCol: { value: new THREE.Color(0.5, 1, 0.9) } },
+  uniforms: { tColor: { value: null }, tDepth: { value: null }, res: { value: new THREE.Vector2(320, 180) }, edgePx: { value: 1 }, quant: { value: RQ.tramado }, cNear: { value: camera.near }, cFar: { value: camera.far }, hurt: { value: 0 }, flash: { value: 0 }, flashCol: { value: new THREE.Color(0.5, 1, 0.9) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 res; uniform float cNear; uniform float cFar; uniform float hurt; uniform float flash; uniform vec3 flashCol;
+    uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 res; uniform float edgePx; uniform float quant; uniform float cNear; uniform float cFar; uniform float hurt; uniform float flash; uniform vec3 flashCol;
     varying vec2 vUv;
     float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * cNear * cFar / (cFar + cNear - z * (cFar - cNear)); }
     float bayer(vec2 p){
@@ -203,7 +204,7 @@ const postMat = new THREE.ShaderMaterial({
     }
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
     void main(){
-      vec2 px = 1.0 / res;
+      vec2 px = edgePx / res;
       vec3 col = texture2D(tColor, vUv).rgb;
       float d  = lin(texture2D(tDepth, vUv).r);
       float d1 = lin(texture2D(tDepth, vUv + vec2(px.x, 0.0)).r);
@@ -219,8 +220,7 @@ const postMat = new THREE.ShaderMaterial({
       col *= 1.0 - dot(q, q) * 1.25;
       col = mix(col, vec3(0.72, 0.05, 0.14), hurt * smoothstep(0.18, 0.75, length(q)) * 0.85);
       col += flash * flashCol * 0.6;
-      float L = 22.0;
-      col = floor(col * L + bayer(gl_FragCoord.xy)) / L;
+      if (quant > 0.0) col = floor(col * quant + bayer(gl_FragCoord.xy)) / quant;
       gl_FragColor = vec4(col, 1.0);
     }`,
   depthTest: false, depthWrite: false,
@@ -230,17 +230,19 @@ const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
 let LW = 320, LH = 180;
+// renders at the screen's real resolution (times devicePixelRatio, capped), so fullscreen stays sharp
 function resize() {
   const w = innerWidth, h = innerHeight;
-  const pix = Math.max(2, Math.round(Math.min(h, w * 0.75) / 330));
-  LW = Math.max(140, Math.floor(w / pix)); LH = Math.max(100, Math.floor(h / pix));
+  const dpr = Math.min(window.devicePixelRatio || 1, RQ.pixelRatioMax) * RQ.resolucion;
+  LW = Math.max(140, Math.round(w * dpr)); LH = Math.max(100, Math.round(h * dpr));
   renderer.setSize(LW, LH, false);
   canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
   if (rt) rt.dispose();
-  rt = new THREE.WebGLRenderTarget(LW, LH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  rt = new THREE.WebGLRenderTarget(LW, LH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: RQ.msaa });
   rt.depthTexture = new THREE.DepthTexture(LW, LH);
   postMat.uniforms.tColor.value = rt.texture; postMat.uniforms.tDepth.value = rt.depthTexture;
   postMat.uniforms.res.value.set(LW, LH);
+  postMat.uniforms.edgePx.value = Math.max(1, RQ.contornoPx * dpr);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -248,7 +250,7 @@ addEventListener('resize', resize);
 /* ---------------- lights ---------------- */
 scene.add(new THREE.HemisphereLight(0x6a78c8, 0x24122e, 1.15));
 const moon = new THREE.DirectionalLight(0x9fb4ff, 1.5);
-moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024);
+moon.castShadow = true; moon.shadow.mapSize.set(RQ.sombraMapa, RQ.sombraMapa);
 Object.assign(moon.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80 });
 moon.shadow.bias = -0.002;
 scene.add(moon, moon.target);
@@ -930,7 +932,7 @@ const abilOpen = () => !!$('abil') && !$('abil').hidden;
 const CH = createChests({ P, G, ARS, ico, tone: (...a) => { if (Snd.ctx && !Snd.muted) tone(...a); }, sfx, onGain: (n, why) => { if (!why) return; toast(`${why}: +${n} ${n === 1 ? 'cofre' : 'cofres'} · pulsa G para abrirlo`); sfx('level'); const b = $('chest-btn'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
 function openChest(force = null) {
   if (G.state !== 'play' || offerOpen() || CH.isOpen()) return 'Ahora no se puede';
-  if (P.cofres.n <= 0 && force === null) { toast('No tienes cofres. Se ganan destruyendo nidos, superando hordas y conquistando regiones.'); return 'Sin cofres'; }
+  if (P.cofres.n <= 0 && force === null) { toast('No tienes cofres. Se ganan destruyendo nidos, superando grandes oleadas, matando élites y conquistando regiones.'); return 'Sin cofres'; }
   if (P.cofres.n > 0) P.cofres.n--;
   keys.clear(); G.state = 'choice';
   CH.spin((res) => { G.state = 'play'; deliverChest(res); }, force);
@@ -984,8 +986,9 @@ function offerAccessory(id, then) {
   return r;
 }
 function offerRelic(id, then) {
-  const cur = P.loadout.relic, def = ARS.REL[id], go = choose(then);
+  const cur = P.loadout.relic, def = ARS.REL[id];
   if (!cur) { ARS.equipRelic(id); renderLoadout(); toast(`Reliquia: ${def.nombre}`); then?.(); return; }
+  const go = choose(then); // solo al abrir la ventana: antes congelaba la partida con la primera reliquia
   openOffer({ title: 'Reliquia nueva', sub: 'Sustituye a la armadura: solo una a la vez.', cards: [gearCard(ARS.REL[cur.id], 'Equipada'), gearCard(def, 'Nueva')],
     actions: [{ label: 'Equipar', key: 'E', code: 'KeyE', primary: true, fn: go(() => { scrap(ARS.REL[cur.id].rareza, 'Reliquia anterior'); ARS.equipRelic(id); }) },
               { label: `Desguazar (+${ARS.scrapValue(def.rareza)})`, key: 'Q', code: 'KeyQ', fn: go(() => scrap(def.rareza, def.nombre)) }] });
@@ -1293,7 +1296,7 @@ function destroyNest(n, idx) {
   ABL.earnEcos(n.boss ? DATA.habilidades.ecos.colmena : DATA.habilidades.ecos.nido, true); evoAdd(EV.evolucion.porNido); G.nestsKilled++; G.nestsKilled_wave++; G.shake = 0.7; G.flash = 0.5; sfx('nest'); sfx('horn');
   CH.give(n.boss ? CH.CF.fuentes.colmena + Math.round(ARS.gs('cofresColmena')) : CH.CF.fuentes.nido, n.boss ? 'Colmena Madre' : 'Nido destruido');
   if (n.boss && Math.random() < CH.CF.corazonDemoniaco.colmena) { const r = unlockByItem(P.loadout, 'corazon_demoniaco'); if (r) { renderLoadout(); setTimeout(() => banner('Corazón demoníaco', r.texto, true, 2.4), 2700); } }
-  banner(n.boss ? '¡Colmena Madre destruida!' : '¡Nido destruido!', `+1 baliza (tienes ${G.posts}) · colócala entre hordas · sus crías contraatacan`, true, 2.6);
+  banner(n.boss ? '¡Colmena Madre destruida!' : '¡Nido destruido!', `+1 baliza (tienes ${G.posts}) · colócala con B · sus crías contraatacan`, true, 2.6);
 }
 function nestsIn(h) { let k = 0; for (const n of nests) if (n.hex === h.idx) k++; return k; }
 /* where nests grow: in the six regions around the home one, but on their outer side, never pressed
@@ -1958,7 +1961,7 @@ function cancelPlace() {
   B.placing = null; B.fp = null; $('build-tip').hidden = true; renderShop();
 }
 function startPlace(type) {
-  if (G.phase !== 'build') return;
+  if (!inBuild()) return;
   const nope = () => { sfx('hurt'); const c = $('shop-' + type); c?.classList.remove('nope'); void c?.offsetWidth; c?.classList.add('nope'); };
   if (type === 'post') {
     if (!G.posts) { toast('No te quedan balizas: cada nido que destruyas te da una'); nope(); return; }
@@ -2055,6 +2058,8 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerup', () => { if (!shopDrag.on) return; shopDrag.on = false; $('shop').classList.remove('dragging'); setTimeout(() => (shopDrag.moved = false), 0); });
 
 /* ---------- build phase ---------- */
+/** Modo construcción: la fase inicial o B durante la partida (fase 4). */
+const inBuild = () => G.phase === 'build' || G.building;
 function enterBuild() {
   G.phase = 'build'; B.camX = P.x; B.camZ = P.z;
   for (const b of buildings) { b.hp = b.maxHp; b.armed = true; } // everything is repaired between hordes
@@ -2131,12 +2136,12 @@ function tryPlaceHere() {
 }
 canvas.addEventListener('mousemove', (e) => {
   B.mx = e.clientX; B.my = e.clientY;
-  if (G.phase !== 'build' || G.state !== 'play') return;
+  if (!inBuild() || G.state !== 'play') return;
   if (B.down && B.placing === 'wall') { const w = mouseWorld(); if (w) { const i = tileAt(w[0], w[1]); if (i !== B.paintLast) { updateBuild(0); if (!B.reason) { B.paintLast = i; tryPlaceHere(); } } } }
   if (B.down && B.drag && !B.dragMoved) { B.dragMoved = true; B.drag.parts.g.visible = false; B.ghost = makeGhost(B.drag.type, B.drag.lvl); selectBuilding(null); }
 });
 canvas.addEventListener('mousedown', (e) => {
-  if (G.phase !== 'build' || G.state !== 'play') return;
+  if (!inBuild() || G.state !== 'play') return;
   if (e.button === 2) { cancelPlace(); selectBuilding(null); return; }
   if (e.button !== 0) return;
   B.down = true; B.mx = e.clientX; B.my = e.clientY; B.paintLast = -1;
@@ -2157,18 +2162,18 @@ addEventListener('mouseup', () => {
   } else sfx('hurt');
   b.parts.g.visible = true; scene.remove(B.ghost); B.ghost = null; B.drag = null; $('build-tip').hidden = true; selectBuilding(b);
 });
-canvas.addEventListener('contextmenu', (e) => { if (G.phase === 'build') e.preventDefault(); });
+canvas.addEventListener('contextmenu', (e) => { if (inBuild()) e.preventDefault(); });
 // wheel turns the camera around the base; Shift + wheel zooms; holding the wheel and dragging also turns it
 // the camera only turns in quarter turns (four views of the base): one wheel flick = 90 degrees
 function turnCam(dir) { B.yaw = Math.round(B.yaw / (Math.PI / 2)) * (Math.PI / 2) + dir * (Math.PI / 2); sfx('pickup'); }
 let wheelAcc = 0, wheelLock = 0;
 canvas.addEventListener('wheel', (e) => {
-  if (G.phase !== 'build' || G.state !== 'play') return; e.preventDefault();
+  if (!inBuild() || G.state !== 'play') return; e.preventDefault();
   if (e.shiftKey || e.ctrlKey) { B.zoom = clamp(B.zoom + (e.deltaY || e.deltaX) * 0.0012, 1.1, 2.6); return; }
   const now = performance.now(); if (now < wheelLock) return;
   wheelAcc += e.deltaY; if (Math.abs(wheelAcc) >= 40) { turnCam(Math.sign(wheelAcc)); wheelAcc = 0; wheelLock = now + 380; }
 }, { passive: false });
-canvas.addEventListener('mousedown', (e) => { if (e.button === 1 && G.phase === 'build') { B.rotDrag = e.clientX; e.preventDefault(); } });
+canvas.addEventListener('mousedown', (e) => { if (e.button === 1 && inBuild()) { B.rotDrag = e.clientX; e.preventDefault(); } });
 addEventListener('mousemove', (e) => { if (B.rotDrag !== false && Math.abs(e.clientX - B.rotDrag) > 90) { turnCam(Math.sign(e.clientX - B.rotDrag)); B.rotDrag = e.clientX; } });
 addEventListener('mouseup', (e) => { if (e.button === 1) B.rotDrag = false; });
 
@@ -2238,7 +2243,7 @@ function updateBuildings(dt) {
 const dashMax = () => ABL.dashCharges() + ARS.gs('dashCargas');
 function dashRecharge(dt) { if (P.dashCharges >= dashMax()) { P.dashCd = 0; return; } if (P.dashCd <= 0) P.dashCd = dashCdMax(); P.dashCd -= dt; if (P.dashCd <= 0) { P.dashCharges++; P.dashCd = P.dashCharges < dashMax() ? dashCdMax() : 0; } }
 function doDash() {
-  if (G.state !== 'play' || G.phase === 'build' || P.dashCharges <= 0) return;
+  if (G.state !== 'play' || inBuild() || P.dashCharges <= 0) return;
   P.dashCharges--; P.dashHit = new Set();
   let dx = inputX, dz = inputZ; const l = Math.hypot(dx, dz);
   if (l < 0.1) { dx = Math.sin(P.rot); dz = Math.cos(P.rot); } else { dx /= l; dz /= l; }
@@ -2249,7 +2254,7 @@ function doDash() {
 const dashCdMax = () => ABL.dashCd() * P.cdMul;
 /* definitivo (R): se carga haciendo daño; cada arma trae el suyo (data/armas.json) y todos limpian la corrupción */
 function doUltimate(free = false) {
-  if (G.state !== 'play' || G.phase === 'build') return;
+  if (G.state !== 'play' || inBuild()) return;
   const L = P.loadout; if (!free && !ultReady(L)) { if (L.ult.charge > 0) sfx('pickup'); return; }
   L.ult.charge = 0; ARS.castUltimate(); ITM.onUlt();
 }
@@ -2734,7 +2739,7 @@ function updateFx(dt) {
   hexLineMat.uniforms.uFlash.value = G.lineFlash * G.lineFlash * 0.7;
   hexLineMat.uniforms.uOn.value = G.state === 'title' || G.state === 'over' ? 0 : 1;
   // build phase: every hexagon border shows and the fog thins out so the whole map reads at a glance
-  const editing = G.phase === 'build' && (G.state === 'play' || G.state === 'paused');
+  const editing = inBuild() && (G.state === 'play' || G.state === 'paused');
   G.hexAll = lerp(G.hexAll || 0, editing ? 0.85 : 0, Math.min(1, dt * 6)); hexLineMat.uniforms.uAll.value = G.hexAll;
   fogLayers.forEach((f, k) => (f.uniforms.uAlpha.value = [0.95, 0.6][k] * (1 - 0.5 * G.hexAll)));
   hexLineMat.uniforms.uP.value.set(P.x, 0, P.z);
@@ -2754,7 +2759,7 @@ function updateCamera(dt) {
     camTarget.set(0, 0, 0); camera.position.set(Math.cos(titleAng) * r + ox, 17, Math.sin(titleAng) * r + oz); camera.lookAt(ox, 1.5, oz);
     scene.fog.near = 30; scene.fog.far = 60; B.zoomNow = 1;
   } else {
-    const k = 1 - Math.exp(-dt * 7), building = G.phase === 'build' && G.state !== 'over';
+    const k = 1 - Math.exp(-dt * 7), building = inBuild() && G.state !== 'over';
     B.zoomNow = lerp(B.zoomNow, building ? B.zoom : 1, 1 - Math.exp(-dt * 5)); const Z = B.zoomNow;
     if (!building) B.yaw = Math.round(B.yaw / TAU) * TAU; // back to the normal view for the horde
     B.yawNow = lerp(B.yawNow, B.yaw, 1 - Math.exp(-dt * 8)); const oy = Math.sin(B.yawNow) * CAM_OFF.z * Z, oz = Math.cos(B.yawNow) * CAM_OFF.z * Z;
@@ -3036,7 +3041,7 @@ const SWARM_INFO = [
 const ARS_MENU = {
   weapons: { lead: 'Solo llevas <b>un arma</b> y ella decide tu clase. Salen de los cofres con un <b>prefijo aleatorio</b>, y cada una trae su <b>definitivo</b> (R).', c: 'var(--c-teal)', items: () => Object.values(ARS.W).map((w) => [ico(w.icono), w.nombre, `${ARS.C.rarezas[w.rareza]} · ${ARS.C.nombres[w.clase]}`, `${w.efecto}. Definitivo: ${w.definitivo.nombre}.`]) },
   relics: { lead: 'Accesorios (5 ranuras, hasta 7) y reliquias (1). Los de clase solo rinden con un arma de esa clase; los universales siempre. Un accesorio repetido sube de nivel.', c: 'var(--c-violet)', items: () => [...Object.values(ARS.REL), ...Object.values(ARS.ACC)].map((a) => [ico(a.icono), a.nombre, `${ARS.C.rarezas[a.rareza]} · ${ARS.C.nombres[a.clase]}`, a.efecto]) },
-  builds: { lead: 'Se construyen entre hordas con la <b>esencia</b> de tus núcleos y suben hasta nivel 3. Cuántas puedes tener depende de tus regiones, y <b>cada estructura nueva cuesta más</b> que la anterior.', c: 'var(--c-green)', items: () => [[POST.icon, POST.name, '1 por nido destruido', POST.desc], ...DEF_KEYS.map((k) => [DEF[k].icon, DEF[k].name, `Desde ${DEF[k].cost[0]} de esencia`, DEF[k].desc])] },
+  builds: { lead: 'Se construyen en cualquier momento pulsando <b>B</b>, con la <b>esencia</b> de tus núcleos y suben hasta nivel 3. Cuántas puedes tener depende de tus regiones, y <b>cada estructura nueva cuesta más</b> que la anterior.', c: 'var(--c-green)', items: () => [[POST.icon, POST.name, '1 por nido destruido', POST.desc], ...DEF_KEYS.map((k) => [DEF[k].icon, DEF[k].name, `Desde ${DEF[k].cost[0]} de esencia`, DEF[k].desc])] },
   swarm: { lead: 'Conoce a la plaga antes de que ella te conozca a ti.', c: 'var(--c-crimson)', items: () => SWARM_INFO },
 };
 function buildArsenal(tab = 'weapons') {
@@ -3229,8 +3234,8 @@ $('set-reset').addEventListener('click', () => { REC = { ...REC_DEF }; saveJSON(
 // the guardian turning slowly inside her frame, like a character select
 const stage = { r: null, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(30, 260 / 200, 0.5, 30), hero: null, t: 0 };
 function initStage() {
-  try { stage.r = new THREE.WebGLRenderer({ canvas: $('menu-partner'), antialias: false, alpha: true }); } catch (e) { return; }
-  stage.r.setPixelRatio(1); stage.r.setSize(130, 100, false);
+  try { stage.r = new THREE.WebGLRenderer({ canvas: $('menu-partner'), antialias: true, alpha: true }); } catch (e) { return; }
+  stage.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, RQ.pixelRatioMax)); stage.r.setSize(260, 200, false);
   stage.scene.add(new THREE.HemisphereLight(0x8a96e0, 0x2a1236, 1.8));
   const d = new THREE.DirectionalLight(0xbfd0ff, 1.8); d.position.set(3, 5, 4); stage.scene.add(d);
   const l = new THREE.PointLight(0xffa64a, 5, 6, 1); l.position.set(0.9, 2.2, 1.2); stage.scene.add(l);

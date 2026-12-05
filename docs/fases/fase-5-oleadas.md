@@ -2,7 +2,7 @@
 
 ## Qué hay
 - **Ataques por contaminación** (como en Factorio): cada nido acumula la contaminación que le llega de tus estructuras (cuanto más cerca, más). Al pasar su umbral manda un grupo de ataque hacia la estructura que más le contamina. Ya no atacan por temporizador.
-- **Grandes oleadas programadas**: la primera a los 9 minutos y luego cada 8 minutos, bajando hasta 4 con la evolución. Arriba se ve siempre "gran oleada en m:ss".
+- **Grandes oleadas programadas**: la primera a los 3,5 minutos y luego cada 4,5 minutos, bajando hasta 2,5 con la evolución (revisión: antes 9 y 8 min, demasiado tiempo sin nada que hacer). Arriba se ve siempre "gran oleada en m:ss".
 - **Aviso de 30 s**: cuenta atrás roja en pantalla, dirección de llegada ("desde el noreste"), tamaño previsto, flecha en el borde, círculo en el minimapa y anillos rojos en el punto de llegada. La oleada sale de la frontera de tu terreno explorado en esa dirección (abre la niebla si hace falta).
 - **Tamaño de la oleada** = base + evolución + nidos activos + **tu territorio** (más regiones = oleadas más grandes, para frenar al que va primero). Con evolución alta trae élites y un jefe.
 - **Recompensa al superarla**: cofre (dos cada 5 oleadas), esencia, reparación de núcleos, curación y la bendición del núcleo (mejora a elegir).
