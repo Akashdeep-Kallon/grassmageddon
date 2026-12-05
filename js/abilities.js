@@ -219,7 +219,13 @@ export function createAbilities(api) {
   function clear() { patches.length = 0; delayed.length = 0; mv = null; P.air = 0; P.flyT = 0; }
 
   /* ---------- progreso: desbloquear, mejorar, equipar ---------- */
-  const nextCost = (id) => { const h = BY[id], l = level(id); return l >= h.coste.length ? null : h.coste[l]; };
+  /** El último nivel de las habilidades que aparecen en data/dios.json → ascensiones es divino: solo lo da Ur-Hesh. */
+  const divineNext = (id) => { const h = BY[id], l = level(id); return !!DATA.dios?.ascensiones?.precio?.[id] && l === h.coste.length - 1; };
+  const nextCost = (id) => { const h = BY[id], l = level(id); return l >= h.coste.length || divineNext(id) ? null : h.coste[l]; };
+  /** Sube un nivel sin pagar ecos (premio del dios). */
+  function ascend(id) { const h = BY[id], l = level(id); if (!h || l >= h.niveles.length) return false; S().owned[id] = l + 1; S().charges[id] = undefined; if (id === 'esprint') S().stam = stat(id).aguante; return true; }
+  /** Quita la habilidad (apuesta perdida). La embestida vuelve al nivel 1. */
+  function lose(id) { if (id === 'embestida') { S().owned.embestida = 1; return; } delete S().owned[id]; delete S().charges[id]; delete S().cd[id]; for (const a of P.loadout.abilities) if (a.id === id) { a.id = null; a.nombre = null; a.icono = null; } }
   function upgrade(id) { const c = nextCost(id); if (c === null || S().ecos < c) return false; S().ecos -= c; S().owned[id] = level(id) + 1; S().charges[id] = undefined; if (id === 'esprint') S().stam = stat(id).aguante; return true; }
   function equip(id, tecla) {
     const L = P.loadout, slot = L.abilities.find((a) => a.tecla === tecla); if (!slot || tecla === 'Space' || !level(id)) return false;
@@ -227,5 +233,5 @@ export function createAbilities(api) {
     const h = BY[id]; Object.assign(slot, { id, nombre: h.nombre, icono: `assets/iconos/${h.icono}.svg` }); return true;
   }
   function earnEcos(n, why) { if (!n) return; n = Math.round(n * (1 + (P.ig?.ecos || 0))); S().ecos += n; if (why) api.dmgNum(P.x, 3, P.z, `+${n} ecos`, 'ess'); }
-  return { BY, D, stat, level, use, update, move, flying, speedMul, onDash, dashCharges, dashCd, hudCds, onKill, clear, nextCost, upgrade, equip, earnEcos, combos, cdOf };
+  return { BY, D, stat, level, use, update, move, flying, speedMul, onDash, dashCharges, dashCd, hudCds, onKill, clear, nextCost, divineNext, ascend, lose, upgrade, equip, earnEcos, combos, cdOf };
 }

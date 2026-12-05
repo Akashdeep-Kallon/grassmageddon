@@ -44,7 +44,7 @@ export function createArsenal(api) {
     syncMinions();
     return g;
   }
-  const gs = (k) => (gear[k] || 0) + (P.tb?.[k] || 0) + (P.ig?.[k] || 0) + (P.ib?.[k] || 0);
+  const gs = (k) => (gear[k] || 0) + (P.tb?.[k] || 0) + (P.ig?.[k] || 0) + (P.ib?.[k] || 0) + (P.dg?.[k] || 0); // dg: dones y pérdidas del dios antiguo
   let hooks = {}; // fase 8: los objetos pasivos enganchan aquí (mul, after, dodge, element)
   const setHooks = (h) => { hooks = h; };
   const dmgMul = (c = cls()) => P.dmgMul * (1 + gs('danio') + gs('danio.' + c) + (pre().danio || 0)) * (P.buffT > 0 ? 1 + P.buffDmg : 1) * (P.stealth ? 1 + (gear.sp('sigilo')?.danio || 0) : 1);
