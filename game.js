@@ -7,6 +7,7 @@ import { createArsenal } from './js/arsenal.js';
 import { openOffer, offerOpen, offerKey } from './js/offer.js';
 import { createChests, newChestState } from './js/chests.js';
 import { createEconomy, newLedger, econName } from './js/economy.js';
+import { createAbilities, newAbilityState } from './js/abilities.js';
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -829,6 +830,41 @@ const ico = (n) => `assets/iconos/${n}.svg`;
 const ARS = createArsenal({ THREE, scene, P, G, enemies: () => enemies, nests: () => nests, nearestTargets, damageEnemy, damageNest, emit, ring, zap, sfx, purifyCircle, dmgNum, banner });
 const rarName = (r) => ARS.C.rarezas[r];
 const ECO = createEconomy({ G, players: () => [P] });
+/* ---------------- habilidades de movimiento (fase 7) ---------------- */
+const ABL = createAbilities({ P, G, ARS, get keys() { return keys; }, enemies: () => enemies, nests: () => nests, buildings: () => buildings, walkableP: (x, z) => walkableP(x, z), flyable: (x, z) => { const i = tileAt(x, z); return i >= 0 && inMap[i] && hexes[hexOf[i]].state !== LOCKED; },
+  emit, ring, zap, sfx, purifyCircle, dmgNum, toast: (t) => toast(t), aim: () => { const l = Math.hypot(inputX, inputZ); return l > 0.1 ? [inputX / l, inputZ / l] : [Math.sin(P.rot), Math.cos(P.rot)]; }, inEnemyTerritory: () => false });
+/* ventana de habilidades (H): desbloquear, mejorar y equipar con Ecos */
+function openAbilities() {
+  if (G.state !== 'play' && G.state !== 'choice') return;
+  let root = $('abil'); if (!root) { root = document.createElement('div'); root.id = 'abil'; root.className = 'screen'; document.body.appendChild(root); }
+  if (G.state === 'play') { G.abilPrev = 'play'; G.state = 'choice'; keys.clear(); }
+  const S = P.abil, cls = ARS.cls(), slots = P.loadout.abilities.filter((a) => a.tecla !== 'Space'), have = new Set(P.loadout.accessories.map((a) => a.id));
+  const cards = ABL.D.lista.map((h) => {
+    const l = ABL.level(h.id), max = h.niveles.length, cost = ABL.nextCost(h.id), cur = l ? h.niveles[l - 1] : null, nxt = l < max ? h.niveles[l] : null;
+    const eq = P.loadout.abilities.find((a) => a.id === h.id || (h.id === 'embestida' && a.tecla === 'Space' && a.id === 'dash'));
+    const combo = ABL.D.combos.filter((c) => c.habilidad === h.id), mine = combo.find((c) => c.clase === cls);
+    const syn = ABL.D.sinergias.filter((x) => x.habilidad === h.id);
+    return `<div class="ab-card${l ? '' : ' locked'}">
+      <div class="ab-head"><div class="ab-ico"><img src="assets/iconos/${h.icono}.svg" alt=""></div><div><span class="ab-lv">${l ? `Nivel ${l} de ${max}` : 'Bloqueada'}${h.ranura === 'Space' ? ' · Espacio' : h.ranura === 'hold' ? ' · se mantiene' : ''}</span><h3>${cur?.nombre || h.niveles[0].nombre || h.nombre}</h3></div></div>
+      <p class="ab-style">${h.estilo}</p>
+      ${cur ? `<p class="ab-now">${cur.desc}</p>` : `<p class="ab-now dim">${h.niveles[0].desc}</p>`}
+      ${nxt && l ? `<p class="ab-next">Siguiente: ${nxt.nombre ? nxt.nombre + '. ' : ''}${nxt.desc}</p>` : ''}
+      ${mine ? `<p class="ab-combo on">Combo con tu clase: <b>${mine.nombre}</b>. ${mine.desc}</p>` : combo.length ? `<p class="ab-combo">Combos: ${combo.map((c) => `${ARS.C.nombres[c.clase]} (${c.nombre})`).join(', ')}</p>` : ''}
+      ${syn.length ? `<p class="ab-syn">${syn.map((x) => `<span class="${have.has(x.accesorio) ? 'on' : ''}">${ARS.ACC[x.accesorio]?.nombre || x.accesorio}: ${x.desc}</span>`).join('')}</p>` : ''}
+      <div class="ab-btns">
+        ${cost !== null ? `<button class="of-btn${S.ecos >= cost ? ' primary' : ''}" data-up="${h.id}" ${S.ecos >= cost ? '' : 'disabled'}>${l ? 'Mejorar' : 'Desbloquear'} · ${cost} ecos</button>` : '<span class="ab-max">Al máximo</span>'}
+        ${l && h.ranura !== 'Space' ? slots.map((sl) => `<button class="of-btn ab-slot${eq && eq.tecla === sl.tecla ? ' on' : ''}" data-eq="${h.id}" data-k="${sl.tecla}">${sl.etiqueta}</button>`).join('') : ''}
+      </div></div>`;
+  }).join('');
+  root.innerHTML = `<div class="ab-box"><header><h2>Habilidades</h2><p><b class="ab-ecos">${S.ecos} ecos</b> · se ganan destruyendo nidos, superando oleadas, cazando élites y subiendo de nivel. Equipa en Shift, F y C.</p></header>
+    <div class="ab-grid">${cards}</div><div class="of-actions"><button class="of-btn primary" id="ab-close">Volver <kbd>H</kbd></button></div></div>`;
+  root.hidden = false;
+  root.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { if (ABL.upgrade(b.dataset.up)) { sfx('level'); if (b.dataset.up === 'embestida') P.dashCharges = dashMax(); const sl = P.loadout.abilities.find((a) => !a.id && a.tecla !== 'Space'); if (ABL.level(b.dataset.up) === 1 && sl && b.dataset.up !== 'embestida') ABL.equip(b.dataset.up, sl.tecla); renderLoadout(); openAbilities(); } }));
+  root.querySelectorAll('[data-eq]').forEach((b) => (b.onclick = () => { ABL.equip(b.dataset.eq, b.dataset.k); renderLoadout(); openAbilities(); }));
+  $('ab-close').onclick = closeAbilities;
+}
+function closeAbilities() { const r = $('abil'); if (r) r.hidden = true; if (G.state === 'choice' && G.abilPrev) { G.state = 'play'; G.abilPrev = null; } }
+const abilOpen = () => !!$('abil') && !$('abil').hidden;
 /* ---------------- cofres (fase 3) ---------------- */
 const CH = createChests({ P, G, ARS, ico, tone: (...a) => { if (Snd.ctx && !Snd.muted) tone(...a); }, sfx, onGain: (n, why) => { if (!why) return; toast(`${why}: +${n} ${n === 1 ? 'cofre' : 'cofres'} · pulsa G para abrirlo`); sfx('level'); const b = $('chest-btn'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
 function openChest(force = null) {
@@ -980,13 +1016,13 @@ function resetPlayer() {
   Object.assign(P, {
     x: 0, z: 6.5, vx: 0, vz: 0, rot: Math.PI, hp: 120, maxHp: 120, speed: 6.2, dmgMul: 1, cdMul: 1, area: 1, pickup: 3.2, corrRes: 0, regen: 0.5,
     level: 1, xp: 0, xpNext: 8, iframe: 0, dashT: 0, dashCd: 0, dashX: 0, dashZ: 1, corrTick: 0, walk: 0,
-    weapons: {}, passives: {}, wt: {}, loadout: newLoadout(), cofres: newChestState(), econ: newLedger(), dashCharges: 1, buffT: 0, beetles: 0, dodgeCd: 0, ultMinions: 0,
+    weapons: {}, passives: {}, wt: {}, loadout: newLoadout(), cofres: newChestState(), econ: newLedger(), abil: newAbilityState(), tb: {}, tbT: {}, flyT: 0, air: 0, dashCharges: 1, buffT: 0, beetles: 0, dodgeCd: 0, ultMinions: 0,
   });
 }
 const xpFor = (l) => Math.floor(5 + l * 4 + l * l * 0.6);
 function gainXp(v) {
   P.xp += v;
-  while (P.xp >= P.xpNext) { P.xp -= P.xpNext; P.level++; P.xpNext = xpFor(P.level); if (G.state === 'play') openLevelUp(false); else G.pendingLevels++; }
+  while (P.xp >= P.xpNext) { P.xp -= P.xpNext; P.level++; ABL.earnEcos(DATA.habilidades.ecos.nivel); P.xpNext = xpFor(P.level); if (G.state === 'play') openLevelUp(false); else G.pendingLevels++; }
 }
 function hurtPlayer(d, src = 'hit') {
   if (G.state !== 'play') return;
@@ -1090,7 +1126,7 @@ function killEnemy(e, idx, drop = true) {
   if (drop) { dropGem(e.x, e.z, e.xp); if (Math.random() < 0.025) dropGem(e.x + 0.4, e.z, 0, 'heart'); if (Math.random() < (e.rank ? EV.enemigos[e.rank].cofre : CH.CF.fuentes.elite[e.type] || 0)) { dropGem(e.x - 0.4, e.z, 0, 'chest'); ring(e.x, e.z, 2, 0xffd36a, 0.6); dmgNum(e.x, 2.4, e.z, '¡Cofre!', 'ess'); } }
   scene.remove(e.m.g); e.m.g.visible = false; e.m.mat.emissive.setHex(0); if (e.rank) e.m.mat.color.setHex(EDEF[e.type].color); e.m.body.scale.set(1, 1, 1); e.m.body.rotation.y = 0; enemyPool[e.type].push(e.m);
   enemies[idx] = enemies[enemies.length - 1]; enemies.pop();
-  if (drop) { G.kills++; sfx('kill'); onKillStreak(); ARS.onKill(e); }
+  if (drop) { G.kills++; sfx('kill'); onKillStreak(); ARS.onKill(e); ABL.onKill(); if (e.rank) ABL.earnEcos(DATA.habilidades.ecos[e.rank] || 0, true); }
 }
 function alertPack(e) { // a hurt unit calls the ones around it onto the guardian
   if (G.time < e.helpT) return; e.helpT = G.time + 1;
@@ -1184,7 +1220,7 @@ function destroyNest(n, idx) {
     const a = (k / brood) * TAU + rand(0.3), d = rand(4.5, 7);
     spawnEnemy(k % 4 === 3 && G.wave >= 2 ? 'spitter' : k % 7 === 6 && G.wave >= 3 ? 'brute' : 'crawler', n.x + Math.cos(a) * d, n.z + Math.sin(a) * d, { mode: 'attack', delay: 0.6 + k * 0.06, home: [n.x + Math.cos(a) * 3, n.z + Math.sin(a) * 3] });
   }
-  evoAdd(EV.evolucion.porNido); G.nestsKilled++; G.nestsKilled_wave++; G.shake = 0.7; G.flash = 0.5; sfx('nest'); sfx('horn');
+  ABL.earnEcos(n.boss ? DATA.habilidades.ecos.colmena : DATA.habilidades.ecos.nido, true); evoAdd(EV.evolucion.porNido); G.nestsKilled++; G.nestsKilled_wave++; G.shake = 0.7; G.flash = 0.5; sfx('nest'); sfx('horn');
   CH.give(n.boss ? CH.CF.fuentes.colmena : CH.CF.fuentes.nido, n.boss ? 'Colmena Madre' : 'Nido destruido');
   if (n.boss && Math.random() < CH.CF.corazonDemoniaco.colmena) { const r = unlockByItem(P.loadout, 'corazon_demoniaco'); if (r) { renderLoadout(); setTimeout(() => banner('Corazón demoníaco', r.texto, true, 2.4), 2700); } }
   banner(n.boss ? '¡Colmena Madre destruida!' : '¡Nido destruido!', `+1 baliza (tienes ${G.posts}) · colócala entre hordas · sus crías contraatacan`, true, 2.6);
@@ -2120,7 +2156,7 @@ function updateBuildings(dt) {
 }
 
 /* ---------------- abilities ---------------- */
-const dashMax = () => 1 + ARS.gs('dashCargas');
+const dashMax = () => ABL.dashCharges() + ARS.gs('dashCargas');
 function dashRecharge(dt) { if (P.dashCharges >= dashMax()) { P.dashCd = 0; return; } if (P.dashCd <= 0) P.dashCd = dashCdMax(); P.dashCd -= dt; if (P.dashCd <= 0) { P.dashCharges++; P.dashCd = P.dashCharges < dashMax() ? dashCdMax() : 0; } }
 function doDash() {
   if (G.state !== 'play' || G.phase === 'build' || P.dashCharges <= 0) return;
@@ -2128,9 +2164,10 @@ function doDash() {
   let dx = inputX, dz = inputZ; const l = Math.hypot(dx, dz);
   if (l < 0.1) { dx = Math.sin(P.rot); dz = Math.cos(P.rot); } else { dx /= l; dz /= l; }
   P.dashX = dx; P.dashZ = dz; P.dashT = 0.17 * (1 + ARS.gs('dashDist')); if (P.dashCd <= 0) P.dashCd = dashCdMax(); P.iframe = 0.3;
+  if (ABL.onDash(dx, dz)) P.dashT = 0;
   emit(P.x, 0.5, P.z, 12, [0x5cf2c8, 0xffffff], { speed: 3, up: 2, life: 0.4 }); sfx('dash');
 }
-const dashCdMax = () => (DATA.hud.habilidades.find((h) => h.id === 'dash')?.recarga ?? 1.9) * P.cdMul;
+const dashCdMax = () => ABL.dashCd() * P.cdMul;
 /* definitivo (R): se carga haciendo daño; cada arma trae el suyo (data/armas.json) y todos limpian la corrupción */
 function doUltimate(free = false) {
   if (G.state !== 'play' || G.phase === 'build') return;
@@ -2240,7 +2277,7 @@ function launchBigWave() {
   $('calm-timer').hidden = true; scheduleBigWave();
 }
 function bigWaveCleared() {
-  const R = OL.oleadas.recompensa; G.bigActive = null;
+  const R = OL.oleadas.recompensa; G.bigActive = null; ABL.earnEcos(DATA.habilidades.ecos.oleada, true);
   const ess = R.esencia[0] + R.esencia[1] * G.wave; ECO.earn(P, 'oleadas', ess); dmgNum(mainCore.x, 5, mainCore.z, '+' + ess, 'ess');
   for (const c of cores) c.hp = Math.min(c.maxHp, c.hp + c.maxHp * R.reparaNucleos);
   const heal = Math.round(P.maxHp * R.curaJugador); P.hp = Math.min(P.maxHp, P.hp + heal);
@@ -2429,6 +2466,7 @@ function updateEnemies(dt) {
         }
       }
     }
+    if (e.taunt && G.time < e.taunt.until) { const tdx = e.taunt.x - e.x, tdz = e.taunt.z - e.z, tl = Math.hypot(tdx, tdz) || 1; dx = tdx / tl; dz = tdz / tl; atCore = null; atB = null; stop = tl < e.r + 0.6; }
     // ---- act ----
     if (atCore) {
       e.atk -= dt;
@@ -2501,46 +2539,49 @@ function updateEnemies(dt) {
 /* ---------------- player update ---------------- */
 const keys = new Set();
 let inputX = 0, inputZ = 0;
+const ABL_FLY = (x, z) => { const i = tileAt(x, z); return i >= 0 && inMap[i] && hexes[hexOf[i]].state !== LOCKED; };
 function updatePlayer(dt) {
   let ix = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
   let iz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   inputX = ix; inputZ = iz;
   const ti = tileAt(P.x, P.z), onC = ti >= 0 && cv[ti] > 0.5;
-  if (P.dashT > 0) {
+  const flying = ABL.flying();
+  if (ABL.move(dt)) { /* deslizamiento, gancho, salto o cohete */ }
+  else if (P.dashT > 0) {
     P.dashT -= dt; P.vx = P.dashX * 23; P.vz = P.dashZ * 23;
     if (Math.random() < 0.8) emit(P.x, 0.6, P.z, 1, [0x5cf2c8, 0x2c3550], { speed: 0.5, up: 0.5, life: 0.35, grav: 0, size: 0.25 });
     if (ARS.gs('dashDanio')) for (const e of enemies) if (!P.dashHit.has(e) && Math.hypot(e.x - P.x, e.z - P.z) < e.r + 1) { P.dashHit.add(e); ARS.hit(e, (ARS.weaponDef()?.danio || 5) * ARS.C.escalaDanio * ARS.gs('dashDanio'), { kb: 8 }); }
   } else {
-    const sp = P.speed * (1 + ARS.gs('velMov')) * (onC ? 0.82 : 1);
+    const sp = P.speed * (1 + ARS.gs('velMov')) * (onC && !flying ? 0.82 : 1) * ABL.speedMul();
     P.vx = lerp(P.vx, ix * sp, Math.min(1, dt * 14)); P.vz = lerp(P.vz, iz * sp, Math.min(1, dt * 14));
   }
   // locked regions are walls of fog
   const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt, pad = 0.35;
-  const free = !walkableP(P.x, P.z);
-  if (free || walkableP(nx + Math.sign(P.vx) * pad, P.z)) P.x = nx; else P.vx = 0;
-  if (free || walkableP(P.x, nz + Math.sign(P.vz) * pad)) P.z = nz; else P.vz = 0;
+  const wk = flying ? ABL_FLY : walkableP, free = !wk(P.x, P.z);
+  if (free || wk(nx + Math.sign(P.vx) * pad, P.z)) P.x = nx; else P.vx = 0;
+  if (free || wk(P.x, nz + Math.sign(P.vz) * pad)) P.z = nz; else P.vz = 0;
   const up = onWall(P.x, P.z) ? 1.3 : 0, wasUp = P.hop > 0.6;
   P.hop = lerp(P.hop || 0, up, Math.min(1, dt * 14));
   if (wasUp && P.hop <= 0.6) emit(P.x, 0.2, P.z, 8, [0x8a6a4a, 0x5cf2c8], { speed: 2, up: 2, life: 0.4 }); // landing dust
   for (const c of cores) { const dx = P.x - c.x, dz = P.z - c.z, dd = Math.hypot(dx, dz), rr = c.r + 0.35; if (dd < rr) { P.x = c.x + (dx / (dd || 1)) * rr; P.z = c.z + (dz / (dd || 1)) * rr; } }
   for (const c of staticColliders) { const dx = P.x - c.x, dz = P.z - c.z, dd = Math.hypot(dx, dz), rr = c.r + 0.4; if (dd < rr) { P.x = c.x + (dx / (dd || 1)) * rr; P.z = c.z + (dz / (dd || 1)) * rr; } }
-  if (!(P.dashT > 0 && ARS.gs('dashMuros'))) for (const n of nests) { const dx = P.x - n.x, dz = P.z - n.z, dd = Math.hypot(dx, dz), rr = n.r + 0.35; if (dd < rr) { P.x = n.x + (dx / (dd || 1)) * rr; P.z = n.z + (dz / (dd || 1)) * rr; } }
+  if (!(P.dashT > 0 && ARS.gs('dashMuros')) && !flying) for (const n of nests) { const dx = P.x - n.x, dz = P.z - n.z, dd = Math.hypot(dx, dz), rr = n.r + 0.35; if (dd < rr) { P.x = n.x + (dx / (dd || 1)) * rr; P.z = n.z + (dz / (dd || 1)) * rr; } }
   const mv = Math.hypot(P.vx, P.vz);
   if (mv > 0.3) P.rot += angDiff(P.rot, Math.atan2(P.vx, P.vz)) * Math.min(1, dt * 14);
   P.walk += dt * mv * 1.6;
   playerMesh.position.set(P.x, 0, P.z);
-  pParts.body.rotation.y = P.rot; pParts.body.position.y = Math.abs(Math.sin(P.walk)) * 0.1 + (P.hop || 0); pParts.body.rotation.z = Math.sin(P.walk) * 0.06 * Math.min(1, mv / 4);
+  pParts.body.rotation.y = P.rot; pParts.body.position.y = Math.abs(Math.sin(P.walk)) * 0.1 + (P.hop || 0) + (P.air || 0) + (P.flyT > 0 ? 0.6 + Math.sin(G.time * 4) * 0.1 : 0); pParts.body.rotation.z = Math.sin(P.walk) * 0.06 * Math.min(1, mv / 4);
   pParts.ring.rotation.z += dt; pParts.body.visible = !(P.iframe > 0 && P.dashT <= 0 && Math.floor(G.time * 20) % 2 === 0);
   lantern.position.set(P.x + Math.sin(P.rot + 0.9) * 0.55, 2.2, P.z + Math.cos(P.rot + 0.9) * 0.55);
   lantern.intensity = 6 + Math.sin(G.time * 13) * 0.4 + Math.sin(G.time * 7.3) * 0.4;
   P.iframe = Math.max(0, P.iframe - dt);
   const rg = P.regen + ARS.gs('regen'); if (rg > 0) P.hp = Math.min(P.maxHp, P.hp + rg * dt);
-  dashRecharge(dt);
+  dashRecharge(dt); ABL.update(dt);
   P.corrTick -= dt;
   if (P.corrTick <= 0) {
     P.corrTick = 0.5;
-    if (onC && P.dashT <= 0 && G.phase === 'invasion') { hurtPlayer((1.2 + G.wave * 0.3) * (1 - P.corrRes), 'corr'); emit(P.x, 0.2, P.z, 4, [0xd02a55, 0x8c4dff], { speed: 1.5, up: 3, life: 0.4 }); }
+    if (onC && P.dashT <= 0 && !flying && G.phase === 'invasion') { hurtPlayer((1.2 + G.wave * 0.3) * (1 - P.corrRes), 'corr'); emit(P.x, 0.2, P.z, 4, [0xd02a55, 0x8c4dff], { speed: 1.5, up: 3, life: 0.4 }); }
   }
 }
 
@@ -2667,7 +2708,7 @@ function updateHud(dt) {
   hud.xpFill.style.transform = `scaleX(${P.xp / P.xpNext})`; hud.lvl.textContent = P.level;
   const cf = mainCore.hp / mainCore.maxHp;
   hud.coreFill.style.transform = `scaleX(${cf})`; hud.corePct.textContent = Math.max(0, Math.ceil(cf * 100)) + '%';
-  updateLoadoutHud(P.loadout, { dash: [P.dashCharges > 0 ? 0 : P.dashCd, dashCdMax()] }, { dash: P.dashCharges });
+  const ah = ABL.hudCds(); updateLoadoutHud(P.loadout, { dash: [P.dashCharges > 0 ? 0 : P.dashCd, dashCdMax()], ...ah.cds }, { dash: P.dashCharges, ...ah.charges });
   hud.essText.textContent = Math.floor(G.essence).toLocaleString('es');
   G.hudT -= dt; if (G.hudT > 0) return; G.hudT = 0.1;
   hud.corePill.classList.toggle('low', cf < 0.35);
@@ -2758,7 +2799,7 @@ function banner(title, sub = '', good = false, dur = 2) {
 
 /* ---------------- game flow ---------------- */
 function clearEntities() {
-  ARS.clear();
+  ARS.clear(); ABL.clear();
   for (const b of buildings) scene.remove(b.parts.g); buildings = []; solid.fill(0); tileB.fill(null);
   leaveBuildUi();
   for (let k = enemies.length - 1; k >= 0; k--) killEnemy(enemies[k], k, false);
@@ -3134,6 +3175,7 @@ addEventListener('keydown', (e) => {
   }
   if (G.state === 'title') { if (e.code === 'Escape' && $('scr-menu').hidden) showMenu(); return; }
   if (CH.isOpen()) { CH.key(e.code); e.preventDefault(); return; }
+  if (abilOpen()) { if (e.code === 'KeyH' || e.code === 'Escape') closeAbilities(); e.preventDefault(); return; }
   if (offerOpen()) { if (offerKey(e.code)) e.preventDefault(); return; }
   keys.add(e.code);
   if (G.state === 'levelup' && ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].includes(e.code)) { pickOption(+e.code.slice(-1) - 1); e.preventDefault(); return; }
@@ -3148,6 +3190,8 @@ addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space') { e.preventDefault(); doDash(); }
   if (e.code === 'KeyR') doUltimate();
+  if (G.state === 'play' && !G.building && G.phase !== 'build') { const sl = P.loadout.abilities.find((a) => a.tecla === e.code && a.tecla !== 'Space' && a.id); if (sl && !e.repeat) { ABL.use(sl.id); e.preventDefault(); } }
+  if (e.code === 'KeyH' && G.state === 'play') { openAbilities(); return; }
   if (e.code === 'KeyG' && G.state === 'play') openChest();
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   if (e.code === 'KeyM') { SET.sound = !SET.sound; saveJSON('un.settings', SET); applySound(); }
@@ -3157,6 +3201,14 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); togglePause(true); });
 
 /* ---------------- debug (F1): fase 2 ---------------- */
+addDebugSection('Fase 7 · Habilidades', [
+  { label: 'Abrir ventana de habilidades (H)', fn: () => { toggleDebug(false); openAbilities(); return 'Abierta'; } },
+  { label: '+50 ecos', fn: () => { P.abil.ecos += 50; return 'Ecos: ' + P.abil.ecos; } },
+  { label: 'Desbloquear todas al máximo', fn: () => { for (const h of ABL.D.lista) P.abil.owned[h.id] = h.niveles.length; P.dashCharges = dashMax(); renderLoadout(); return 'Hecho'; } },
+  { label: 'Equipar', input: 'text', placeholder: 'id:tecla (gancho:KeyF, salto:ShiftLeft, parpadeo:KeyC)', list: () => ABL.D.lista.map((h) => h.id), fn: (v) => { const [id, k] = v.split(':').map((x) => x.trim()); if (!ABL.BY[id]) return 'Ids: ' + Object.keys(ABL.BY).join(', '); if (!ABL.level(id)) P.abil.owned[id] = 1; const ok = ABL.equip(id, k || 'ShiftLeft'); renderLoadout(); return ok ? `${ABL.BY[id].nombre} en ${k || 'ShiftLeft'}` : 'Tecla: ShiftLeft, KeyF o KeyC'; } },
+  { label: 'Nivel de embestida', input: 'number', placeholder: '1 a 5', fn: (v) => { P.abil.owned.embestida = Math.max(1, Math.min(5, +v | 0)); P.dashCharges = dashMax(); return ABL.BY.embestida.niveles[P.abil.owned.embestida - 1].nombre; } },
+  { label: 'Ver combos de mi clase', fn: () => ({ clase: ARS.C.nombres[ARS.cls()], combos: ABL.D.combos.filter((c) => c.clase === ARS.cls()).map((c) => `${ABL.BY[c.habilidad].nombre}: ${c.nombre}`) }) },
+]);
 addDebugSection('Fase 6 · Economía', [
   { label: 'Panel de economía sí/no', fn: () => { const el = $('econ-panel'); el.hidden = !el.hidden; renderEconPanel(); return el.hidden ? 'Oculto' : 'Visible arriba a la izquierda'; } },
   { label: '+500 esencia', fn: () => { ECO.earn(P, 'debug', 500); return 'Esencia: ' + Math.floor(G.essence); } },
@@ -3226,6 +3278,7 @@ addDebugSection('Fase 1 · HUD y definitivo', [
 ]);
 $('btn-resume').addEventListener('click', () => togglePause(false));
 $('chest-btn').addEventListener('click', () => openChest());
+$('ability-slots').addEventListener('click', () => { if (G.state === 'play') openAbilities(); });
 $('btn-restart').addEventListener('click', () => newGame());
 $('btn-retry').addEventListener('click', () => newGame());
 $('btn-menu').addEventListener('click', backToMenu);
@@ -3353,7 +3406,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { G, P, B, DEF, ARS, CH, ECO, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { G, P, B, DEF, ARS, CH, ECO, ABL, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();

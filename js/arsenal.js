@@ -44,7 +44,7 @@ export function createArsenal(api) {
     syncMinions();
     return g;
   }
-  const gs = (k) => gear[k] || 0;
+  const gs = (k) => (gear[k] || 0) + (P.tb?.[k] || 0);
   const dmgMul = (c = cls()) => P.dmgMul * (1 + gs('danio') + gs('danio.' + c) + (pre().danio || 0)) * (P.buffT > 0 ? 1 + P.buffDmg : 1) * (P.stealth ? 1 + (gear.sp('sigilo')?.danio || 0) : 1);
   const speedMul = (c = cls()) => Math.max(0.25, 1 + gs('vel') + gs('vel.' + c) + (pre().vel || 0));
   const critChance = (c = cls()) => C.critBase + gs('critico') + gs('critico.' + c) + (pre().critico || 0) + (P.stealth ? gear.sp('sigilo')?.critico || 0 : 0);
