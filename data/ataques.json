@@ -1,0 +1,95 @@
+{
+ "_nota": "Valores por defecto de cada tipo de ataque; cada arma puede sobrescribirlos.",
+ "estocada": {
+  "cd": 0.35,
+  "alcance": 2.8,
+  "ancho": 0.9,
+  "buscar": 6
+ },
+ "barrido": {
+  "cd": 0.6,
+  "radio": 2.7,
+  "arco": 150,
+  "buscar": 6
+ },
+ "proyectil": {
+  "cd": 0.7,
+  "vel": 18,
+  "n": 1,
+  "perfora": 0,
+  "vida": 1.1,
+  "apertura": 0.2,
+  "buscar": 15
+ },
+ "lluvia": {
+  "cd": 0.8,
+  "n": 2,
+  "radio": 1.6,
+  "retraso": 0.45,
+  "dispersion": 1.6,
+  "buscar": 16
+ },
+ "rayo": {
+  "cd": 0.5,
+  "largo": 9,
+  "ancho": 0.8,
+  "buscar": 12
+ },
+ "aura": {
+  "cd": 2.5,
+  "duracion": 4,
+  "radio": 4,
+  "tick": 0.35,
+  "buscar": 12
+ },
+ "latigo": {
+  "cd": 0.7,
+  "largo": 5,
+  "ancho": 0.9,
+  "buscar": 8
+ },
+ "esbirro": {
+  "cdAtaque": 0.7,
+  "alcance": 10,
+  "vel": 9
+ },
+ "definitivos": {
+  "torbellino": {
+   "duracion": 2.5,
+   "radio": 4.5,
+   "tick": 0.18
+  },
+  "andanada": {
+   "n": 16,
+   "danio": 1.0
+  },
+  "oleadaRayos": {
+   "n": 10,
+   "largo": 18
+  },
+  "nova": {
+   "radio": 8
+  },
+  "lluvia": {
+   "n": 24,
+   "radio": 11,
+   "duracion": 2
+  },
+  "rayoGigante": {
+   "duracion": 2.5,
+   "largo": 22,
+   "ancho": 2.2,
+   "tick": 0.1
+  },
+  "tormenta": {
+   "n": 24,
+   "duracion": 2.5
+  },
+  "invocacion": {
+   "duracion": 12
+  },
+  "latigazo": {
+   "radio": 7
+  }
+ }
+}

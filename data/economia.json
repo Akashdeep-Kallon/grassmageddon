@@ -1,0 +1,78 @@
+{
+ "_nota": "Fase 6: economía. Todo en esencia. Los costes 'por minuto' se cobran poco a poco cada segundo.",
+ "mantenimiento": {
+  "_nota": "Cada región reclamada cuesta por minuto: base x territorio^exponente (territorio = regiones reclamadas menos las gratis).",
+  "base": 5,
+  "exponente": 1.2,
+  "gratis": 1
+ },
+ "energia": {
+  "_nota": "Esencia por disparo o acción. Si no te llega, la torre no dispara (se ve un rayo apagado).",
+  "tower": 0.3,
+  "mortar": 1.4,
+  "beacon": 0.2,
+  "trap": 0.4
+ },
+ "reparacion": {
+  "_nota": "Reparar cuesta factor x lo invertido x la vida que falta (en fracción).",
+  "factor": 0.6
+ },
+ "produccion": {
+  "_nota": "Balizas: cada baliza de más rinde un poco menos (1 / (1 + decreciente x (n - 1))).",
+  "nucleo": 1.5,
+  "baliza": 0.75,
+  "decrecienteBalizas": 0.04
+ },
+ "extractor": {
+  "_nota": "Se coloca junto a una veta de tu territorio. ritmo = esencia/s por nivel. Varios en la misma región rinden menos (decrecienteRegion^k) y cada extractor de más en todo el mapa resta un poco (decrecienteGlobal).",
+  "nombre": "Extractor de savia",
+  "coste": [
+   60,
+   90,
+   135
+  ],
+  "vida": [
+   120,
+   170,
+   230
+  ],
+  "ritmo": [
+   0.5,
+   0.75,
+   1.05
+  ],
+  "radioVeta": 3.2,
+  "decrecienteRegion": 0.6,
+  "decrecienteGlobal": 0.05,
+  "limiteBase": 2,
+  "limitePorRegion": 1
+ },
+ "vetas": {
+  "_nota": "Recursos del mapa, limitados por región. Las regiones exteriores tienen vetas más ricas.",
+  "porRegion": [
+   1,
+   2
+  ],
+  "cantidad": [
+   600,
+   1100
+  ],
+  "porAnillo": 250
+ },
+ "ayudaUltimo": {
+  "_nota": "Ayuda discreta al jugador con menos territorio. Solo se activa con 2 o más jugadores (co-op futuro); en solitario no hace nada.",
+  "recursos": 0.15,
+  "suerte": 3,
+  "jugadoresMin": 2
+ },
+ "panel": {
+  "ventana": 60
+ },
+ "bonusEsencia": [
+  "nucleos",
+  "extractores",
+  "oleadas",
+  "racha"
+ ],
+ "_notaBonusEsencia": "Fase 8: categorías de ingreso a las que se aplica el bonus de esencia de los objetos (moneda amuleto, fragmento de cometa…)."
+}

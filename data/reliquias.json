@@ -1,0 +1,434 @@
+{
+ "_nota": "Sustituyen a la armadura: defensa + bono de set.",
+ "lista": [
+  {
+   "id": "reliquia_sombria",
+   "nombre": "Reliquia sombría",
+   "original": "Shadow armor",
+   "clase": "melee",
+   "rareza": 1,
+   "icono": "cloak-dagger",
+   "efecto": "+6 defensa, +5% velocidad cuerpo a cuerpo, +15% velocidad de movimiento",
+   "mods": {
+    "defensa": 6,
+    "vel.melee": 0.05,
+    "velMov": 0.15
+   }
+  },
+  {
+   "id": "reliquia_carmesi",
+   "nombre": "Reliquia carmesí",
+   "original": "Crimson armor",
+   "clase": "melee",
+   "rareza": 1,
+   "icono": "bleeding-heart",
+   "efecto": "+6 defensa, +6% daño, gran aumento de regeneración",
+   "mods": {
+    "defensa": 6,
+    "danio": 0.06,
+    "regen": 2
+   }
+  },
+  {
+   "id": "reliquia_fundida",
+   "nombre": "Reliquia fundida",
+   "original": "Molten armor",
+   "clase": "melee",
+   "rareza": 2,
+   "icono": "fire-silhouette",
+   "efecto": "+12 defensa, +17% daño cuerpo a cuerpo, -50% daño de la corrupción (antes: inmune a quemaduras)",
+   "mods": {
+    "defensa": 12,
+    "danio.melee": 0.17,
+    "corrRes": 0.5
+   }
+  },
+  {
+   "id": "reliquia_adamantita",
+   "nombre": "Reliquia de adamantita",
+   "original": "Adamantite armor",
+   "clase": "melee",
+   "rareza": 3,
+   "icono": "visored-helm",
+   "efecto": "+20 defensa, +18% velocidad cuerpo a cuerpo y de movimiento",
+   "mods": {
+    "defensa": 20,
+    "vel.melee": 0.18,
+    "velMov": 0.18
+   }
+  },
+  {
+   "id": "reliquia_sagrada_m",
+   "nombre": "Reliquia sagrada (máscara)",
+   "original": "Hallowed mask",
+   "clase": "melee",
+   "rareza": 3,
+   "icono": "angel-wings",
+   "efecto": "+20 defensa, esquiva el siguiente golpe (recarga de 30 s)",
+   "mods": {
+    "defensa": 20
+   },
+   "especial": {
+    "esquivaRecarga": 30
+   }
+  },
+  {
+   "id": "reliquia_tortuga",
+   "nombre": "Reliquia de tortuga",
+   "original": "Turtle armor",
+   "clase": "melee",
+   "rareza": 4,
+   "icono": "turtle-shell",
+   "efecto": "+30 defensa, los atacantes reciben el daño que te hacen",
+   "mods": {
+    "defensa": 30
+   },
+   "especial": {
+    "espinas": 1.0
+   }
+  },
+  {
+   "id": "reliquia_escarabajo",
+   "nombre": "Reliquia de escarabajo",
+   "original": "Beetle armor",
+   "clase": "melee",
+   "rareza": 4,
+   "icono": "beetle-shell",
+   "efecto": "+30 defensa, escarabajos que reducen el daño recibido (hasta 3 cargas)",
+   "mods": {
+    "defensa": 30
+   },
+   "especial": {
+    "escarabajos": 3
+   }
+  },
+  {
+   "id": "reliquia_solar",
+   "nombre": "Reliquia solar",
+   "original": "Solar Flare armor",
+   "clase": "melee",
+   "rareza": 5,
+   "icono": "sun",
+   "efecto": "+40 defensa, escudos solares (-20% daño) y la embestida hiere",
+   "mods": {
+    "defensa": 40,
+    "reduccion": 0.2,
+    "dashDanio": 1
+   }
+  },
+  {
+   "id": "reliquia_nigromante",
+   "nombre": "Reliquia nigromante",
+   "original": "Necro armor",
+   "clase": "ranged",
+   "rareza": 2,
+   "icono": "skull-mask",
+   "efecto": "+10 defensa, +15% daño a distancia, 20% de proyectil extra gratis",
+   "mods": {
+    "defensa": 10,
+    "danio.ranged": 0.15,
+    "gratis": 0.2
+   }
+  },
+  {
+   "id": "reliquia_escarcha",
+   "nombre": "Reliquia de escarcha",
+   "original": "Frost armor",
+   "clase": "ranged",
+   "rareza": 3,
+   "icono": "ice-bolt",
+   "efecto": "+20 defensa, los ataques a distancia congelan",
+   "mods": {
+    "defensa": 20
+   },
+   "especial": {
+    "alGolpe": {
+     "clase": "ranged",
+     "estado": "hielo",
+     "prob": 0.35
+    }
+   }
+  },
+  {
+   "id": "reliquia_sagrada_c",
+   "nombre": "Reliquia sagrada (casco)",
+   "original": "Hallowed helmet",
+   "clase": "ranged",
+   "rareza": 3,
+   "icono": "angel-wings",
+   "efecto": "+20 defensa, esquiva el siguiente golpe (recarga de 30 s)",
+   "mods": {
+    "defensa": 20
+   },
+   "especial": {
+    "esquivaRecarga": 30
+   }
+  },
+  {
+   "id": "reliquia_clorofita",
+   "nombre": "Reliquia de clorofita",
+   "original": "Chlorophyte armor",
+   "clase": "ranged",
+   "rareza": 4,
+   "icono": "leaf-swirl",
+   "efecto": "+25 defensa, una hoja de cristal dispara sola a los cercanos",
+   "mods": {
+    "defensa": 25
+   },
+   "especial": {
+    "hojaCristal": 0.3
+   }
+  },
+  {
+   "id": "reliquia_shroomita",
+   "nombre": "Reliquia de shroomita",
+   "original": "Shroomite armor",
+   "clase": "ranged",
+   "rareza": 4,
+   "icono": "mushroom",
+   "efecto": "+20 defensa; al quedarte quieto entras en sigilo: más daño y crítico",
+   "mods": {
+    "defensa": 20
+   },
+   "especial": {
+    "sigilo": {
+     "danio": 0.3,
+     "critico": 0.15
+    }
+   }
+  },
+  {
+   "id": "reliquia_vortice",
+   "nombre": "Reliquia de vórtice",
+   "original": "Vortex armor",
+   "clase": "ranged",
+   "rareza": 5,
+   "icono": "vortex",
+   "efecto": "+25 defensa; sigilo al quedarte quieto que sube mucho daño y crítico",
+   "mods": {
+    "defensa": 25
+   },
+   "especial": {
+    "sigilo": {
+     "danio": 0.5,
+     "critico": 0.25
+    }
+   }
+  },
+  {
+   "id": "reliquia_gema",
+   "nombre": "Túnica de gema y sombrero de mago",
+   "original": "Gem Robe + Wizard Hat",
+   "clase": "magic",
+   "rareza": 0,
+   "icono": "wizard-staff",
+   "efecto": "+4 defensa, +10% velocidad mágica, +5% crítico mágico",
+   "mods": {
+    "defensa": 4,
+    "vel.magic": 0.1,
+    "critico.magic": 0.05
+   }
+  },
+  {
+   "id": "reliquia_jungla",
+   "nombre": "Reliquia de la jungla",
+   "original": "Jungle armor",
+   "clase": "magic",
+   "rareza": 1,
+   "icono": "vine-flower",
+   "efecto": "+6 defensa, +16% velocidad mágica",
+   "mods": {
+    "defensa": 6,
+    "vel.magic": 0.16
+   }
+  },
+  {
+   "id": "reliquia_meteorito",
+   "nombre": "Reliquia de meteorito",
+   "original": "Meteor armor",
+   "clase": "magic",
+   "rareza": 1,
+   "icono": "meteor-impact",
+   "efecto": "+8 defensa, +9% daño mágico, +15% velocidad mágica",
+   "mods": {
+    "defensa": 8,
+    "danio.magic": 0.09,
+    "vel.magic": 0.15
+   }
+  },
+  {
+   "id": "reliquia_prohibida",
+   "nombre": "Reliquia prohibida",
+   "original": "Forbidden armor",
+   "clase": "magic",
+   "rareza": 3,
+   "icono": "sandstorm",
+   "efecto": "+15 defensa, +15% daño mágico, tormenta de arena que daña a tu alrededor",
+   "mods": {
+    "defensa": 15,
+    "danio.magic": 0.15
+   },
+   "especial": {
+    "tormentaArena": 1
+   }
+  },
+  {
+   "id": "reliquia_sagrada_cap",
+   "nombre": "Reliquia sagrada (capucha)",
+   "original": "Hallowed hood",
+   "clase": "magic",
+   "rareza": 3,
+   "icono": "angel-wings",
+   "efecto": "+15 defensa, esquiva el siguiente golpe (recarga de 30 s)",
+   "mods": {
+    "defensa": 15
+   },
+   "especial": {
+    "esquivaRecarga": 30
+   }
+  },
+  {
+   "id": "reliquia_espectral",
+   "nombre": "Reliquia espectral",
+   "original": "Spectre hood",
+   "clase": "magic",
+   "rareza": 4,
+   "icono": "spectre",
+   "efecto": "+15 defensa, el 8% del daño mágico te cura",
+   "mods": {
+    "defensa": 15
+   },
+   "especial": {
+    "roboVidaMagia": 0.08
+   }
+  },
+  {
+   "id": "reliquia_nebulosa",
+   "nombre": "Reliquia de nebulosa",
+   "original": "Nebula armor",
+   "clase": "magic",
+   "rareza": 5,
+   "icono": "galaxy",
+   "efecto": "+20 defensa, los enemigos sueltan potenciadores de daño",
+   "mods": {
+    "defensa": 20
+   },
+   "especial": {
+    "potenciadores": 0.06
+   }
+  },
+  {
+   "id": "abrigo_flinx",
+   "nombre": "Abrigo de piel de flinx",
+   "original": "Flinx Fur Coat",
+   "clase": "summon",
+   "rareza": 0,
+   "icono": "fur-shirt",
+   "efecto": "+2 defensa, +1 esbirro máximo, +5% daño de invocación",
+   "mods": {
+    "defensa": 2,
+    "esbirros": 1,
+    "danio.summon": 0.05
+   }
+  },
+  {
+   "id": "reliquia_abeja",
+   "nombre": "Reliquia de abeja",
+   "original": "Bee armor",
+   "clase": "summon",
+   "rareza": 1,
+   "icono": "bee",
+   "efecto": "+5 defensa, +1 esbirro máximo, +15% daño de invocación",
+   "mods": {
+    "defensa": 5,
+    "esbirros": 1,
+    "danio.summon": 0.15
+   }
+  },
+  {
+   "id": "reliquia_obsidiana",
+   "nombre": "Reliquia de obsidiana",
+   "original": "Obsidian armor",
+   "clase": "summon",
+   "rareza": 2,
+   "icono": "stone-pile",
+   "efecto": "+8 defensa, +15% daño de invocación, látigos con +30% alcance y +15% velocidad",
+   "mods": {
+    "defensa": 8,
+    "danio.summon": 0.15,
+    "alcanceLatigo": 0.3,
+    "vel.summon": 0.15
+   }
+  },
+  {
+   "id": "reliquia_arana",
+   "nombre": "Reliquia de araña",
+   "original": "Spider armor",
+   "clase": "summon",
+   "rareza": 3,
+   "icono": "spider-web",
+   "efecto": "+15 defensa, +3 esbirros máximo, +12% daño de esbirros",
+   "mods": {
+    "defensa": 15,
+    "esbirros": 3,
+    "danioEsbirros": 0.12
+   }
+  },
+  {
+   "id": "reliquia_tiki",
+   "nombre": "Reliquia tiki",
+   "original": "Tiki armor",
+   "clase": "summon",
+   "rareza": 4,
+   "icono": "tribal-mask",
+   "efecto": "+20 defensa, +3 esbirros máximo, látigos con más alcance",
+   "mods": {
+    "defensa": 20,
+    "esbirros": 3,
+    "alcanceLatigo": 0.3
+   }
+  },
+  {
+   "id": "reliquia_tenebrosa",
+   "nombre": "Reliquia tenebrosa",
+   "original": "Spooky armor",
+   "clase": "summon",
+   "rareza": 4,
+   "icono": "pumpkin-lantern",
+   "efecto": "+20 defensa, +3 esbirros máximo, +25% daño de esbirros",
+   "mods": {
+    "defensa": 20,
+    "esbirros": 3,
+    "danioEsbirros": 0.25
+   }
+  },
+  {
+   "id": "reliquia_polvo_estelar",
+   "nombre": "Reliquia de polvo estelar",
+   "original": "Stardust armor",
+   "clase": "summon",
+   "rareza": 5,
+   "icono": "star-formation",
+   "efecto": "+20 defensa, +3 esbirros máximo, un guardián te sigue y ataca a los cercanos",
+   "mods": {
+    "defensa": 20,
+    "esbirros": 3
+   },
+   "especial": {
+    "guardian": 0.6
+   }
+  },
+  {
+   "id": "reliquia_metal",
+   "nombre": "Reliquia de metal",
+   "original": "Copper to Platinum sets",
+   "clase": "any",
+   "rareza": 0,
+   "icono": "breastplate",
+   "efecto": "Solo defensa: de +3 a +8 según el metal",
+   "mods": {
+    "defensa": 5
+   }
+  }
+ ]
+}

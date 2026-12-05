@@ -1,0 +1,2087 @@
+{
+ "_nota": "Fase 8: objetos pasivos. Adaptación de los 130 objetos de PokeBonk a GRASSMAGEDDON (campo \"original\" = nombre interno). Se acumulan sin ocupar ranura hasta \"max\". mods se suman por unidad. Salen en las cartas al subir de nivel y en la bendición de las grandes oleadas.",
+ "oferta": {
+  "_nota": "pesos por rareza (Común..Legendario) al subir de nivel; la suerte los inclina igual que en los cofres. La bendición sube 1 rareza mínima.",
+  "pesos": [
+   60,
+   30,
+   14,
+   5,
+   1.2
+  ],
+  "suerteInclina": 0.04,
+  "opciones": 3,
+  "bendicionRarezaMin": 1,
+  "pesoMejoraArma": 1.4
+ },
+ "topes": {
+  "esquiva": 0.6,
+  "roboVida": 0.25,
+  "enemigos": [
+   -0.4,
+   1
+  ],
+  "contaminacion": -0.7,
+  "recargaHabilidades": 0.5,
+  "ranurasAccesorio": 7
+ },
+ "eliminados": [
+  {
+   "original": "Secret Key",
+   "ahora": "Llave de la colmena",
+   "que": "REHECHO: no hay altares Unown; ahora da cofres en las colmenas."
+  },
+  {
+   "original": "Eviolite",
+   "ahora": "Ámbar de crecimiento",
+   "que": "REHECHO: no evolucionas tú, evoluciona el enjambre (fase 4)."
+  },
+  {
+   "original": "Dowsing Machine",
+   "ahora": "Varita zahorí",
+   "que": "REHECHO: no hay altares por zona; ahora premia expandirse."
+  },
+  {
+   "original": "Card Key",
+   "ahora": "Tarjeta llave",
+   "que": "REHECHO: no hay grietas ni Incienso; ahora más cofres de élite."
+  },
+  {
+   "original": "Max Ether",
+   "ahora": "Bolsillo extra",
+   "que": "REHECHO: no hay vitaminas; ahora amplía las ranuras de accesorio."
+  },
+  {
+   "original": "Master Ball",
+   "ahora": "Esfera maestra",
+   "que": "REHECHO: no hay capturas; la garantía de captura pasa a suerte."
+  },
+  {
+   "original": "TM Case",
+   "ahora": "Estuche de ecos",
+   "que": "REHECHO: los movimientos no suben de nivel así; ahora acelera las habilidades (fase 7)."
+  }
+ ],
+ "lista": [
+  {
+   "id": "baya_savia",
+   "original": "Oran Berry",
+   "nombre": "Baya de savia",
+   "icono": "berry-bush",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "vidaMax": 15,
+    "vidaMaxPct": 0.03
+   },
+   "desc": "+15 de vida máxima y +3 % de vida máxima."
+  },
+  {
+   "id": "polvo_presto",
+   "original": "Quick Powder",
+   "nombre": "Polvo presto",
+   "icono": "powder",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "velMov": 0.07
+   },
+   "desc": "+7 % de velocidad de movimiento."
+  },
+  {
+   "id": "polvo_brillante",
+   "original": "Bright Powder",
+   "nombre": "Polvo brillante",
+   "icono": "powder-bag",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "esquiva": 0.04
+   },
+   "desc": "+4 % de esquiva. Al esquivar, +15 % de velocidad 1,5 s.",
+   "efecto": {
+    "tipo": "alEsquivar",
+    "velMov": 0.15,
+    "dura": 1.5
+   }
+  },
+  {
+   "id": "moneda_amuleto",
+   "original": "Amulet Coin",
+   "nombre": "Moneda amuleto",
+   "icono": "crown-coin",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "esencia": 0.2
+   },
+   "desc": "+20 % de esencia ganada."
+  },
+  {
+   "id": "lente_mira",
+   "original": "Scope Lens",
+   "nombre": "Lente de mira",
+   "icono": "spectacle-lenses",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "critico": 0.06
+   },
+   "desc": "+6 % de crítico."
+  },
+  {
+   "id": "lente_ancha",
+   "original": "Wide Lens",
+   "nombre": "Lente ancha",
+   "icono": "microscope-lens",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "area": 0.1
+   },
+   "desc": "+10 % de área."
+  },
+  {
+   "id": "lente_zoom",
+   "original": "Zoom Lens",
+   "nombre": "Lente de aumento",
+   "icono": "arrow-scope",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "velProyectil": 0.15,
+    "critico": 0.03
+   },
+   "desc": "+15 % de velocidad de proyectiles y +3 % de crítico."
+  },
+  {
+   "id": "campana_calma",
+   "original": "Soothe Bell",
+   "nombre": "Campana de calma",
+   "icono": "ringing-bell",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "curacion": 0.15,
+    "regen": 0.3,
+    "regenPct": 0.0005
+   },
+   "desc": "+15 % de curación, +0,3 de regeneración y 0,05 % de tu vida por segundo."
+  },
+  {
+   "id": "incienso_pesado",
+   "original": "Lax Incense",
+   "nombre": "Incienso pesado",
+   "icono": "incense",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "defensa": 5
+   },
+   "desc": "+5 de defensa."
+  },
+  {
+   "id": "miel_silvestre",
+   "original": "Honey",
+   "nombre": "Miel silvestre",
+   "icono": "honey-jar",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "recogida": 0.25
+   },
+   "desc": "+25 % de radio de recogida."
+  },
+  {
+   "id": "sello_purificador",
+   "original": "Cleanse Tag",
+   "nombre": "Sello purificador",
+   "icono": "scroll-unfurled",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "danioElite": 0.15
+   },
+   "desc": "+15 % de daño a élites, jefes y nidos."
+  },
+  {
+   "id": "pocion_menor",
+   "original": "Potion",
+   "nombre": "Poción menor",
+   "icono": "health-potion",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "regen": 0.6,
+    "regenPct": 0.0008
+   },
+   "desc": "+0,6 de regeneración y 0,08 % de tu vida por segundo."
+  },
+  {
+   "id": "punio_suerte",
+   "original": "Lucky Punch",
+   "nombre": "Puño de la suerte",
+   "icono": "punch",
+   "rareza": 0,
+   "max": 10,
+   "mods": {
+    "suerte": 10,
+    "critico": 0.03
+   },
+   "desc": "+10 de suerte en cofres y +3 % de crítico."
+  },
+  {
+   "id": "pepita_grande",
+   "original": "Big Nugget",
+   "nombre": "Pepita grande",
+   "icono": "gold-nuggets",
+   "rareza": 0,
+   "max": 5,
+   "mods": {
+    "pity": 1,
+    "esencia": 0.05
+   },
+   "desc": "La garantía de los cofres llega 1 cofre antes y +5 % de esencia.",
+   "cambio": "Las Poké Balls se compran; aquí los cofres son gratis, así que acorta la garantía (pity)."
+  },
+  {
+   "id": "garra_raiz",
+   "original": "Grip Claw",
+   "nombre": "Garra de raíz",
+   "icono": "claw",
+   "rareza": 0,
+   "max": 5,
+   "mods": {},
+   "desc": "Tus golpes tienen un 6 % de enraizar. Los enraizados reciben +10 % de daño.",
+   "efecto": {
+    "tipo": "alGolpe",
+    "estado": "raiz",
+    "prob": 0.06
+   }
+  },
+  {
+   "id": "zumo_bayas",
+   "original": "Berry Juice",
+   "nombre": "Zumo de bayas",
+   "icono": "soda-bottle",
+   "rareza": 0,
+   "max": 8,
+   "mods": {},
+   "desc": "Cada baja tiene un 5 % de curarte un 2 % de tu vida.",
+   "efecto": {
+    "tipo": "curaAlMatar",
+    "prob": 0.05,
+    "pct": 0.02
+   }
+  },
+  {
+   "id": "gaseosa",
+   "original": "Soda Pop",
+   "nombre": "Gaseosa burbujeante",
+   "icono": "soda-can",
+   "rareza": 0,
+   "max": 5,
+   "mods": {
+    "recargaHabilidades": 0.1
+   },
+   "desc": "Al usar una habilidad de movimiento estalla una ola de burbujas que daña y moja. Habilidades -10 % de recarga (hasta -30 %).",
+   "efecto": {
+    "tipo": "habilidad",
+    "accion": "burbujas",
+    "radio": 3,
+    "danio": 0.8,
+    "estado": "agua"
+   },
+   "cambio": "\"Deslizarse\" = cualquier habilidad de movimiento (fase 7)."
+  },
+  {
+   "id": "banda_musculo",
+   "original": "Muscle Band",
+   "nombre": "Banda de músculo",
+   "icono": "black-belt",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "danio.melee": 0.15,
+    "danio.ranged": 0.15
+   },
+   "desc": "+15 % de daño cuerpo a cuerpo y a distancia.",
+   "cambio": "Físico = cuerpo a cuerpo + a distancia."
+  },
+  {
+   "id": "gafas_sabio",
+   "original": "Wise Glasses",
+   "nombre": "Gafas del sabio",
+   "icono": "protection-glasses",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "danio.magic": 0.15
+   },
+   "desc": "+15 % de daño mágico.",
+   "cambio": "Especial = magia."
+  },
+  {
+   "id": "garra_rapida",
+   "original": "Quick Claw",
+   "nombre": "Garra rápida",
+   "icono": "bird-claw",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "vel": 0.1
+   },
+   "desc": "+10 % de velocidad de ataque."
+  },
+  {
+   "id": "garra_afilada",
+   "original": "Razor Claw",
+   "nombre": "Garra afilada",
+   "icono": "claw-slashes",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "danioCritico": 0.3
+   },
+   "desc": "+30 % de daño crítico."
+  },
+  {
+   "id": "campana_concha",
+   "original": "Shell Bell",
+   "nombre": "Campana de concha",
+   "icono": "nautilus-shell",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "roboVida": 0.008
+   },
+   "desc": "Te curas el 0,8 % del daño que haces."
+  },
+  {
+   "id": "sobras",
+   "original": "Leftovers",
+   "nombre": "Sobras del festín",
+   "icono": "bread-slice",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "regen": 1.2,
+    "regenPct": 0.0015
+   },
+   "desc": "+1,2 de regeneración y 0,15 % de tu vida por segundo."
+  },
+  {
+   "id": "casco_rocoso",
+   "original": "Rocky Helmet",
+   "nombre": "Casco rocoso",
+   "icono": "dwarf-helmet",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "espinas": 25
+   },
+   "desc": "+25 de espinas: quien te golpea recibe daño y queda maldito (+25 % de daño recibido).",
+   "efecto": {
+    "tipo": "espinasMaldicion"
+   }
+  },
+  {
+   "id": "arcilla_ligera",
+   "original": "Light Clay",
+   "nombre": "Arcilla ligera",
+   "icono": "clay-brick",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "duracion": 0.2
+   },
+   "desc": "+20 % de duración de estados y habilidades."
+  },
+  {
+   "id": "globo_aire",
+   "original": "Air Balloon",
+   "nombre": "Globo de aire",
+   "icono": "air-balloon",
+   "rareza": 1,
+   "max": 5,
+   "mods": {
+    "dashCargas": 1,
+    "dashDist": 0.15,
+    "saltoExtra": 1
+   },
+   "desc": "+1 carga de embestida y +15 % de distancia.",
+   "cambio": "Salto extra → carga de embestida hasta el 3D (stat saltoExtra guardada)."
+  },
+  {
+   "id": "hierba_blanca",
+   "original": "White Herb",
+   "nombre": "Hierba blanca",
+   "icono": "herbs-bundle",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "probEstados": 0.25
+   },
+   "desc": "+25 % de probabilidad de aplicar estados."
+  },
+  {
+   "id": "hierba_poder",
+   "original": "Power Herb",
+   "nombre": "Hierba de poder",
+   "icono": "plant-roots",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "danioEstados": 0.3
+   },
+   "desc": "+30 % de daño de estados (quemadura y veneno)."
+  },
+  {
+   "id": "baya_citrica",
+   "original": "Sitrus Berry",
+   "nombre": "Baya cítrica",
+   "icono": "raspberry",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "vidaMax": 10
+   },
+   "desc": "+10 de vida. Al bajar del 30 % recuperas un 35 % (cada 45 s).",
+   "efecto": {
+    "tipo": "vidaBaja",
+    "umbral": 0.3,
+    "cura": 0.35,
+    "cd": 45
+   }
+  },
+  {
+   "id": "huevo_suerte",
+   "original": "Lucky Egg",
+   "nombre": "Huevo de la suerte",
+   "icono": "easter-egg",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "experiencia": 0.15
+   },
+   "desc": "+15 % de experiencia."
+  },
+  {
+   "id": "raiz_grande",
+   "original": "Big Root",
+   "nombre": "Raíz grande",
+   "icono": "tree-roots",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "roboVida": 0.03,
+    "curacion": 0.15
+   },
+   "desc": "+3 % de robo de vida y +15 % a toda tu curación."
+  },
+  {
+   "id": "bomba_humo",
+   "original": "Smoke Ball",
+   "nombre": "Bomba de humo",
+   "icono": "smoke-bomb",
+   "rareza": 1,
+   "max": 10,
+   "mods": {
+    "esquiva": 0.03
+   },
+   "desc": "Al recibir daño, 25 % de volverte invisible 1,5 s. +3 % de esquiva.",
+   "efecto": {
+    "tipo": "alRecibir",
+    "prob": 0.25,
+    "invisible": 1.5
+   }
+  },
+  {
+   "id": "metronomo",
+   "original": "Metronome",
+   "nombre": "Metrónomo",
+   "icono": "metronome",
+   "rareza": 1,
+   "max": 10,
+   "mods": {},
+   "desc": "+2 % de daño por segundo sin recibir golpes (hasta +40 % por unidad).",
+   "efecto": {
+    "tipo": "sinGolpes",
+    "porSeg": 0.02,
+    "tope": 0.4
+   }
+  },
+  {
+   "id": "orbe_llama",
+   "original": "Flame Orb",
+   "nombre": "Orbe de llama",
+   "icono": "fire-gem",
+   "rareza": 1,
+   "max": 5,
+   "mods": {
+    "danioEstados": 0.1
+   },
+   "desc": "Tus golpes tienen un 5 % de quemar. +10 % de daño de estados.",
+   "efecto": {
+    "tipo": "alGolpe",
+    "estado": "fuego",
+    "prob": 0.05
+   }
+  },
+  {
+   "id": "orbe_toxico",
+   "original": "Toxic Orb",
+   "nombre": "Orbe tóxico",
+   "icono": "death-juice",
+   "rareza": 1,
+   "max": 5,
+   "mods": {
+    "probEstados": 0.1
+   },
+   "desc": "Tus golpes tienen un 6 % de envenenar. +10 % de probabilidad de estados.",
+   "efecto": {
+    "tipo": "alGolpe",
+    "estado": "veneno",
+    "prob": 0.06
+   }
+  },
+  {
+   "id": "bola_nieve",
+   "original": "Snowball",
+   "nombre": "Bola de nieve",
+   "icono": "snowflake-2",
+   "rareza": 1,
+   "max": 5,
+   "mods": {
+    "defensa": 3
+   },
+   "desc": "Tus golpes tienen un 6 % de congelar. +3 de defensa.",
+   "efecto": {
+    "tipo": "alGolpe",
+    "estado": "hielo",
+    "prob": 0.06
+   }
+  },
+  {
+   "id": "banda_atadura",
+   "original": "Binding Band",
+   "nombre": "Banda de atadura",
+   "icono": "barbed-coil",
+   "rareza": 1,
+   "max": 5,
+   "mods": {},
+   "desc": "+20 % de daño a enemigos aturdidos, enraizados, paralizados, congelados o dormidos.",
+   "efecto": {
+    "tipo": "vsEstados",
+    "estados": [
+     "raiz",
+     "rayo",
+     "hielo",
+     "sueno",
+     "retroceso"
+    ],
+    "mult": 0.2
+   }
+  },
+  {
+   "id": "piedra_lisa",
+   "original": "Smooth Rock",
+   "nombre": "Piedra lisa",
+   "icono": "rock",
+   "rareza": 1,
+   "max": 3,
+   "mods": {
+    "rebotes": 1,
+    "velProyectil": 0.1
+   },
+   "desc": "+1 rebote a tus proyectiles y +10 % de velocidad de proyectiles."
+  },
+  {
+   "id": "flauta_blanca",
+   "original": "White Flute",
+   "nombre": "Flauta blanca",
+   "icono": "flute",
+   "rareza": 1,
+   "max": 5,
+   "mods": {
+    "enemigos": 0.12,
+    "experiencia": 0.1,
+    "suerte": 5
+   },
+   "desc": "+12 % de enemigos, pero +10 % de experiencia y +5 de suerte."
+  },
+  {
+   "id": "orbe_adrenalina",
+   "original": "Adrenaline Orb",
+   "nombre": "Orbe de adrenalina",
+   "icono": "concentration-orb",
+   "rareza": 1,
+   "max": 3,
+   "mods": {},
+   "desc": "Al recibir un golpe: +20 % de velocidad y +12 % de velocidad de ataque 3 s.",
+   "efecto": {
+    "tipo": "alRecibir",
+    "buff": {
+     "velMov": 0.2,
+     "vel": 0.12
+    },
+    "dura": 3
+   }
+  },
+  {
+   "id": "repelente",
+   "original": "Repel",
+   "nombre": "Repelente",
+   "icono": "spray",
+   "rareza": 1,
+   "max": 3,
+   "mods": {
+    "enemigos": -0.08,
+    "experiencia": 0.08,
+    "esencia": 0.08,
+    "velMov": 0.06
+   },
+   "desc": "-8 % de enemigos, pero +8 % de experiencia, +8 % de esencia y +6 % de velocidad."
+  },
+  {
+   "id": "polvo_metalico",
+   "original": "Metal Powder",
+   "nombre": "Polvo metálico",
+   "icono": "powder",
+   "rareza": 1,
+   "max": 3,
+   "mods": {},
+   "desc": "Si te quedas quieto un momento: +30 % de defensa y +8 % de velocidad de ataque (duran 1,5 s al moverte).",
+   "efecto": {
+    "tipo": "quieto",
+    "tras": 0.6,
+    "defensaPct": 0.3,
+    "vel": 0.08,
+    "dura": 1.5
+   }
+  },
+  {
+   "id": "antiquemar",
+   "original": "Burn Heal",
+   "nombre": "Ceniza contagiosa",
+   "icono": "thrown-charcoal",
+   "rareza": 1,
+   "max": 3,
+   "mods": {
+    "danioEstados": 0.05
+   },
+   "desc": "Dos veces por segundo, los quemados cerca de ti contagian la quemadura a un vecino (hasta 7 contagios, +3 por unidad).",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "contagio",
+    "cada": 0.5,
+    "radio": 2.5,
+    "n": 7,
+    "porUnidad": 3,
+    "fuerza": 0.7
+   }
+  },
+  {
+   "id": "antihielo",
+   "original": "Ice Heal",
+   "nombre": "Rompehielos",
+   "icono": "ice-spell-cast",
+   "rareza": 1,
+   "max": 3,
+   "mods": {},
+   "desc": "Golpear a un congelado rompe el hielo: x1,6 de daño y esquirlas que congelan alrededor.",
+   "efecto": {
+    "tipo": "romperHielo",
+    "mult": 0.6,
+    "radio": 2.5
+   }
+  },
+  {
+   "id": "despertar",
+   "original": "Awakening",
+   "nombre": "Polvo de sueño",
+   "icono": "night-sleep",
+   "rareza": 1,
+   "max": 3,
+   "mods": {},
+   "desc": "Tus golpes tienen un 2,5 % de dormir. Los dormidos no despiertan con tus golpes.",
+   "efecto": {
+    "tipo": "alGolpe",
+    "estado": "sueno",
+    "prob": 0.025
+   }
+  },
+  {
+   "id": "limonada",
+   "original": "Lemonade",
+   "nombre": "Limonada",
+   "icono": "lemon",
+   "rareza": 1,
+   "max": 3,
+   "mods": {
+    "danioEsbirros": 0.25,
+    "vel.summon": 0.15
+   },
+   "desc": "Tus esbirros hacen +25 % de daño y atacan un 15 % más rápido.",
+   "cambio": "Alfas de apoyo → esbirros."
+  },
+  {
+   "id": "llave_colmena",
+   "original": "Secret Key",
+   "nombre": "Llave de la colmena",
+   "icono": "boss-key",
+   "rareza": 1,
+   "max": 2,
+   "mods": {
+    "cofresColmena": 1
+   },
+   "desc": "Cada colmena destruida suelta 1 cofre más.",
+   "cambio": "REHECHO: no hay altares Unown; ahora da cofres en las colmenas."
+  },
+  {
+   "id": "dientes_oro",
+   "original": "Gold Teeth",
+   "nombre": "Dientes de oro",
+   "icono": "front-teeth",
+   "rareza": 1,
+   "max": 3,
+   "mods": {
+    "descuentoReparar": 0.08
+   },
+   "desc": "Reparar edificios cuesta un 8 % menos (hasta -24 %).",
+   "cambio": "Meowth y la tragaperras → reparaciones."
+  },
+  {
+   "id": "cania_vieja",
+   "original": "Old Rod",
+   "nombre": "Caña vieja",
+   "icono": "fishing-pole",
+   "rareza": 1,
+   "max": 3,
+   "mods": {},
+   "desc": "Cada 9 s pescas: un pez salta sobre un enemigo y lo moja. 8 % (+3 % por unidad) de que salga una anguila gigante que arrasa.",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "pesca",
+    "cada": 9,
+    "danio": 1.2,
+    "prob": 0.08,
+    "porUnidad": 0.03
+   }
+  },
+  {
+   "id": "repelente_max",
+   "original": "Max Repel",
+   "nombre": "Repelente máximo",
+   "icono": "spray",
+   "rareza": 1,
+   "max": 2,
+   "mods": {},
+   "desc": "Al bajar del 25 % de vida, una ola aparta a los enemigos a 8 m y te da 0,8 s de invulnerabilidad (cada 40 s, -8 s por unidad).",
+   "efecto": {
+    "tipo": "olaRepelente",
+    "umbral": 0.25,
+    "radio": 8,
+    "inv": 0.8,
+    "cd": 40,
+    "cdPorUnidad": 8
+   }
+  },
+  {
+   "id": "precision_x",
+   "original": "X Accuracy",
+   "nombre": "Precisión X",
+   "icono": "targeting",
+   "rareza": 1,
+   "max": 3,
+   "mods": {},
+   "desc": "Al subir de nivel: +8 % de crítico y +5 % de daño 6 s.",
+   "efecto": {
+    "tipo": "alSubir",
+    "buff": {
+     "critico": 0.08,
+     "danio": 0.05
+    },
+    "dura": 6
+   }
+  },
+  {
+   "id": "orbe_vida",
+   "original": "Life Orb",
+   "nombre": "Orbe vital",
+   "icono": "heart-organ",
+   "rareza": 2,
+   "max": 5,
+   "mods": {
+    "danio": 0.3,
+    "vidaMaxPct": -0.1
+   },
+   "desc": "+30 % de daño, pero -10 % de vida máxima."
+  },
+  {
+   "id": "cinta_eleccion",
+   "original": "Choice Band",
+   "nombre": "Cinta elegida",
+   "icono": "headband-knot",
+   "rareza": 2,
+   "max": 5,
+   "mods": {
+    "danio.melee": 0.35,
+    "danio.ranged": 0.35,
+    "vel": -0.08
+   },
+   "desc": "+35 % de daño cuerpo a cuerpo y a distancia, -8 % de velocidad de ataque."
+  },
+  {
+   "id": "gafas_eleccion",
+   "original": "Choice Specs",
+   "nombre": "Gafas elegidas",
+   "icono": "sunglasses",
+   "rareza": 2,
+   "max": 5,
+   "mods": {
+    "danio.magic": 0.35,
+    "vel": -0.08
+   },
+   "desc": "+35 % de daño mágico, -8 % de velocidad de ataque."
+  },
+  {
+   "id": "panuelo_eleccion",
+   "original": "Choice Scarf",
+   "nombre": "Pañuelo elegido",
+   "icono": "bandana",
+   "rareza": 2,
+   "max": 5,
+   "mods": {
+    "velMov": 0.2,
+    "vel": 0.1
+   },
+   "desc": "+20 % de velocidad y +10 % de velocidad de ataque."
+  },
+  {
+   "id": "cinturon_experto",
+   "original": "Expert Belt",
+   "nombre": "Cinturón experto",
+   "icono": "belt-buckles",
+   "rareza": 2,
+   "max": 10,
+   "mods": {},
+   "desc": "+30 % de daño a enemigos que ya sufren el estado de tu arma o un estado de tus objetos.",
+   "efecto": {
+    "tipo": "experto",
+    "mult": 0.3
+   },
+   "cambio": "\"Muy eficaz\" → contra enemigos con tu estado."
+  },
+  {
+   "id": "cinta_focus",
+   "original": "Focus Band",
+   "nombre": "Cinta de concentración",
+   "icono": "bandage-roll",
+   "rareza": 2,
+   "max": 4,
+   "mods": {},
+   "desc": "15 % de sobrevivir a un golpe letal con 1 de vida (cada 20 s).",
+   "efecto": {
+    "tipo": "salvar",
+    "prob": 0.15,
+    "cd": 20
+   }
+  },
+  {
+   "id": "roca_rey",
+   "original": "King’s Rock",
+   "nombre": "Roca del rey",
+   "icono": "crown",
+   "rareza": 2,
+   "max": 10,
+   "mods": {},
+   "desc": "+6 % de hacer retroceder (el enemigo se queda quieto un instante).",
+   "efecto": {
+    "tipo": "alGolpe",
+    "estado": "retroceso",
+    "prob": 0.06
+   }
+  },
+  {
+   "id": "chaleco_asalto",
+   "original": "Assault Vest",
+   "nombre": "Chaleco de asalto",
+   "icono": "kevlar-vest",
+   "rareza": 2,
+   "max": 10,
+   "mods": {
+    "defensa": 12,
+    "vidaMaxPct": 0.12
+   },
+   "desc": "+12 de defensa y +12 % de vida máxima."
+  },
+  {
+   "id": "mineral_evolutivo",
+   "original": "Eviolite",
+   "nombre": "Ámbar de crecimiento",
+   "icono": "crystal-growth",
+   "rareza": 2,
+   "max": 1,
+   "mods": {},
+   "desc": "Mientras el enjambre está por debajo del 50 % de evolución: +50 % de defensa y +25 % de vida. Después: +10 % de vida y +8 de defensa.",
+   "efecto": {
+    "tipo": "evolucion",
+    "umbral": 0.5,
+    "antes": {
+     "defensaPct": 0.5,
+     "vidaMaxPct": 0.25
+    },
+    "despues": {
+     "vidaMaxPct": 0.1,
+     "defensa": 8
+    }
+   },
+   "cambio": "REHECHO: no evolucionas tú, evoluciona el enjambre (fase 4)."
+  },
+  {
+   "id": "reparto_exp",
+   "original": "Exp. Share",
+   "nombre": "Reparto de saber",
+   "icono": "tied-scroll",
+   "rareza": 2,
+   "max": 10,
+   "mods": {
+    "experiencia": 0.25,
+    "recogida": 0.3
+   },
+   "desc": "+25 % de experiencia y +30 % de recogida."
+  },
+  {
+   "id": "brazal_macho",
+   "original": "Macho Brace",
+   "nombre": "Brazal de entrenamiento",
+   "icono": "armor-punch",
+   "rareza": 2,
+   "max": 3,
+   "mods": {
+    "experiencia": 0.5,
+    "velMov": -0.1
+   },
+   "desc": "+50 % de experiencia, -10 % de velocidad."
+  },
+  {
+   "id": "lodo_negro",
+   "original": "Black Sludge",
+   "nombre": "Lodo negro",
+   "icono": "dripping-stone",
+   "rareza": 2,
+   "max": 10,
+   "mods": {
+    "regen": 2,
+    "danioEstados": 0.2,
+    "duracion": 0.1
+   },
+   "desc": "+2 de regeneración, +20 % de daño de estados y +10 % de duración."
+  },
+  {
+   "id": "trozo_estrella",
+   "original": "Star Piece",
+   "nombre": "Trozo de estrella",
+   "icono": "falling-star",
+   "rareza": 2,
+   "max": 10,
+   "mods": {
+    "suerte": 20
+   },
+   "desc": "+20 de suerte: mejores rarezas en los cofres."
+  },
+  {
+   "id": "puerro",
+   "original": "Leek",
+   "nombre": "Puerro",
+   "icono": "leek",
+   "rareza": 2,
+   "max": 4,
+   "mods": {},
+   "desc": "3 % de que un golpe haga x8 de daño: ¡Bonk!",
+   "efecto": {
+    "tipo": "bonk",
+    "prob": 0.03,
+    "mult": 8
+   }
+  },
+  {
+   "id": "colmillo_afilado",
+   "original": "Razor Fang",
+   "nombre": "Colmillo afilado",
+   "icono": "fangs",
+   "rareza": 2,
+   "max": 4,
+   "mods": {},
+   "desc": "Rematas al instante a enemigos (no jefes) por debajo del 8 % de vida (+4 % por unidad).",
+   "efecto": {
+    "tipo": "rematar",
+    "umbral": 0.08,
+    "porUnidad": 0.04
+   }
+  },
+  {
+   "id": "muda_concha",
+   "original": "Shed Shell",
+   "nombre": "Muda de concha",
+   "icono": "beetle-shell",
+   "rareza": 2,
+   "max": 1,
+   "mods": {
+    "iframes": 0.5,
+    "recargaHabilidades": 0.1
+   },
+   "desc": "Más invulnerabilidad al recibir golpes y habilidades -10 % de recarga."
+  },
+  {
+   "id": "pila",
+   "original": "Cell Battery",
+   "nombre": "Pila de savia",
+   "icono": "battery-pack",
+   "rareza": 2,
+   "max": 2,
+   "mods": {},
+   "desc": "+1,5 % de velocidad de ataque por cada 10 bajas de racha (hasta +25 %).",
+   "efecto": {
+    "tipo": "racha",
+    "por10": 0.015,
+    "tope": 0.25
+   }
+  },
+  {
+   "id": "baya_ziuela",
+   "original": "Lum Berry",
+   "nombre": "Baya ziuela",
+   "icono": "elderberry",
+   "rareza": 2,
+   "max": 3,
+   "mods": {
+    "curacion": 0.1
+   },
+   "desc": "Cada 30 s, si te falta vida, te cura un 12 %. +10 % de curación.",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "cura",
+    "cada": 30,
+    "pct": 0.12
+   }
+  },
+  {
+   "id": "muneco_trapo",
+   "original": "Poké Doll",
+   "nombre": "Muñeco de trapo",
+   "icono": "voodoo-doll",
+   "rareza": 2,
+   "max": 2,
+   "mods": {
+    "danioEsbirros": 0.3,
+    "esbirros": 1
+   },
+   "desc": "+1 esbirro y +30 % de daño de esbirros.",
+   "cambio": "Pasivas de Alfas → esbirros."
+  },
+  {
+   "id": "varita_zahori",
+   "original": "Dowsing Machine",
+   "nombre": "Varita zahorí",
+   "icono": "water-diviner-stick",
+   "rareza": 2,
+   "max": 2,
+   "mods": {
+    "cofresHito": 1,
+    "extraccion": 0.1
+   },
+   "desc": "Cada hito de regiones da 1 cofre más y los extractores sacan un 10 % más.",
+   "cambio": "REHECHO: no hay altares por zona; ahora premia expandirse."
+  },
+  {
+   "id": "bici",
+   "original": "Bicycle",
+   "nombre": "Zancos de viento",
+   "icono": "running-shoe",
+   "rareza": 2,
+   "max": 2,
+   "mods": {
+    "velMov": 0.06
+   },
+   "desc": "+6 % de velocidad. +1 % de daño por cada 2 % de velocidad extra (hasta +35 %).",
+   "efecto": {
+    "tipo": "bici",
+    "porVel": 0.5,
+    "tope": 0.35
+   }
+  },
+  {
+   "id": "bola_hierro",
+   "original": "Iron Ball",
+   "nombre": "Bola de hierro",
+   "icono": "bowling-strike",
+   "rareza": 2,
+   "max": 3,
+   "mods": {
+    "defensa": 8
+   },
+   "desc": "+8 de defensa. Al usar una habilidad de movimiento provocas una onda sísmica que crece con tu defensa.",
+   "efecto": {
+    "tipo": "habilidad",
+    "accion": "sismo",
+    "radio": 3.2,
+    "danio": 0.6,
+    "porDefensa": 0.03
+   }
+  },
+  {
+   "id": "agua_fresca",
+   "original": "Fresh Water",
+   "nombre": "Agua fresca",
+   "icono": "water-bottle",
+   "rareza": 2,
+   "max": 3,
+   "mods": {
+    "curacion": 0.05
+   },
+   "desc": "La curación que te sobra con la vida llena se guarda (hasta el 40 %) y cada 1,5 s sale como un chorro de agua contra el enemigo más cercano.",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "chorro",
+    "cada": 1.5,
+    "tope": 0.4,
+    "radio": 14
+   }
+  },
+  {
+   "id": "cura_total",
+   "original": "Full Heal",
+   "nombre": "Cura total",
+   "icono": "healing",
+   "rareza": 2,
+   "max": 3,
+   "mods": {},
+   "desc": "+6 % de daño por cada estado distinto que tenga el enemigo (hasta +30 %).",
+   "efecto": {
+    "tipo": "porEstado",
+    "mult": 0.06,
+    "tope": 0.3
+   }
+  },
+  {
+   "id": "guardia_esp",
+   "original": "Guard Spec.",
+   "nombre": "Guardia especial",
+   "icono": "bell-shield",
+   "rareza": 2,
+   "max": 2,
+   "mods": {},
+   "desc": "Cada 14 s te protege del siguiente golpe por completo.",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "escudo",
+    "cada": 14
+   }
+  },
+  {
+   "id": "tarjeta_llave",
+   "original": "Card Key",
+   "nombre": "Tarjeta llave",
+   "icono": "key-card",
+   "rareza": 2,
+   "max": 1,
+   "mods": {
+    "cofreElite": 0.5
+   },
+   "desc": "Las élites tienen un 50 % más de probabilidad de soltar cofre.",
+   "cambio": "REHECHO: no hay grietas ni Incienso; ahora más cofres de élite."
+  },
+  {
+   "id": "monedero",
+   "original": "Coin Case",
+   "nombre": "Monedero",
+   "icono": "coins-pile",
+   "rareza": 2,
+   "max": 1,
+   "mods": {
+    "esencia": 0.1
+   },
+   "desc": "+10 % de esencia. +1 % de daño por cada 300 de esencia gastada en la partida (hasta +30 %).",
+   "efecto": {
+    "tipo": "gasto",
+    "cada": 300,
+    "mult": 0.01,
+    "tope": 0.3
+   }
+  },
+  {
+   "id": "banda_focus",
+   "original": "Focus Sash",
+   "nombre": "Faja de aguante",
+   "icono": "belt",
+   "rareza": 3,
+   "max": 1,
+   "mods": {},
+   "desc": "Sobrevives a un golpe letal una vez entre grandes oleadas.",
+   "efecto": {
+    "tipo": "salvar",
+    "prob": 1,
+    "porOleada": true
+   }
+  },
+  {
+   "id": "pp_max",
+   "original": "PP Max",
+   "nombre": "Carcaj infinito",
+   "icono": "quiver",
+   "rareza": 3,
+   "max": 10,
+   "mods": {
+    "proyectiles": 1
+   },
+   "desc": "+1 proyectil a tus armas de proyectiles."
+  },
+  {
+   "id": "elixir_max",
+   "original": "Max Elixir",
+   "nombre": "Elixir máximo",
+   "icono": "magic-potion",
+   "rareza": 3,
+   "max": 10,
+   "mods": {
+    "vel": 0.2
+   },
+   "desc": "+20 % de velocidad de ataque."
+  },
+  {
+   "id": "piedra_alba",
+   "original": "Shiny Stone",
+   "nombre": "Piedra alba",
+   "icono": "crystal-shine",
+   "rareza": 3,
+   "max": 10,
+   "mods": {
+    "danio": 0.15,
+    "area": 0.15
+   },
+   "desc": "+15 % de daño y +15 % de área."
+  },
+  {
+   "id": "piedra_ocaso",
+   "original": "Dusk Stone",
+   "nombre": "Piedra ocaso",
+   "icono": "crystal-eye",
+   "rareza": 3,
+   "max": 10,
+   "mods": {
+    "danioCritico": 0.4,
+    "critico": 0.08
+   },
+   "desc": "+40 % de daño crítico y +8 % de crítico."
+  },
+  {
+   "id": "fragmento_cometa",
+   "original": "Comet Shard",
+   "nombre": "Fragmento de cometa",
+   "icono": "comet-spark",
+   "rareza": 3,
+   "max": 10,
+   "mods": {
+    "esencia": 0.4,
+    "suerte": 30
+   },
+   "desc": "+40 % de esencia y +30 de suerte."
+  },
+  {
+   "id": "piedra_trueno",
+   "original": "Thunder Stone",
+   "nombre": "Piedra trueno",
+   "icono": "lightning-arc",
+   "rareza": 3,
+   "max": 5,
+   "mods": {
+    "critico": 0.04
+   },
+   "desc": "+4 % de crítico. Tus críticos lanzan un rayo a otro enemigo a 8 m (máx. 5 por segundo) que paraliza un 30 %.",
+   "efecto": {
+    "tipo": "rayoCritico",
+    "radio": 8,
+    "porSeg": 5,
+    "danio": 0.6,
+    "prob": 0.3
+   }
+  },
+  {
+   "id": "piedra_fuego",
+   "original": "Fire Stone",
+   "nombre": "Piedra fuego",
+   "icono": "fire-ring",
+   "rareza": 3,
+   "max": 3,
+   "mods": {},
+   "desc": "Los quemados tienen un 50 % de explotar al morir: fuego a 3,5 m que quema.",
+   "efecto": {
+    "tipo": "explotaAlMorir",
+    "requiere": "fuego",
+    "prob": 0.5,
+    "radio": 3.5,
+    "danio": 1,
+    "estado": "fuego"
+   }
+  },
+  {
+   "id": "protector",
+   "original": "Protector",
+   "nombre": "Protector",
+   "icono": "checked-shield",
+   "rareza": 3,
+   "max": 3,
+   "mods": {
+    "defensa": 20,
+    "vidaMaxPct": 0.15,
+    "espinas": 40
+   },
+   "desc": "+20 de defensa, +15 % de vida y +40 de espinas."
+  },
+  {
+   "id": "orbe_grisaceo",
+   "original": "Griseous Orb",
+   "nombre": "Orbe de sombra",
+   "icono": "orb-direction",
+   "rareza": 3,
+   "max": 2,
+   "mods": {},
+   "desc": "Cada baja tiene un 12 % de dejar una sombra que estalla y maldice alrededor.",
+   "efecto": {
+    "tipo": "explotaAlMorir",
+    "prob": 0.12,
+    "radio": 3,
+    "danio": 0.5,
+    "estado": "maldicion"
+   }
+  },
+  {
+   "id": "tela_segador",
+   "original": "Reaper Cloth",
+   "nombre": "Tela del segador",
+   "icono": "reaper-scythe",
+   "rareza": 3,
+   "max": 2,
+   "mods": {},
+   "desc": "Cada 100 bajas en la partida: +1 % de daño (hasta +30 %).",
+   "efecto": {
+    "tipo": "bajas",
+    "cada": 100,
+    "mult": 0.01,
+    "tope": 0.3
+   }
+  },
+  {
+   "id": "electrizador",
+   "original": "Electirizer",
+   "nombre": "Electrizador",
+   "icono": "tesla-coil",
+   "rareza": 3,
+   "max": 3,
+   "mods": {},
+   "desc": "Cada 2,5 s cae un rayo sobre 3 enemigos cercanos que puede paralizar (+1 rayo por unidad).",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "rayos",
+    "cada": 2.5,
+    "n": 3,
+    "porUnidad": 1,
+    "radio": 10,
+    "danio": 0.9,
+    "estado": "rayo",
+    "prob": 0.35
+   }
+  },
+  {
+   "id": "piedra_hielo",
+   "original": "Ice Stone",
+   "nombre": "Piedra hielo",
+   "icono": "frozen-orb",
+   "rareza": 3,
+   "max": 3,
+   "mods": {
+    "probEstados": 0.1
+   },
+   "desc": "+10 % de probabilidad de estados. Los congelados estallan al morir en esquirlas que congelan alrededor.",
+   "efecto": {
+    "tipo": "explotaAlMorir",
+    "requiere": "hielo",
+    "prob": 1,
+    "radio": 3.2,
+    "danio": 0.8,
+    "estado": "hielo"
+   }
+  },
+  {
+   "id": "piedra_hoja",
+   "original": "Leaf Stone",
+   "nombre": "Piedra hoja",
+   "icono": "falling-leaf",
+   "rareza": 3,
+   "max": 3,
+   "mods": {},
+   "desc": "Cada baja tiene un 10 % de soltar un remolino de hojas a 3,5 m que te cura un 1 %.",
+   "efecto": {
+    "tipo": "explotaAlMorir",
+    "prob": 0.1,
+    "radio": 3.5,
+    "danio": 0.9,
+    "cura": 0.01
+   }
+  },
+  {
+   "id": "revivir",
+   "original": "Revive",
+   "nombre": "Semilla de retorno",
+   "icono": "plant-seed",
+   "rareza": 3,
+   "max": 2,
+   "mods": {},
+   "desc": "Revives una vez con el 35 % de vida (por unidad).",
+   "efecto": {
+    "tipo": "revivir",
+    "pct": 0.35
+   }
+  },
+  {
+   "id": "billete_barco",
+   "original": "S.S. Ticket",
+   "nombre": "Pase de la legión",
+   "icono": "ticket",
+   "rareza": 3,
+   "max": 1,
+   "mods": {
+    "esbirros": 1
+   },
+   "desc": "+1 esbirro.",
+   "cambio": "Hueco de Alfa → esbirro."
+  },
+  {
+   "id": "eter_max",
+   "original": "Max Ether",
+   "nombre": "Bolsillo extra",
+   "icono": "swap-bag",
+   "rareza": 3,
+   "max": 1,
+   "mods": {
+    "ranuraAccesorio": 1
+   },
+   "desc": "+1 ranura de accesorio (hasta 7).",
+   "cambio": "REHECHO: no hay vitaminas; ahora amplía las ranuras de accesorio."
+  },
+  {
+   "id": "garrote_grueso",
+   "original": "Thick Club",
+   "nombre": "Garrote grueso",
+   "icono": "wood-club",
+   "rareza": 3,
+   "max": 2,
+   "mods": {},
+   "desc": "+1 % de daño cuerpo a cuerpo y a distancia por cada 2 de defensa (hasta +50 % por unidad).",
+   "efecto": {
+    "tipo": "armadura",
+    "cada": 2,
+    "mult": 0.01,
+    "tope": 0.5
+   }
+  },
+  {
+   "id": "barrita_furia",
+   "original": "Rage Candy Bar",
+   "nombre": "Barrita de furia",
+   "icono": "chocolate-bar",
+   "rareza": 3,
+   "max": 1,
+   "mods": {},
+   "desc": "Cuanta menos vida, más daño: hasta x1,6 con un 40 % o menos. A cambio, recibes un 10 % más de daño.",
+   "efecto": {
+    "tipo": "rabia",
+    "umbral": 0.4,
+    "mult": 0.6,
+    "recibido": 0.1
+   }
+  },
+  {
+   "id": "piedra_agua",
+   "original": "Water Stone",
+   "nombre": "Piedra agua",
+   "icono": "water-drop",
+   "rareza": 3,
+   "max": 3,
+   "mods": {},
+   "desc": "Los mojados tienen un 50 % de soltar un géiser al morir que moja alrededor.",
+   "efecto": {
+    "tipo": "explotaAlMorir",
+    "requiere": "agua",
+    "prob": 0.5,
+    "radio": 3.5,
+    "danio": 1,
+    "estado": "agua"
+   }
+  },
+  {
+   "id": "fosil_domo",
+   "original": "Dome Fossil",
+   "nombre": "Fósil de caparazón",
+   "icono": "ammonite-fossil",
+   "rareza": 3,
+   "max": 2,
+   "mods": {},
+   "desc": "Caparazones giran a tu alrededor (2, +1 por unidad) dañando con tu defensa, y cada 10 s bloquean un golpe.",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "orbita",
+    "cada": 0.35,
+    "n": 2,
+    "porUnidad": 1,
+    "radio": 2.2,
+    "danio": 0.25,
+    "porDefensa": 0.02,
+    "bloqueo": 10
+   }
+  },
+  {
+   "id": "catalejo",
+   "original": "Silph Scope",
+   "nombre": "Catalejo de caza",
+   "icono": "spyglass",
+   "rareza": 3,
+   "max": 2,
+   "mods": {},
+   "desc": "Cada 6 s marca al enemigo más fuerte cercano: recibe +40 % de daño. Si cae, marcas otro.",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "marca",
+    "cada": 6,
+    "radio": 14,
+    "mult": 0.4
+   }
+  },
+  {
+   "id": "revivir_max",
+   "original": "Max Revive",
+   "nombre": "Flor de retorno",
+   "icono": "lotus-flower",
+   "rareza": 4,
+   "max": 3,
+   "mods": {},
+   "desc": "Revives una vez con el 60 % de vida (por unidad).",
+   "efecto": {
+    "tipo": "revivir",
+    "pct": 0.6
+   }
+  },
+  {
+   "id": "caramelo_raro",
+   "original": "Rare Candy",
+   "nombre": "Caramelo raro",
+   "icono": "wrapped-sweet",
+   "rareza": 4,
+   "max": 10,
+   "mods": {
+    "danio": 0.05
+   },
+   "desc": "Subes 2 niveles al instante y +5 % de daño.",
+   "efecto": {
+    "tipo": "subeNiveles",
+    "n": 2
+   }
+  },
+  {
+   "id": "esfera_maestra",
+   "original": "Master Ball",
+   "nombre": "Esfera maestra",
+   "icono": "crystal-ball",
+   "rareza": 4,
+   "max": 1,
+   "mods": {
+    "danio": 0.25,
+    "suerte": 10
+   },
+   "desc": "+25 % de daño y +10 de suerte.",
+   "cambio": "REHECHO: no hay capturas; la garantía de captura pasa a suerte."
+  },
+  {
+   "id": "piedra_lunar",
+   "original": "Moon Stone",
+   "nombre": "Piedra lunar",
+   "icono": "moon-orbit",
+   "rareza": 4,
+   "max": 2,
+   "mods": {
+    "proyectiles": 2,
+    "area": 0.25
+   },
+   "desc": "+2 proyectiles y +25 % de área."
+  },
+  {
+   "id": "orbe_lustroso",
+   "original": "Lustrous Orb",
+   "nombre": "Orbe lustroso",
+   "icono": "black-hole-bolas",
+   "rareza": 4,
+   "max": 1,
+   "mods": {
+    "area": 0.2,
+    "proyectiles": 1
+   },
+   "desc": "+20 % de área y +1 proyectil. Cada 8 s abres una grieta que atrae a los enemigos y estalla.",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "grieta",
+    "cada": 8,
+    "radio": 6,
+    "danio": 2
+   }
+  },
+  {
+   "id": "orbe_diamante",
+   "original": "Adamant Orb",
+   "nombre": "Orbe adamante",
+   "icono": "diamond-hard",
+   "rareza": 4,
+   "max": 1,
+   "mods": {
+    "danio": 0.15
+   },
+   "desc": "+15 % de daño. Al recibir un golpe detienes el tiempo: los enemigos cercanos se quedan quietos 3 s (cada 20 s).",
+   "efecto": {
+    "tipo": "alRecibir",
+    "parar": 3,
+    "radio": 9,
+    "cd": 20
+   }
+  },
+  {
+   "id": "piedra_alba_dorada",
+   "original": "Dawn Stone",
+   "nombre": "Piedra aurora",
+   "icono": "sun",
+   "rareza": 4,
+   "max": 2,
+   "mods": {
+    "danio": 0.3,
+    "vel": 0.2
+   },
+   "desc": "+30 % de daño y +20 % de velocidad de ataque."
+  },
+  {
+   "id": "piedra_solar",
+   "original": "Sun Stone",
+   "nombre": "Piedra solar",
+   "icono": "sunbeams",
+   "rareza": 4,
+   "max": 2,
+   "mods": {
+    "danio": 0.1
+   },
+   "desc": "+10 % de daño. Cada 6 s cae un rayo solar sobre el enemigo más fuerte cercano: gran explosión de fuego.",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "solar",
+    "cada": 6,
+    "radio": 14,
+    "area": 3.5,
+    "danio": 4,
+    "estado": "fuego"
+   }
+  },
+  {
+   "id": "rocio_alma",
+   "original": "Soul Dew",
+   "nombre": "Rocío del alma",
+   "icono": "drop",
+   "rareza": 4,
+   "max": 1,
+   "mods": {
+    "danio.magic": 0.2,
+    "area": 0.15,
+    "cargaDefinitivo": 0.4
+   },
+   "desc": "+20 % de daño mágico, +15 % de área y el definitivo (R) se carga un 40 % más rápido."
+  },
+  {
+   "id": "ala_plateada",
+   "original": "Silver Wing",
+   "nombre": "Ala plateada",
+   "icono": "feathered-wing",
+   "rareza": 4,
+   "max": 1,
+   "mods": {
+    "dashCargas": 1,
+    "velMov": 0.12,
+    "saltoExtra": 1
+   },
+   "desc": "+1 carga de embestida y +12 % de velocidad. Cada 5 s una ráfaga de viento golpea y aparta a los que te rodean.",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "viento",
+    "cada": 5,
+    "radio": 4,
+    "danio": 0.6,
+    "empuje": 9
+   }
+  },
+  {
+   "id": "ala_arcoiris",
+   "original": "Rainbow Wing",
+   "nombre": "Ala de fénix",
+   "icono": "fire-silhouette",
+   "rareza": 4,
+   "max": 1,
+   "mods": {
+    "curacion": 0.15
+   },
+   "desc": "+15 % de curación. Una vez entre grandes oleadas, al caer renaces en llamas con el 50 % de vida, 3 s de invulnerabilidad y abrasas todo alrededor.",
+   "efecto": {
+    "tipo": "revivir",
+    "pct": 0.5,
+    "porOleada": true,
+    "inv": 3,
+    "llamas": {
+     "radio": 6,
+     "danio": 3
+    }
+   }
+  },
+  {
+   "id": "estuche_mt",
+   "original": "TM Case",
+   "nombre": "Estuche de ecos",
+   "icono": "cloth-jar",
+   "rareza": 4,
+   "max": 1,
+   "mods": {
+    "ecos": 0.5
+   },
+   "desc": "+50 % de ecos ganados para tus habilidades.",
+   "cambio": "REHECHO: los movimientos no suben de nivel así; ahora acelera las habilidades (fase 7)."
+  },
+  {
+   "id": "ambar_viejo",
+   "original": "Old Amber",
+   "nombre": "Ámbar antiguo",
+   "icono": "amber-mosquito",
+   "rareza": 4,
+   "max": 1,
+   "mods": {},
+   "desc": "Al lanzar tu definitivo, y cada 25 s, un dragón de piedra cae en picado sobre los enemigos 6 s y puede aturdir.",
+   "efecto": {
+    "tipo": "periodico",
+    "accion": "picado",
+    "cada": 25,
+    "dura": 6,
+    "radio": 3,
+    "danio": 1.6,
+    "estado": "retroceso",
+    "alDefinitivo": true
+   }
+  },
+  {
+   "id": "flauta_poke",
+   "original": "Poké Flute",
+   "nombre": "Flauta del despertar",
+   "icono": "pan-flute",
+   "rareza": 4,
+   "max": 1,
+   "mods": {
+    "cargaDefinitivo": 0.25
+   },
+   "desc": "El definitivo se carga un 25 % más rápido. Al lanzarlo, tus habilidades se recargan y ganas +30 % de velocidad de ataque 6 s.",
+   "efecto": {
+    "tipo": "definitivo",
+    "buff": {
+     "vel": 0.3
+    },
+    "dura": 6
+   }
+  },
+  {
+   "id": "carbon",
+   "original": "Charcoal",
+   "nombre": "Carbón",
+   "icono": "thrown-charcoal",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio": 0.03
+   },
+   "desc": "Elemento fuego: x1,4 de daño de tus armas y efectos de fuego, y tus golpes tienen un 10 % de quemar. +3 % de daño.",
+   "efecto": {
+    "tipo": "elemento",
+    "estado": "fuego",
+    "mult": 0.4,
+    "prob": 0.1
+   },
+   "cambio": "Tipo → elemento."
+  },
+  {
+   "id": "agua_mistica",
+   "original": "Mystic Water",
+   "nombre": "Agua mística",
+   "icono": "holy-water",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio": 0.03
+   },
+   "desc": "Elemento agua: x1,4 de daño de tus armas y efectos de agua, y tus golpes tienen un 10 % de mojar. +3 % de daño.",
+   "efecto": {
+    "tipo": "elemento",
+    "estado": "agua",
+    "mult": 0.4,
+    "prob": 0.1
+   },
+   "cambio": "Tipo → elemento."
+  },
+  {
+   "id": "hielo_eterno",
+   "original": "Never-Melt Ice",
+   "nombre": "Hielo eterno",
+   "icono": "snowflake-1",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio": 0.03
+   },
+   "desc": "Elemento hielo: x1,4 de daño de tus armas y efectos de hielo, y tus golpes tienen un 10 % de congelar. +3 % de daño.",
+   "efecto": {
+    "tipo": "elemento",
+    "estado": "hielo",
+    "mult": 0.4,
+    "prob": 0.1
+   },
+   "cambio": "Tipo → elemento."
+  },
+  {
+   "id": "iman",
+   "original": "Magnet",
+   "nombre": "Imán",
+   "icono": "magnet",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio": 0.03
+   },
+   "desc": "Elemento rayo: x1,4 de daño de tus armas y efectos de rayo, y tus golpes tienen un 10 % de paralizar. +3 % de daño.",
+   "efecto": {
+    "tipo": "elemento",
+    "estado": "rayo",
+    "mult": 0.4,
+    "prob": 0.1
+   },
+   "cambio": "Tipo → elemento."
+  },
+  {
+   "id": "pua_venenosa",
+   "original": "Poison Barb",
+   "nombre": "Púa venenosa",
+   "icono": "barbed-nails",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio": 0.03
+   },
+   "desc": "Elemento veneno: x1,4 de daño de tus armas y efectos de veneno, y tus golpes tienen un 10 % de envenenar. +3 % de daño.",
+   "efecto": {
+    "tipo": "elemento",
+    "estado": "veneno",
+    "mult": 0.4,
+    "prob": 0.1
+   },
+   "cambio": "Tipo → elemento."
+  },
+  {
+   "id": "pluma_icor",
+   "original": "Fairy Feather",
+   "nombre": "Pluma de icor",
+   "icono": "feather",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio": 0.03
+   },
+   "desc": "Elemento icor: x1,4 de daño de tus armas y efectos de icor, y tus golpes tienen un 10 % de cubrir de icor. +3 % de daño.",
+   "efecto": {
+    "tipo": "elemento",
+    "estado": "icor",
+    "mult": 0.4,
+    "prob": 0.1
+   },
+   "cambio": "Tipo → elemento."
+  },
+  {
+   "id": "panuelo_seda",
+   "original": "Silk Scarf",
+   "nombre": "Pañuelo de seda",
+   "icono": "rolled-cloth",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio": 0.03
+   },
+   "desc": "Sin elemento: x1,4 de daño con armas que no aplican estados. +3 % de daño.",
+   "efecto": {
+    "tipo": "elemento",
+    "estado": null,
+    "mult": 0.4
+   },
+   "cambio": "Tipo Normal → armas sin elemento."
+  },
+  {
+   "id": "cinturon_negro",
+   "original": "Black Belt",
+   "nombre": "Cinturón negro",
+   "icono": "black-belt",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio.melee": 0.2,
+    "danio": 0.03
+   },
+   "desc": "+20 % de daño cuerpo a cuerpo y +3 % de daño.",
+   "cambio": "Tipo Lucha → clase cuerpo a cuerpo."
+  },
+  {
+   "id": "colmillo_dragon",
+   "original": "Dragon Fang",
+   "nombre": "Colmillo de dragón",
+   "icono": "bestial-fangs",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio.ranged": 0.2,
+    "danio": 0.03
+   },
+   "desc": "+20 % de daño a distancia y +3 % de daño.",
+   "cambio": "Tipo Dragón → clase a distancia."
+  },
+  {
+   "id": "cuchara_torcida",
+   "original": "Twisted Spoon",
+   "nombre": "Cuchara torcida",
+   "icono": "spoon",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio.magic": 0.2,
+    "danio": 0.03
+   },
+   "desc": "+20 % de daño mágico y +3 % de daño.",
+   "cambio": "Tipo Psíquico → magia."
+  },
+  {
+   "id": "polvo_plata",
+   "original": "Silver Powder",
+   "nombre": "Polvo de plata",
+   "icono": "gems",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danioEsbirros": 0.2,
+    "danio": 0.03
+   },
+   "desc": "+20 % de daño de esbirros y +3 % de daño.",
+   "cambio": "Tipo Bicho → invocación."
+  },
+  {
+   "id": "sello_maldito",
+   "original": "Spell Tag",
+   "nombre": "Sello maldito",
+   "icono": "cursed-star",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danio": 0.03
+   },
+   "desc": "Tus golpes tienen un 8 % de maldecir (+25 % de daño recibido). +3 % de daño.",
+   "efecto": {
+    "tipo": "alGolpe",
+    "estado": "maldicion",
+    "prob": 0.08
+   },
+   "cambio": "Tipo Fantasma → estado maldición."
+  },
+  {
+   "id": "gafas_negras",
+   "original": "Black Glasses",
+   "nombre": "Gafas negras",
+   "icono": "3d-glasses",
+   "rareza": 0,
+   "max": 1,
+   "mods": {
+    "danioNidos": 0.3,
+    "danio": 0.03
+   },
+   "desc": "+30 % de daño a nidos y +3 % de daño.",
+   "cambio": "Tipo Siniestro → daño a nidos."
+  },
+  {
+   "id": "pico_vigia",
+   "original": "Sharp Beak",
+   "nombre": "Pico de vigía",
+   "icono": "triple-beak",
+   "rareza": 0,
+   "max": 5,
+   "mods": {
+    "velTorretas": 0.12
+   },
+   "desc": "Base: tus torres y morteros disparan un 12 % más rápido.",
+   "cambio": "Tipo Volador → objeto de base: torretas."
+  },
+  {
+   "id": "piedra_dura",
+   "original": "Hard Stone",
+   "nombre": "Piedra dura",
+   "icono": "stone-block",
+   "rareza": 0,
+   "max": 5,
+   "mods": {
+    "vidaMuros": 0.2
+   },
+   "desc": "Base: tus muros tienen un 20 % más de vida.",
+   "cambio": "Tipo Roca → objeto de base: muros."
+  },
+  {
+   "id": "semilla_milagro",
+   "original": "Miracle Seed",
+   "nombre": "Semilla milagro",
+   "icono": "seedling",
+   "rareza": 0,
+   "max": 5,
+   "mods": {
+    "contaminacion": -0.1
+   },
+   "desc": "Base: tus estructuras contaminan un 10 % menos (el enjambre evoluciona más lento).",
+   "cambio": "Tipo Planta → objeto de base: contaminación."
+  },
+  {
+   "id": "arena_fina",
+   "original": "Soft Sand",
+   "nombre": "Arena fina",
+   "icono": "sands-of-time",
+   "rareza": 0,
+   "max": 5,
+   "mods": {
+    "extraccion": 0.15
+   },
+   "desc": "Base: tus extractores sacan un 15 % más de savia.",
+   "cambio": "Tipo Tierra → objeto de base: extractores."
+  },
+  {
+   "id": "capa_metal",
+   "original": "Metal Coat",
+   "nombre": "Capa metálica",
+   "icono": "gear-hammer",
+   "rareza": 0,
+   "max": 5,
+   "mods": {
+    "autoReparacion": 0.004
+   },
+   "desc": "Base: tus edificios y núcleos se reparan solos un 0,4 % de su vida por segundo.",
+   "cambio": "Tipo Acero → objeto de base: autorreparación."
+  }
+ ]
+}

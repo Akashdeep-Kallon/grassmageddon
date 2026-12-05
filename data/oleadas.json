@@ -1,0 +1,61 @@
+{
+ "_nota": "Fase 5: ataques por contaminación y grandes oleadas programadas. Tiempos en segundos, distancias en metros.",
+ "contaminacionNidos": {
+  "_nota": "Cada nido recibe la contaminación de tus estructuras: ritmo x (1 - distancia/alcance). Al pasar el umbral manda un grupo hacia la fuente principal. umbral = base x (1 + porTamano x tamaño).",
+  "alcance": 55,
+  "umbralBase": 45,
+  "porTamano": 0.5,
+  "grupo": {
+   "base": 3,
+   "porAmenaza": 1.2,
+   "porDefensa": 0.3,
+   "maximo": 40
+  },
+  "excavarDesdeAmenaza": 3,
+  "excavarProb": 0.06,
+  "excavarMax": 0.4
+ },
+ "oleadas": {
+  "_nota": "Gran oleada programada: la primera a los 'primera' s de empezar; luego cada intervalo (8 min con evolución 0, 4 min con evolución 1). Aviso de 'aviso' s con cuenta atrás y dirección.",
+  "primera": 540,
+  "intervalo": [
+   480,
+   240
+  ],
+  "aviso": 30,
+  "tamano": {
+   "_nota": "enemigos = base + evolución x porEvolucion + nidos activos x porNido + regiones tuyas ^ expTerritorio x porRegion",
+   "base": 10,
+   "porEvolucion": 45,
+   "porNido": 2,
+   "porRegion": 2.2,
+   "expTerritorio": 1.1,
+   "maximo": 90
+  },
+  "eliteExtra": 0.04,
+  "jefeDesdeEvolucion": 0.5,
+  "recompensa": {
+   "cofres": 1,
+   "cofresCada5": 1,
+   "esencia": [
+    60,
+    25
+   ],
+   "curaJugador": 0.35,
+   "reparaNucleos": 0.25,
+   "bendicion": true
+  },
+  "llegada": {
+   "_nota": "Sale del borde de tu terreno explorado en esa dirección, con este margen angular (grados).",
+   "angulo": 30
+  }
+ },
+ "ia": {
+  "_nota": "Los grupos de ataque van primero a por torretas cercanas a su camino y golpean muros al toparse con ellos; si hay hueco, pasan hasta los núcleos y balizas (tus edificios de producción).",
+  "radioTorretas": 7,
+  "objetivosDefensa": [
+   "tower",
+   "mortar"
+  ]
+ }
+}

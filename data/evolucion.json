@@ -1,0 +1,159 @@
+{
+ "_nota": "Fase 4: tiempo continuo, factor de evolución (0 a 1) y aparición de nidos. Todos los tiempos en segundos y distancias en metros (1 casilla = 1,4 m).",
+ "mapa": {
+  "_nota": "Mapa más grande que el original (3 anillos, 100 casillas) para que los nidos puedan aparecer cada vez más lejos. casillas x 1,4 / 2 debe cubrir el último anillo (anillos x 19 + 11).",
+  "anillos": 4,
+  "casillas": 128
+ },
+ "evolucion": {
+  "_nota": "Como en Factorio: cada fuente suma su valor x (1 - evolución), así cuesta más cuanto más alta está.",
+  "porSegundo": 0.00028,
+  "porContaminacion": 3e-05,
+  "porNido": 0.006,
+  "inicial": 0
+ },
+ "contaminacion": {
+  "_nota": "Contaminación por segundo de cada estructura. Sube la evolución y (fase 5) atrae ataques de los nidos.",
+  "nucleo": 0.6,
+  "baliza": 1.0,
+  "tower": 0.35,
+  "mortar": 0.5,
+  "wall": 0,
+  "trap": 0.05
+ },
+ "gracia": {
+  "_nota": "Los primeros minutos: solo nidos pequeños, pasivos y cerca, sin ataques.",
+  "duracion": 300,
+  "nidosMax": 2,
+  "radio": [
+   12,
+   20
+  ],
+  "primerNido": 25
+ },
+ "nidos": {
+  "_nota": "radioMin = radioInicial + evolución x (radioMax - radioInicial), +-variacion, medido desde la estructura tuya más cercana. El documento pedía 25 -> 120 m; aquí 18 -> 72 m para el mapa actual (unos 85 m de radio). Si el mapa crece, súbelo.",
+  "radioInicial": 18,
+  "radioMax": 72,
+  "variacion": 0.15,
+  "banda": 14,
+  "separacion": 9,
+  "intervalo": [
+   55,
+   22
+  ],
+  "maximo": [
+   3,
+   14
+  ],
+  "_tamanos": "pequeño, mediano, grande, colmena. desde = evolución mínima. peso de cada tamaño cuando ya está desbloqueado.",
+  "tamanos": [
+   {
+    "id": "pequeno",
+    "nombre": "Nido pequeño",
+    "desde": 0,
+    "peso": 10,
+    "vida": 110,
+    "escala": 0.8,
+    "guardias": 2,
+    "grupo": 1.0,
+    "tipos": {
+     "crawler": 8,
+     "spitter": 2,
+     "brute": 0
+    },
+    "elite": 0.0
+   },
+   {
+    "id": "mediano",
+    "nombre": "Nido mediano",
+    "desde": 0.2,
+    "peso": 8,
+    "vida": 260,
+    "escala": 1.0,
+    "guardias": 4,
+    "grupo": 1.4,
+    "tipos": {
+     "crawler": 6,
+     "spitter": 3,
+     "brute": 1
+    },
+    "elite": 0.03
+   },
+   {
+    "id": "grande",
+    "nombre": "Nido grande",
+    "desde": 0.45,
+    "peso": 6,
+    "vida": 520,
+    "escala": 1.25,
+    "guardias": 6,
+    "grupo": 1.9,
+    "tipos": {
+     "crawler": 5,
+     "spitter": 3,
+     "brute": 2
+    },
+    "elite": 0.07
+   },
+   {
+    "id": "colmena",
+    "nombre": "Colmena",
+    "desde": 0.7,
+    "peso": 3,
+    "vida": 1400,
+    "escala": 1.6,
+    "guardias": 9,
+    "grupo": 2.6,
+    "tipos": {
+     "crawler": 4,
+     "spitter": 3,
+     "brute": 3
+    },
+    "elite": 0.12,
+    "jefe": true
+   }
+  ],
+  "vidaPorEvolucion": 2.0
+ },
+ "enemigos": {
+  "_nota": "Multiplicadores por evolución: x(1 + evolución x valor). Élite: más vida y daño, brillo dorado y más botín.",
+  "vidaPorEvolucion": 2.5,
+  "danioPorEvolucion": 1.2,
+  "velocidadPorEvolucion": 0.15,
+  "elite": {
+   "vida": 3.5,
+   "danio": 1.6,
+   "escala": 1.3,
+   "xp": 4,
+   "cofre": 0.2
+  },
+  "jefe": {
+   "vida": 14,
+   "danio": 2.2,
+   "escala": 1.9,
+   "xp": 25,
+   "cofre": 1
+  }
+ },
+ "amenaza": {
+  "_nota": "Nivel de amenaza = 1 + evolución x niveles. Sustituye al número de horda en las fórmulas antiguas (esporas, crías, tamaño de grupos).",
+  "niveles": 12
+ },
+ "construccion": {
+  "_nota": "Puedes construir en cualquier momento (tecla B). Antes de empezar el mundo está quieto; después sigue a esta velocidad mientras construyes.",
+  "velocidadMundo": 0.3,
+  "reparaAlEntrar": false
+ },
+ "corrupcion": {
+  "_nota": "La corrupción solo avanza si hay nidos activos (no en la calma). velocidad = base + porNido x nidos activos. haciaNucleo: tendencia a avanzar hacia tus núcleos (con evolución 0 y 1). Tu territorio reclamado limpia 'curacionTerritorio' casillas por segundo.",
+  "base": 0.2,
+  "porNido": 0.35,
+  "tope": 400,
+  "haciaNucleo": [
+   0.6,
+   0.9
+  ],
+  "curacionTerritorio": 5
+ }
+}

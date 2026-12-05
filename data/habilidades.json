@@ -1,0 +1,639 @@
+{
+ "_nota": "Fase 7: habilidades de movimiento (ranuras Shift, F y C; la embestida va siempre en Espacio). Se desbloquean y mejoran con Ecos. coste[i] = ecos para el nivel i+1. danio = x daño del arma.",
+ "ecos": {
+  "_nota": "Recurso de progresión de las habilidades.",
+  "inicial": 10,
+  "nido": 2,
+  "colmena": 6,
+  "oleada": 5,
+  "elite": 1,
+  "jefe": 4,
+  "nivel": 1
+ },
+ "pvp": {
+  "_nota": "Contrajuego en PvP: las de escape recargan más lento dentro de territorio enemigo. En co-op y solitario no se aplica.",
+  "recargaEnTerritorioEnemigo": 1.5,
+  "escape": [
+   "embestida",
+   "parpadeo",
+   "ancla",
+   "levitar",
+   "cohete",
+   "esprint",
+   "gancho"
+  ]
+ },
+ "lista": [
+  {
+   "id": "embestida",
+   "nombre": "Embestida",
+   "icono": "fire-dash",
+   "ranura": "Space",
+   "estilo": "La de siempre, pero cada mejora cambia cómo juegas: de esquivar a arrasar.",
+   "coste": [
+    0,
+    15,
+    25,
+    40,
+    60
+   ],
+   "niveles": [
+    {
+     "nombre": "Embestida",
+     "desc": "Un impulso rápido con invulnerabilidad breve.",
+     "recarga": 1.9,
+     "cargas": 1
+    },
+    {
+     "nombre": "Embestida doble",
+     "desc": "Dos cargas seguidas.",
+     "recarga": 1.8,
+     "cargas": 2
+    },
+    {
+     "nombre": "Embestida ígnea",
+     "desc": "Deja un rastro de fuego que quema a quien lo pisa.",
+     "recarga": 1.8,
+     "cargas": 2,
+     "rastro": {
+      "danio": 0.35,
+      "duracion": 2.5
+     }
+    },
+    {
+     "nombre": "Embestida perforante",
+     "desc": "Atraviesa a los enemigos y les hace daño al pasar.",
+     "recarga": 1.7,
+     "cargas": 2,
+     "rastro": {
+      "danio": 0.35,
+      "duracion": 2.5
+     },
+     "atraviesa": 1.2
+    },
+    {
+     "nombre": "Salto de fase",
+     "desc": "Ya no corres: te teletransportas en línea, con fuego y daño por el camino.",
+     "recarga": 1.6,
+     "cargas": 2,
+     "rastro": {
+      "danio": 0.45,
+      "duracion": 3
+     },
+     "atraviesa": 1.5,
+     "teleporte": 7.5
+    }
+   ]
+  },
+  {
+   "id": "esprint",
+   "nombre": "Esprint",
+   "icono": "sprint",
+   "ranura": "hold",
+   "estilo": "Mantén la tecla: corre más mientras te dure el aguante. Para recorrer el mapa y escapar.",
+   "coste": [
+    10,
+    15,
+    25
+   ],
+   "niveles": [
+    {
+     "desc": "+60 % de velocidad mientras lo mantienes (3 s de aguante).",
+     "vel": 0.6,
+     "aguante": 3,
+     "recarga": 4
+    },
+    {
+     "desc": "+80 % de velocidad, 4 s de aguante.",
+     "vel": 0.8,
+     "aguante": 4,
+     "recarga": 3.5
+    },
+    {
+     "desc": "+100 % de velocidad, 5 s, y apartas a los enemigos que tocas.",
+     "vel": 1.0,
+     "aguante": 5,
+     "recarga": 3,
+     "empuja": 1
+    }
+   ]
+  },
+  {
+   "id": "deslizamiento",
+   "nombre": "Deslizamiento",
+   "icono": "ice-skate",
+   "ranura": "tap",
+   "estilo": "Te deslizas a ras de suelo derribando lo que pillas. Para meterte en el grupo.",
+   "coste": [
+    10,
+    15,
+    25
+   ],
+   "niveles": [
+    {
+     "desc": "Te deslizas 6 m, invulnerable, y empujas a los enemigos.",
+     "recarga": 3,
+     "dist": 6,
+     "danio": 0.5
+    },
+    {
+     "desc": "Además limpias la corrupción por donde pasas.",
+     "recarga": 2.7,
+     "dist": 7,
+     "danio": 0.7,
+     "purifica": 1
+    },
+    {
+     "desc": "Además derribas: los enemigos quedan aturdidos 1 s.",
+     "recarga": 2.4,
+     "dist": 8,
+     "danio": 0.9,
+     "purifica": 1,
+     "aturde": 1
+    }
+   ]
+  },
+  {
+   "id": "gancho",
+   "nombre": "Gancho",
+   "icono": "hook",
+   "ranura": "tap",
+   "estilo": "Engancha estructuras, nidos o enemigos hacia donde miras y vuela hasta ellos. Cruza terreno.",
+   "coste": [
+    15,
+    20,
+    30
+   ],
+   "niveles": [
+    {
+     "desc": "Te lanzas hasta lo que enganches a 12 m (o hasta ese punto).",
+     "recarga": 5,
+     "alcance": 12
+    },
+    {
+     "desc": "15 m, y si enganchas a un enemigo pequeño te lo traes a ti.",
+     "recarga": 4.5,
+     "alcance": 15,
+     "atrae": 1
+    },
+    {
+     "desc": "18 m, y al llegar das un golpe en área.",
+     "recarga": 4,
+     "alcance": 18,
+     "atrae": 1,
+     "golpe": 1.5
+    }
+   ]
+  },
+  {
+   "id": "salto",
+   "nombre": "Salto",
+   "icono": "jump-across",
+   "ranura": "tap",
+   "estilo": "Saltas por encima de muros y enemigos y caes con una onda. El antiguo \"salto\" en 2D.",
+   "coste": [
+    15,
+    20,
+    30
+   ],
+   "niveles": [
+    {
+     "desc": "Salta 7 m por encima de todo y cae con una onda.",
+     "recarga": 5,
+     "dist": 7,
+     "danio": 1.0,
+     "radio": 3
+    },
+    {
+     "desc": "8,5 m, onda más fuerte.",
+     "recarga": 4.5,
+     "dist": 8.5,
+     "danio": 1.5,
+     "radio": 3.5
+    },
+    {
+     "desc": "10 m, onda enorme que aturde.",
+     "recarga": 4,
+     "dist": 10,
+     "danio": 2.0,
+     "radio": 4,
+     "aturde": 1
+    }
+   ]
+  },
+  {
+   "id": "parpadeo",
+   "nombre": "Parpadeo",
+   "icono": "teleport",
+   "ranura": "tap",
+   "estilo": "Teletransporte instantáneo. Engaña al enjambre con un señuelo.",
+   "coste": [
+    15,
+    20,
+    30
+   ],
+   "niveles": [
+    {
+     "desc": "Te teletransportas 6 m al instante.",
+     "recarga": 4,
+     "dist": 6
+    },
+    {
+     "desc": "7,5 m y dejas un señuelo que atrae a los enemigos 3 s.",
+     "recarga": 3.6,
+     "dist": 7.5,
+     "senuelo": 3
+    },
+    {
+     "desc": "9 m y el señuelo explota al acabar.",
+     "recarga": 3.2,
+     "dist": 9,
+     "senuelo": 3,
+     "explota": 2.0
+    }
+   ]
+  },
+  {
+   "id": "pasoSombrio",
+   "nombre": "Paso sombrío",
+   "icono": "shadow-follower",
+   "ranura": "tap",
+   "estilo": "Apareces a la espalda del enemigo más cercano y tu siguiente golpe es crítico. Para cazar.",
+   "coste": [
+    20,
+    25,
+    35
+   ],
+   "niveles": [
+    {
+     "desc": "A la espalda del enemigo más cercano (10 m). Siguiente golpe crítico.",
+     "recarga": 6,
+     "alcance": 10,
+     "cargas": 1
+    },
+    {
+     "desc": "Dos cargas.",
+     "recarga": 5.5,
+     "alcance": 12,
+     "cargas": 2
+    },
+    {
+     "desc": "Si matas en 2 s, se recarga al instante.",
+     "recarga": 5,
+     "alcance": 14,
+     "cargas": 2,
+     "reinicia": 1
+    }
+   ]
+  },
+  {
+   "id": "cohete",
+   "nombre": "Salto cohete",
+   "icono": "rocket-flight",
+   "ranura": "tap",
+   "estilo": "Explotas bajo tus pies y sales disparado hacia atrás. Para huir haciendo daño.",
+   "coste": [
+    15,
+    20,
+    30
+   ],
+   "niveles": [
+    {
+     "desc": "Explosión (3 m) que te lanza 6 m hacia atrás.",
+     "recarga": 5,
+     "danio": 1.2,
+     "radio": 3,
+     "dist": 6
+    },
+    {
+     "desc": "Explosión más fuerte y 7,5 m.",
+     "recarga": 4.5,
+     "danio": 1.6,
+     "radio": 3.5,
+     "dist": 7.5
+    },
+    {
+     "desc": "Deja el suelo ardiendo.",
+     "recarga": 4,
+     "danio": 2.0,
+     "radio": 4,
+     "dist": 9,
+     "fuego": 3
+    }
+   ]
+  },
+  {
+   "id": "ancla",
+   "nombre": "Ancla temporal",
+   "icono": "backward-time",
+   "ranura": "tap",
+   "estilo": "Marca un punto; vuelve a pulsar para regresar allí y recuperar la vida perdida. Para arriesgar.",
+   "coste": [
+    20,
+    25,
+    35
+   ],
+   "niveles": [
+    {
+     "desc": "Marca 6 s. Al volver recuperas el 50 % de la vida perdida.",
+     "recarga": 9,
+     "duracion": 6,
+     "cura": 0.5
+    },
+    {
+     "desc": "8 s y 75 %.",
+     "recarga": 8,
+     "duracion": 8,
+     "cura": 0.75
+    },
+    {
+     "desc": "10 s, 100 %, y al volver empujas a los enemigos.",
+     "recarga": 7,
+     "duracion": 10,
+     "cura": 1.0,
+     "empuja": 1
+    }
+   ]
+  },
+  {
+   "id": "levitar",
+   "nombre": "Levitar",
+   "icono": "angel-wings",
+   "ranura": "tap",
+   "estilo": "Flotas unos segundos: pasas por encima de muros y enemigos y no te daña la corrupción.",
+   "coste": [
+    15,
+    20,
+    30
+   ],
+   "niveles": [
+    {
+     "desc": "2,5 s flotando: ignoras muros, enemigos y corrupción. +20 % velocidad.",
+     "recarga": 8,
+     "duracion": 2.5,
+     "vel": 0.2
+    },
+    {
+     "desc": "3,5 s.",
+     "recarga": 7,
+     "duracion": 3.5,
+     "vel": 0.25
+    },
+    {
+     "desc": "4,5 s y nada te alcanza mientras flotas.",
+     "recarga": 6,
+     "duracion": 4.5,
+     "vel": 0.3,
+     "esquiva": 1
+    }
+   ]
+  }
+ ],
+ "combos": [
+  {
+   "clase": "melee",
+   "habilidad": "embestida",
+   "nombre": "Carga de acero",
+   "desc": "Tu embestida golpea con el arma al llegar.",
+   "efecto": {
+    "tipo": "explosion",
+    "en": "fin",
+    "radio": 2.5,
+    "danio": 1.0
+   }
+  },
+  {
+   "clase": "melee",
+   "habilidad": "gancho",
+   "nombre": "Tajo enganchado",
+   "desc": "Al llegar con el gancho, crítico garantizado 2 s.",
+   "efecto": {
+    "tipo": "buff",
+    "stat": "critico",
+    "valor": 1,
+    "duracion": 2
+   }
+  },
+  {
+   "clase": "melee",
+   "habilidad": "salto",
+   "nombre": "Martillazo",
+   "desc": "La onda del salto hace el doble de daño.",
+   "efecto": {
+    "tipo": "mult",
+    "valor": 2
+   }
+  },
+  {
+   "clase": "melee",
+   "habilidad": "deslizamiento",
+   "nombre": "Barrido bajo",
+   "desc": "El deslizamiento deja una estela de cortes.",
+   "efecto": {
+    "tipo": "rastro",
+    "danio": 0.4,
+    "duracion": 2
+   }
+  },
+  {
+   "clase": "ranged",
+   "habilidad": "salto",
+   "nombre": "Lluvia aérea",
+   "desc": "Al aterrizar disparas en todas direcciones.",
+   "efecto": {
+    "tipo": "explosion",
+    "en": "fin",
+    "radio": 6,
+    "danio": 0.8
+   }
+  },
+  {
+   "clase": "ranged",
+   "habilidad": "deslizamiento",
+   "nombre": "Fuego deslizante",
+   "desc": "Tras deslizarte, +50 % de velocidad de ataque 3 s.",
+   "efecto": {
+    "tipo": "buff",
+    "stat": "vel",
+    "valor": 0.5,
+    "duracion": 3
+   }
+  },
+  {
+   "clase": "ranged",
+   "habilidad": "cohete",
+   "nombre": "Retroceso táctico",
+   "desc": "El salto cohete te da +40 % de daño 3 s.",
+   "efecto": {
+    "tipo": "buff",
+    "stat": "danio",
+    "valor": 0.4,
+    "duracion": 3
+   }
+  },
+  {
+   "clase": "ranged",
+   "habilidad": "esprint",
+   "nombre": "Corre y dispara",
+   "desc": "Esprintar no te quita velocidad de ataque y añade un 25 %.",
+   "efecto": {
+    "tipo": "buff",
+    "stat": "vel",
+    "valor": 0.25,
+    "duracion": 0.3
+   }
+  },
+  {
+   "clase": "magic",
+   "habilidad": "parpadeo",
+   "nombre": "Estela arcana",
+   "desc": "Donde estabas queda un orbe que estalla.",
+   "efecto": {
+    "tipo": "explosion",
+    "en": "inicio",
+    "radio": 3.5,
+    "danio": 1.4,
+    "retraso": 0.6
+   }
+  },
+  {
+   "clase": "magic",
+   "habilidad": "levitar",
+   "nombre": "Trance",
+   "desc": "Mientras levitas, +40 % de velocidad de ataque mágico.",
+   "efecto": {
+    "tipo": "buff",
+    "stat": "vel",
+    "valor": 0.4,
+    "duracion": 3
+   }
+  },
+  {
+   "clase": "magic",
+   "habilidad": "ancla",
+   "nombre": "Eco arcano",
+   "desc": "Al volver con el ancla, explosión arcana.",
+   "efecto": {
+    "tipo": "explosion",
+    "en": "fin",
+    "radio": 4,
+    "danio": 1.5
+   }
+  },
+  {
+   "clase": "magic",
+   "habilidad": "embestida",
+   "nombre": "Salto de maná",
+   "desc": "La embestida deja chispas que queman.",
+   "efecto": {
+    "tipo": "rastro",
+    "danio": 0.3,
+    "duracion": 2
+   }
+  },
+  {
+   "clase": "summon",
+   "habilidad": "gancho",
+   "nombre": "¡A por él!",
+   "desc": "Tus esbirros se lanzan contra lo que enganchas (+30 % de daño de esbirros 4 s).",
+   "efecto": {
+    "tipo": "buff",
+    "stat": "danioEsbirros",
+    "valor": 0.3,
+    "duracion": 4
+   }
+  },
+  {
+   "clase": "summon",
+   "habilidad": "pasoSombrio",
+   "nombre": "Emboscada",
+   "desc": "Tras el paso sombrío, tus esbirros hacen +50 % de daño 3 s.",
+   "efecto": {
+    "tipo": "buff",
+    "stat": "danioEsbirros",
+    "valor": 0.5,
+    "duracion": 3
+   }
+  },
+  {
+   "clase": "summon",
+   "habilidad": "ancla",
+   "nombre": "Repliegue",
+   "desc": "Al volver con el ancla, te curas un 10 % extra.",
+   "efecto": {
+    "tipo": "cura",
+    "valor": 0.1
+   }
+  },
+  {
+   "clase": "summon",
+   "habilidad": "embestida",
+   "nombre": "Estampida",
+   "desc": "Tu embestida también empuja a todo lo que hay alrededor al llegar.",
+   "efecto": {
+    "tipo": "explosion",
+    "en": "fin",
+    "radio": 3,
+    "danio": 0.5
+   }
+  }
+ ],
+ "sinergias": [
+  {
+   "accesorio": "botas_hermes",
+   "habilidad": "esprint",
+   "desc": "+1 s de aguante",
+   "efecto": {
+    "aguante": 1
+   }
+  },
+  {
+   "accesorio": "botas_terraspark",
+   "habilidad": "esprint",
+   "desc": "+1,5 s de aguante",
+   "efecto": {
+    "aguante": 1.5
+   }
+  },
+  {
+   "accesorio": "alas",
+   "habilidad": "levitar",
+   "desc": "+1,5 s de levitar",
+   "efecto": {
+    "duracion": 1.5
+   }
+  },
+  {
+   "accesorio": "nube_botella",
+   "habilidad": "salto",
+   "desc": "-20 % de recarga del salto",
+   "efecto": {
+    "recarga": -0.2
+   }
+  },
+  {
+   "accesorio": "globo_rojo",
+   "habilidad": "salto",
+   "desc": "+2 m de salto",
+   "efecto": {
+    "dist": 2
+   }
+  },
+  {
+   "accesorio": "botas_cohete",
+   "habilidad": "cohete",
+   "desc": "+2 m de salto cohete",
+   "efecto": {
+    "dist": 2
+   }
+  },
+  {
+   "accesorio": "escudo_cthulhu",
+   "habilidad": "deslizamiento",
+   "desc": "El deslizamiento hace el doble de daño",
+   "efecto": {
+    "danio": 1
+   }
+  }
+ ]
+}

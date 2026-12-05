@@ -1,0 +1,37 @@
+{
+  "_nota": "Ranuras del HUD y definitivo provisional (fase 1). Todos los números se pueden tocar aquí sin cambiar el código.",
+  "render": {
+    "_nota": "Calidad de imagen. resolucion 1 = resolución nativa de la pantalla (limpio); menos de 1 baja la resolución interna para ganar rendimiento. pixelRatioMax limita la nitidez en pantallas retina/4K. msaa = suavizado de bordes (0, 2, 4 u 8). contornoPx = grosor del contorno negro en píxeles de pantalla. tramado 0 lo quita (22 devuelve el tramado retro).",
+    "resolucion": 1,
+    "pixelRatioMax": 2,
+    "msaa": 4,
+    "contornoPx": 1.5,
+    "tramado": 0,
+    "sombraMapa": 2048,
+    "sombrasSuaves": true
+  },
+  "accesorios": {
+    "ranurasIniciales": 5,
+    "ranurasMaximas": 7,
+    "desbloqueos": [
+      { "ranura": 6, "tipo": "objeto", "id": "corazon_demoniaco", "texto": "Se abre con un Corazón demoníaco" },
+      { "ranura": 7, "tipo": "hito", "stat": "regiones", "valor": 8, "texto": "Se abre al dominar 8 regiones" }
+    ]
+  },
+  "habilidades": [
+    { "tecla": "Space", "etiqueta": "Espacio", "id": "dash", "nombre": "Embestida", "icono": "dash", "recarga": 1.9 },
+    { "tecla": "ShiftLeft", "etiqueta": "Shift", "id": null },
+    { "tecla": "KeyF", "etiqueta": "F", "id": null },
+    { "tecla": "KeyC", "etiqueta": "C", "id": null }
+  ],
+  "definitivoProvisional": {
+    "_nota": "Se usa hasta la fase 2, cuando cada arma traiga su propio definitivo.",
+    "nombre": "Estallido del Núcleo",
+    "cargaMax": 100,
+    "cargaPorDanio": 0.12,
+    "radio": 7.5,
+    "danio": 70,
+    "purifica": 10,
+    "empuje": 16
+  }
+}
