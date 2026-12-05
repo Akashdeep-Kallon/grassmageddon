@@ -45,3 +45,8 @@ Recompensa: 1 cofre en el suelo, esencia, ecos, gemas grandes y purifica alreded
 ## Avisos
 - Hilo de enemigos: cuando su motor de ataques (`BEST.cast`) esté en main, se pueden pasar ataques de aquí a ese motor. Ahora este módulo no depende de él.
 - Hilo del mapa vivo (alfas, velo por anillos): los colosos despiertan cuando su región se abre, así que encajan con el velo. Los alfas son enemigos normales agrandados; los minijefes de aquí tienen modelo y ataques propios.
+
+## Estado al parar (5 dic) y lo que falta
+- Hecho, probado y subido en la rama `claude/project-thread-gtpx8z` (PR #7 contra main).
+- Falta: equilibrar vida y daño en partidas reales (ahora la vida es una estimación: 6000 / 10000 / 15000 x (1 + evolución x 2)); que un minijefe acompañe a cada gran oleada; pasar ataques al motor `BEST.cast` del hilo de enemigos cuando esté en main; revisar que encaja con el velo por anillos del mapa vivo al fusionar.
+- La página jugable con jefes quedó a medio publicar (artifact "GRASSMAGEDDON · jefes colosales": faltan los archivos de código y datos, así que todavía no arranca). Hay que volver a publicar los 44 archivos que faltan (data/, js/, game.js y los últimos iconos).
