@@ -14,6 +14,7 @@ import { createBiomes } from './js/biomes.js';
 import { createWorld } from './js/mundo.js';
 import { createDios, newDiosState } from './js/dios.js';
 import { createAntiguas } from './js/antiguas.js';
+import { createColossi } from './js/colosos.js';
 
 /* =====================================================================
    GRASSMAGEDDON — defensa de núcleos roguelike en territorio hexagonal,
@@ -802,11 +803,11 @@ const G = {
 
 /* ---------------- arsenal (fase 2): armas, clases, accesorios, reliquias ---------------- */
 const ico = (n) => `assets/iconos/${n}.svg`;
-const ARS = createArsenal({ THREE, scene, P, G, enemies: () => enemies, nests: () => nests, nearestTargets, damageEnemy, damageNest, emit, ring, zap, sfx, purifyCircle, dmgNum, banner });
+const ARS = createArsenal({ THREE, scene, P, G, enemies: () => enemies, nests: () => nestsAndBosses(), nearestTargets, damageEnemy, damageNest, emit, ring, zap, sfx, purifyCircle, dmgNum, banner });
 const rarName = (r) => ARS.C.rarezas[r];
 const ECO = createEconomy({ G, players: () => [P] });
 /* ---------------- habilidades de movimiento (fase 7) ---------------- */
-const ABL = createAbilities({ P, G, ARS, get keys() { return keys; }, enemies: () => enemies, nests: () => nests, buildings: () => buildings, walkableP: (x, z) => walkableP(x, z), flyable: (x, z) => { const i = tileAt(x, z); return i >= 0 && inMap[i] && hexes[hexOf[i]].state !== LOCKED; },
+const ABL = createAbilities({ P, G, ARS, get keys() { return keys; }, enemies: () => enemies, nests: () => nestsAndBosses(), buildings: () => buildings, walkableP: (x, z) => walkableP(x, z), flyable: (x, z) => { const i = tileAt(x, z); return i >= 0 && inMap[i] && hexes[hexOf[i]].state !== LOCKED; },
   emit, ring, zap, sfx, purifyCircle, dmgNum, toast: (t) => toast(t), aim: () => { const l = Math.hypot(inputX, inputZ); return l > 0.1 ? [inputX / l, inputZ / l] : [Math.sin(P.rot), Math.cos(P.rot)]; }, inEnemyTerritory: () => false, onMove: (id) => ITM.onMove(id) });
 /* ---------------- objetos pasivos (fase 8) ---------------- */
 const ITM = createItems({ THREE, scene, P, G, ARS, syncSlots, enemies: () => enemies, buildings: () => buildings, cores: () => cores, damageEnemy, emit, ring, zap, dmgNum, sfx, banner, toast: (t) => toast(t),
@@ -843,6 +844,15 @@ function renderCircHud() {
   const tag = document.querySelector('#hud-player .ptag'); if (tag) tag.textContent = sd.titulo;
 }
 /* taller de bombas (T) */
+/* jefes colosales y minijefes (js/colosos.js, data/colosos.json) */
+function nestsAndBosses() { const t = COL.targets(); return t.length ? nests.concat(t) : nests; }
+function hitStructures(x, z, r, d) {
+  for (const c of [...cores]) if (Math.hypot(c.x - x, c.z - z) < r + c.r) hurtCore(c, d * (c.main ? 0.5 : 1), 'jefe');
+  for (const b of [...buildings]) if (Math.hypot(b.x - x, b.z - z) < r + b.size * TILE * 0.5) damageBuilding(b, d);
+}
+const COL = createColossi({ THREE, scene, P, G, hexes, locked: (x, z) => { const i = hexAt(x, z); return i < 0 || hexes[i].state === LOCKED; }, walkable: (x, z) => walkable(x, z), walkableP: (x, z) => walkableP(x, z), flying: () => ABL.flying(),
+  hurtPlayer, hitStructures, structures: () => [...cores.filter((c) => !c.main).map((c) => ({ x: c.x, z: c.z, r: c.r })), ...buildings.map((b) => ({ x: b.x, z: b.z, r: b.size * TILE * 0.5 }))],
+  spawnEnemy: (type, x, z) => spawnEnemy(type, x, z, { mode: 'aggro', delay: 0.3 }), emit, ring, dmgNum, sfx, banner, dropGem, earn: (v) => ECO.earn(P, 'jefes', v), earnEcos: (n) => ABL.earnEcos(n, true), purifyCircle: (x, z, r) => purifyCircle(x, z, r, 10) });
 function tallerOpen() { const r = $('taller'); return !!r && !r.hidden; }
 function openTaller() {
   if (G.state !== 'play' && G.state !== 'choice') return;
@@ -1245,6 +1255,7 @@ function spawnNest(x, z, size = 0) {
   return n;
 }
 function damageNest(n, dmg, crit = false) {
+  if (n.colo) return COL.damage(n, dmg, crit);
   if (n.shieldT > 0) dmg *= 0.3; // frenzy carapace
   n.hp -= dmg; n.flash = 0.12; n.alarm = 5;
   dmgNum(n.x, 2.6, n.z, Math.round(dmg), n.shieldT > 0 ? 'corr' : crit ? 'big' : '');
@@ -1564,6 +1575,7 @@ function nearestTargets(x, z, maxR, count, preferNest = false) {
   const list = [];
   for (const e of enemies) { const d = Math.hypot(e.x - x, e.z - z); if (d < maxR) list.push([d, e]); }
   for (const n of nests) { const d = Math.hypot(n.x - x, n.z - z) - n.r * 0.5; if (d < maxR) list.push([preferNest ? d - 100 : d, n]); }
+  for (const n of COL.targets()) { const d = Math.hypot(n.x - x, n.z - z) - n.r * 0.5; if (d < maxR) list.push([d, n]); }
   list.sort((a, b) => a[0] - b[0]);
   return list.slice(0, count).map((v) => v[1]);
 }
@@ -2755,7 +2767,7 @@ function updateCamera(dt) {
     scene.fog.near = 30; scene.fog.far = 60; B.zoomNow = 1;
   } else {
     const k = 1 - Math.exp(-dt * 7), building = inBuild() && G.state !== 'over';
-    B.zoomNow = lerp(B.zoomNow, building ? B.zoom : 1, 1 - Math.exp(-dt * 5)); const Z = B.zoomNow;
+    B.zoomNow = lerp(B.zoomNow, building ? B.zoom : 1, 1 - Math.exp(-dt * 5)); const Z = B.zoomNow * (building ? 1 : COL.zoom());
     if (!building) B.yaw = Math.round(B.yaw / TAU) * TAU; // back to the normal view for the horde
     B.yawNow = lerp(B.yawNow, B.yaw, 1 - Math.exp(-dt * 8)); const oy = Math.sin(B.yawNow) * CAM_OFF.z * Z, oz = Math.cos(B.yawNow) * CAM_OFF.z * Z;
     camTarget.x = lerp(camTarget.x, building ? B.camX : P.x, k); camTarget.z = lerp(camTarget.z, building ? B.camZ : P.z, k);
@@ -2845,6 +2857,7 @@ function drawMinimap() {
   for (const b of buildings) { mctx.fillStyle = b.type === 'wall' ? '#a08a6a' : b.type === 'trap' ? '#6a6a7a' : '#a8fff0'; const s = b.size; mctx.fillRect(c + b.x * sc - s, c + b.z * sc - s, s * 2, s * 2); }
   for (const k of cores) { const s = k.main ? 4.5 : 3, x = c + k.x * sc, y = c + k.z * sc; mctx.fillStyle = k.hurtT > 0 ? '#ff6b7d' : '#5cf2c8'; mctx.beginPath(); mctx.moveTo(x, y - s); mctx.lineTo(x + s * 0.8, y); mctx.lineTo(x, y + s); mctx.lineTo(x - s * 0.8, y); mctx.fill(); }
   MUN.drawMini(mctx, c, sc, G.time);
+  COL.drawMinimap(mctx, c, sc);
   const px = c + P.x * sc, pz = c + P.z * sc; mctx.save(); mctx.translate(px, pz); mctx.rotate(-P.rot + Math.PI);
   mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(0, -4.5); mctx.lineTo(3.5, 3.5); mctx.lineTo(-3.5, 3.5); mctx.closePath(); mctx.fill(); mctx.strokeStyle = '#000'; mctx.stroke(); mctx.restore();
   mctx.restore();
@@ -2861,6 +2874,7 @@ function updateIndicators() {
     for (const c of cores) if (c.hurtT > 0) marks.push([c.x, c.z, 'core']);
     for (const g of groups) if (g.buried) marks.push([g.ex, g.ez, 'burrow']); else if (g.launched && g.n) marks.push([g.cx, g.cz, 'raid']);
     for (const p of parties) marks.push([p.x, p.z, 'expand']);
+    marks.push(...COL.marks());
     if (G.bigWarn && G.bigAt && G.bigT > 0) marks.push([G.bigAt[0], G.bigAt[1], 'raid big']);
     marks.push(...MUN.marks());
     marks.push(...ANT.marks());
@@ -2885,7 +2899,7 @@ function banner(title, sub = '', good = false, dur = 2) {
 
 /* ---------------- game flow ---------------- */
 function clearEntities() {
-  ARS.clear(); ABL.clear(); ITM.clear(); BMB.clear(); DIOS.clear(); ANT.clear(); const ch = $('circ-hud'); if (ch) ch.remove();
+  ARS.clear(); ABL.clear(); ITM.clear(); BMB.clear(); DIOS.clear(); ANT.clear(); COL.clear(); const ch = $('circ-hud'); if (ch) ch.remove();
   for (const b of buildings) scene.remove(b.parts.g); buildings = []; solid.set(BIO.blocked); tileB.fill(null); // trees, ruins and landmarks block like buildings
   leaveBuildUi();
   for (let k = enemies.length - 1; k >= 0; k--) killEnemy(enemies[k], k, false);
@@ -3306,6 +3320,17 @@ addDebugSection('Ur-Hesh · Apuestas', [
   { label: 'La próxima apuesta gana', fn: () => { DIOS.force('win'); return 'Ganará'; } },
   { label: 'La próxima apuesta pierde', fn: () => { DIOS.force('lose'); return 'Perderá'; } },
   { label: 'Ver lo apostable y su favor', fn: () => DIOS.stakes().map((x) => `${x.cat} · ${x.nombre}: ${Math.round(x.favor)}`) },
+addDebugSection('Jefes colosales y minijefes', [
+  { label: 'Despertar los 3 colosos', fn: () => COL.wakeAll() },
+  { label: 'Devorador de Ceniza aquí', fn: () => COL.colossusHere('ceniza') },
+  { label: 'Leviatán Espinado aquí', fn: () => COL.colossusHere('espinado') },
+  { label: 'Estrella Abisal aquí', fn: () => COL.colossusHere('estrella') },
+  { label: 'Minijefe: Larva', fn: () => COL.miniHere('larva') },
+  { label: 'Minijefe: Matriarca', fn: () => COL.miniHere('matriarca') },
+  { label: 'Minijefe: Ariete', fn: () => COL.miniHere('ariete') },
+  { label: 'Minijefe: Tejedora', fn: () => COL.miniHere('tejedora') },
+  { label: 'Quitar 50 % al jefe más cercano', fn: () => COL.hurtNearest(0.5) },
+  { label: 'Estado de los jefes', fn: () => COL.status() },
 ]);
 addDebugSection('Fase 9 · Bombas', [
   { label: 'Abrir taller (T)', fn: () => { toggleDebug(false); openTaller(); return 'Abierto'; } },
@@ -3517,7 +3542,7 @@ function frame(now) {
   tick(dt, now);
 }
 // debug hook: step the simulation without relying on requestAnimationFrame
-window.__UN = { MUN, BIO, DIOS, ANT, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
+window.__UN = { MUN, BIO, DIOS, ANT, COL, ff: (s) => { for (let k = 0; k < s / 0.05; k++) tick(0.05, performance.now(), true); }, G, P, B, DEF, ARS, CH, ECO, ABL, ITM, BMB, openTaller, closeTaller, renderBombHud, openAbilities, closeAbilities, openChest, get veins() { return veins; }, claimAll: (n) => { let k = 0; while (k < n) { const h = hexes.find((x) => x.state !== CLAIMED && x.nb.some((j) => hexes[j].state === CLAIMED)); if (!h) break; setHexState(h, CLAIMED); k++; } refreshPassable(); refreshFlow(); return claimedRegions(); }, placeAt: (type, x, z) => { const fp = footprint(x, z, DEF[type].size); const r = placeReason(fp) || (type === 'extractor' && !veinNear(fp.x, fp.z) ? 'sin veta' : ''); if (!r) placeBuilding(type, fp, DEF[type].cost[0]); return r || 'ok'; }, extractorRate, renderEconPanel, offerWeapon, offerAccessory, offerRelic, renderLoadout, newGame: () => newGame(), levelUp: () => openLevelUp(false), over: (r) => gameOver(r), pause: () => togglePause(true), defLimit, onWall, cores, hexes, keys, get buildings() { return buildings; }, place: (type, x, z) => { const fp = footprint(x, z, DEF[type].size), r = placeReason(fp); if (!r) placeBuilding(type, fp); return r || 'ok'; }, exitBuild: () => exitBuild(), corrAt: (x, z) => { const i = tileAt(x, z); return i >= 0 && cv[i] > 0.5; }, spawn: (type, x, z, mode = 'aggro') => spawnEnemy(type, x, z, { mode, delay: 0.1 }), get enemies() { return enemies; }, get groups() { return groups; }, get nests() { return nests; }, get corruption() { return ccount / Math.max(1, passCount); },
   step(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) tick(1 / 60, performance.now(), k < n - 1); } };
 function tick(dt, now, skipDraw = false) {
   ensureFlow();
@@ -3528,7 +3553,7 @@ function tick(dt, now, skipDraw = false) {
       const w = G.building ? EV.construccion.velocidadMundo : 1, sd = dt * w;
       if (G.building) updateBuild(dt); else updatePlayer(dt);
       const sw = sd * DIOS.swarmTime(); // reloj detenido y furia de Ur-Hesh
-      if (sd > 0) { updateWave(sd); if (sw > 0) { updateNests(sw); updateGroups(sw); updateParties(sw); updateEnemies(sw); } ARS.update(sd); updateProjectiles(sd); updateGems(sd); updateBuildings(sd); MUN.update(sd); ANT.update(sd); }
+      if (sd > 0) { updateWave(sd); if (sw > 0) { updateNests(sw); updateGroups(sw); updateParties(sw); updateEnemies(sw); COL.update(sw); } ARS.update(sd); updateProjectiles(sd); updateGems(sd); updateBuildings(sd); MUN.update(sd); ANT.update(sd); }
     }
   } else if (G.state === 'title') {
     for (const m of titleNests) m.sac.scale.setScalar(1 + Math.sin(now / 250) * 0.12);
