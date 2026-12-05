@@ -267,7 +267,7 @@ export function createArsenal(api) {
       if (e.tipo === 'proyectil') for (let k = 0; k < (e.n || 1); k++) shoot(P.x, P.z, ang + (k ? rand(-0.4, 0.4) : 0), { vel: e.vel || 16, base: base * e.danio, color: col, perfora: e.perfora, vida: e.vida, guiado: e.guiado, rebotes: e.rebotes });
       if (e.tipo === 'lluvia') for (let k = 0; k < (e.n || 1); k++) rainOn(t.x + rand(-1.2, 1.2), t.z + rand(-1.2, 1.2), base * e.danio, 0xffe08a, 1.4 * areaMul());
     }
-    wt = cd;
+    wt = cd; api.onAttack?.(w, cd);
   }
 
   /* ---------- definitivo ---------- */
@@ -367,7 +367,7 @@ export function createArsenal(api) {
   /* ---------- equipar ---------- */
   function equipWeapon(w) {
     const old = P.loadout.weapon; P.loadout.weapon = w; wt = 0.25; P.prismT = 0;
-    recompute(); return old;
+    recompute(); api.onEquip?.(w); return old;
   }
   function addAccessory(id) {
     const L = P.loadout, cur = L.accessories.find((a) => a.id === id);

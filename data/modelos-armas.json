@@ -1,0 +1,428 @@
+{
+ "_nota": "Modelos 3D low-poly de las armas (js/weapon-models.js). Una receta por id de data/armas.json: tipo de pieza, medidas en metros de juego y colores. 'brillo' hace que la hoja o la gema emitan luz. 'pose' y 'poseIcono' sobrescriben la pose del tipo.",
+ "porDefecto": "espada_cobre",
+ "coloresPorDefecto": {
+  "hoja": "#a8adb5",
+  "filo": "#e0e4ea",
+  "guarda": "#6b6f78",
+  "mango": "#4a3424",
+  "gema": "#9ad0ff"
+ },
+ "escalaCabeza": 1.2,
+ "brillo": {
+  "_nota": "intensidad emisiva por pieza y opacidad del halo",
+  "intensidad": 0.6,
+  "hoja": 0.35,
+  "filo": 0.8,
+  "gema": 0.9,
+  "halo": 0.55
+ },
+ "poses": {
+  "_nota": "pos = punto de agarre relativo a la mano; rot = giro del modelo en radianes (x, y, z); brazo = giro de la mano en reposo (pitch, yaw, roll); flota = sube y baja solo. El jugador mira a +Z.",
+  "espada": {
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0.5,
+    0,
+    0.25
+   ],
+   "brazo": [
+    0,
+    0,
+    0
+   ]
+  },
+  "bumeran": {
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    1.2,
+    0,
+    0
+   ],
+   "brazo": [
+    0,
+    0,
+    0
+   ]
+  },
+  "mangual": {
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0.4,
+    0,
+    0.2
+   ],
+   "brazo": [
+    0,
+    0,
+    0
+   ]
+  },
+  "arco": {
+   "pos": [
+    0,
+    0.1,
+    0.15
+   ],
+   "rot": [
+    0,
+    0,
+    1.0
+   ],
+   "brazo": [
+    0,
+    0,
+    0
+   ]
+  },
+  "arma": {
+   "pos": [
+    0,
+    0.1,
+    0.05
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "brazo": [
+    0,
+    0,
+    0
+   ]
+  },
+  "baston": {
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0.1,
+    0,
+    0.08
+   ],
+   "brazo": [
+    0,
+    0,
+    0
+   ]
+  },
+  "varita": {
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0.7,
+    0,
+    0.15
+   ],
+   "brazo": [
+    0,
+    0,
+    0
+   ]
+  },
+  "libro": {
+   "pos": [
+    -0.12,
+    0.5,
+    0.1
+   ],
+   "rot": [
+    0,
+    -0.5,
+    0
+   ],
+   "brazo": [
+    0,
+    0,
+    0
+   ],
+   "flota": true
+  },
+  "prisma": {
+   "pos": [
+    0.2,
+    0.4,
+    0.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "brazo": [
+    0,
+    0,
+    0
+   ],
+   "flota": true
+  },
+  "latigo": {
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0.3,
+    0,
+    0.6
+   ],
+   "brazo": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "mano": {
+  "_nota": "posición de la mano derecha respecto al cuerpo (el jugador mira a +Z, su derecha es -X)",
+  "posicion": [
+   -0.46,
+   0.92,
+   0.22
+  ],
+  "escala": 1.15
+ },
+ "animacionPorAtaque": {
+  "estocada": "estocada",
+  "barrido": "tajo",
+  "proyectil": "lanzar",
+  "latigo": "latigazo"
+ },
+ "animacionPorTipo": {
+  "arma": "retroceso",
+  "arco": "tensar",
+  "baston": "conjuro",
+  "varita": "conjuro",
+  "libro": "pagina",
+  "prisma": "pagina",
+  "espada": "tajo",
+  "bumeran": "lanzar",
+  "mangual": "tajo",
+  "latigo": "latigazo"
+ },
+ "animaciones": {
+  "_nota": "dur en segundos (como mucho el 90% del tiempo entre ataques). Ángulos en radianes del brazo: yaw (izq./der.) y pitch (adelante).",
+  "tajo": {
+   "dur": 0.24,
+   "yawDesde": 1.3,
+   "yawHasta": -1.5,
+   "pitch": 1.35
+  },
+  "estocada": {
+   "dur": 0.16,
+   "avance": 0.55,
+   "pitch": 1.45
+  },
+  "lanzar": {
+   "dur": 0.22,
+   "yawDesde": 0.9,
+   "yawHasta": -0.6,
+   "pitch": 1.2
+  },
+  "latigazo": {
+   "dur": 0.26,
+   "pitchDesde": -1.4,
+   "pitchHasta": 1.1
+  },
+  "retroceso": {
+   "dur": 0.12,
+   "atras": 0.14,
+   "pitch": -0.25
+  },
+  "tensar": {
+   "dur": 0.2,
+   "atras": 0.08,
+   "pitch": -0.1
+  },
+  "conjuro": {
+   "dur": 0.22,
+   "pitch": 0.7,
+   "avance": 0.15
+  },
+  "pagina": {
+   "dur": 0.2,
+   "avance": 0.12,
+   "pitch": 0.2
+  }
+ },
+ "icono": {
+  "_nota": "Cámara y luz fijas para TODOS los iconos de armas. poses = giro del modelo por tipo para que se vea en diagonal como un icono.",
+  "fov": 26,
+  "margen": 1.12,
+  "direccionCamara": [
+   0,
+   0.15,
+   1
+  ],
+  "luzCielo": "#c8d4ff",
+  "luzSuelo": "#3a2a40",
+  "intensidadAmbiente": 1.6,
+  "luzClave": "#fff4e0",
+  "intensidadClave": 2.2,
+  "posicionLuz": [
+   -2,
+   3,
+   4
+  ],
+  "luzContra": "#8ab0ff",
+  "intensidadContra": 1.2,
+  "posicionContra": [
+   3,
+   1,
+   -3
+  ],
+  "poses": {
+   "espada": {
+    "rot": [
+     0.25,
+     0.5,
+     -0.785
+    ]
+   },
+   "bumeran": {
+    "rot": [
+     0.2,
+     0.3,
+     0.4
+    ]
+   },
+   "mangual": {
+    "rot": [
+     0.2,
+     0.4,
+     -0.5
+    ]
+   },
+   "arco": {
+    "rot": [
+     0,
+     1.4,
+     -0.785
+    ]
+   },
+   "arma": {
+    "rot": [
+     0.1,
+     1.45,
+     0.25
+    ]
+   },
+   "baston": {
+    "rot": [
+     0.2,
+     0.5,
+     -0.785
+    ]
+   },
+   "varita": {
+    "rot": [
+     0.2,
+     0.5,
+     -0.785
+    ]
+   },
+   "libro": {
+    "rot": [
+     0.15,
+     -0.45,
+     0.05
+    ]
+   },
+   "prisma": {
+    "rot": [
+     0.3,
+     0.5,
+     0.15
+    ]
+   },
+   "latigo": {
+    "rot": [
+     0.15,
+     -1.3,
+     -0.2
+    ]
+   }
+  }
+ },
+ "armas": {
+  "espada_cobre": {"tipo": "espada", "largo": 0.72, "ancho": 0.13, "c": {"hoja": "#d9854a", "filo": "#f4b98a", "guarda": "#8a5530", "mango": "#5a3a26", "gema": "#e8a060"}},
+  "espadon_hierro": {"tipo": "espada", "largo": 1.15, "ancho": 0.2, "grosor": 0.06, "c": {"hoja": "#9ea4ad", "filo": "#e2e6ec", "guarda": "#5d626b", "mango": "#4a3424", "gema": "#b8c0cc"}},
+  "bumeran": {"tipo": "bumeran", "c": {"hoja": "#3a6fd8", "filo": "#9fd0ff", "gema": "#ffd84a", "brillo": "#4a9cff"}},
+  "muramasa": {"tipo": "espada", "largo": 1.25, "ancho": 0.11, "curva": 0.1, "unFilo": true, "estrecha": 0.1, "guardaForma": "disco", "guarda": 0.26, "mango": 0.32, "c": {"hoja": "#3c6fe0", "filo": "#bfe0ff", "guarda": "#1e2a4a", "mango": "#20243a", "gema": "#4a8cff", "brillo": "#3a7aff"}},
+  "hoja_hierba": {"tipo": "espada", "largo": 1.1, "ancho": 0.2, "ondas": 0.018, "adorno": "hojas", "c": {"hoja": "#4fae3a", "filo": "#a8f07a", "guarda": "#6b4a2a", "mango": "#4a3420", "gema": "#9be86a"}},
+  "volcan": {"tipo": "espada", "largo": 1.35, "ancho": 0.27, "ondas": 0.03, "grosor": 0.07, "c": {"hoja": "#b8381a", "filo": "#ffb03a", "guarda": "#3a2a2a", "mango": "#2a1a1a", "gema": "#ff7a1a", "brillo": "#ff5a1a"}},
+  "filo_noche": {"tipo": "espada", "largo": 1.25, "ancho": 0.22, "curva": 0.06, "c": {"hoja": "#4a2280", "filo": "#b07aff", "guarda": "#2a1a3a", "mango": "#1e1428", "gema": "#8a3aff", "brillo": "#8a3aff"}},
+  "excalibur": {"tipo": "espada", "largo": 1.3, "ancho": 0.2, "guardaForma": "alas", "guarda": 0.42, "c": {"hoja": "#f2c83a", "filo": "#fff6c0", "guarda": "#e0b030", "mango": "#3a5ad8", "gema": "#ff4060", "brillo": "#ffcc3a"}},
+  "hoja_terra": {"tipo": "espada", "largo": 1.4, "ancho": 0.24, "punta": 0.24, "estrecha": -0.15, "guardaForma": "alas", "guarda": 0.36, "c": {"hoja": "#2cc860", "filo": "#c8ffd8", "guarda": "#1a6a4a", "mango": "#2a3a2a", "gema": "#3affa0", "brillo": "#2aff7a"}},
+  "flairon": {"tipo": "mangual", "radio": 0.17, "c": {"hoja": "#2aa8c8", "filo": "#e0f6ff", "guarda": "#9ad0e0", "mango": "#2a5a6a", "cadena": "#8ab0c0", "gema": "#5ae0ff", "brillo": "#3ad0ff"}},
+  "ira_estelar": {"tipo": "espada", "largo": 1.45, "ancho": 0.24, "adorno": "estrella", "c": {"hoja": "#2e2260", "filo": "#ff6ab8", "guarda": "#2a1a4a", "mango": "#1e1430", "gema": "#ffd0ff", "brillo": "#ff4aa0"}},
+  "miaumiau": {"tipo": "espada", "largo": 1.35, "ancho": 0.22, "adorno": "gato", "arcoiris": true, "c": {"hoja": "#ff7ac8", "filo": "#fff0fa", "guarda": "#8a5aff", "mango": "#f0f0ff", "gema": "#f2f2f2", "brillo": "#ff9ae0"}},
+  "cenit": {"tipo": "espada", "largo": 1.35, "ancho": 0.2, "guardaForma": "alas", "guarda": 0.34, "adorno": "espectros", "c": {"hoja": "#e8f0ff", "filo": "#ffffff", "guarda": "#6ad0ff", "mango": "#3a4a8a", "gema": "#9ae0ff", "brillo": "#9ae0ff"}},
+  "arco_madera": {"tipo": "arco", "c": {"madera": "#8a5a32", "mango": "#5a3a22", "gema": "#a07040", "cuerda": "#e8e0c8"}},
+  "pistola_chispa": {"tipo": "arma", "cuerpo": 0.3, "canon": 0.3, "c": {"hoja": "#6b4a2a", "guarda": "#3a3a42", "mango": "#5a3a22", "detalle": "#b08a4a", "gema": "#b08a4a"}},
+  "minitiburon": {"tipo": "arma", "cuerpo": 0.42, "canon": 0.4, "aleta": true, "cargador": true, "c": {"hoja": "#6a7a8a", "guarda": "#3a4048", "mango": "#3a4048", "detalle": "#c8d0d8", "gema": "#c8d0d8"}},
+  "escopeta": {"tipo": "arma", "cuerpo": 0.38, "canon": 0.62, "n": 2, "culata": 0.3, "c": {"hoja": "#4a3020", "guarda": "#2a2a2e", "mango": "#4a3020", "madera": "#6b4428", "detalle": "#8a7a5a", "gema": "#8a7a5a"}},
+  "furia_fundida": {"tipo": "arco", "largo": 1.3, "curva": 0.32, "flecha": true, "c": {"madera": "#a83a1a", "mango": "#3a1a12", "cuerda": "#ffb03a", "gema": "#ff8a2a", "brillo": "#ff6a1a"}},
+  "fenix": {"tipo": "arma", "cuerpo": 0.32, "canon": 0.34, "adorno": "alas", "boca": "anillo", "c": {"hoja": "#c83a1a", "guarda": "#ffb03a", "mango": "#5a1a10", "detalle": "#ffb03a", "gema": "#ffd84a", "brillo": "#ff8a2a"}},
+  "canon_estelar": {"tipo": "arma", "cuerpo": 0.5, "alto": 0.18, "ancho": 0.14, "canon": 0.5, "radioCanon": 0.06, "boca": "campana", "adorno": "estrella", "c": {"hoja": "#2a3a7a", "guarda": "#3a4aa8", "mango": "#1e2440", "detalle": "#ffd84a", "gema": "#ffe680", "brillo": "#ffd84a"}},
+  "megatiburon": {"tipo": "arma", "cuerpo": 0.55, "alto": 0.16, "ancho": 0.12, "canon": 0.5, "aleta": true, "cargador": true, "mira": true, "culata": 0.22, "c": {"hoja": "#3a4a5a", "guarda": "#2a2e34", "mango": "#2a2e34", "madera": "#3a4a5a", "detalle": "#8ad0ff", "gema": "#8ad0ff", "brillo": "#4ab0ff"}},
+  "arco_dedalo": {"tipo": "arco", "largo": 1.35, "adorno": "alas", "c": {"madera": "#e8d8a0", "mango": "#8a6a3a", "cuerda": "#9ae0ff", "gema": "#6ad0ff", "filo": "#ffffff", "brillo": "#6ad0ff"}},
+  "tsunami": {"tipo": "arco", "largo": 1.45, "curva": 0.34, "adorno": "aletas", "c": {"madera": "#2a7ac8", "mango": "#1a3a6a", "cuerda": "#c8f0ff", "gema": "#8ae0ff", "filo": "#5ab8ff", "brillo": "#3ab8ff"}},
+  "canon_cadena": {"tipo": "arma", "cuerpo": 0.5, "alto": 0.18, "ancho": 0.16, "canon": 0.5, "n": 6, "cargador": true, "c": {"hoja": "#5a1a1a", "guarda": "#2a2a2e", "mango": "#2a1a1a", "detalle": "#ff6a3a", "gema": "#ff6a3a"}},
+  "francotirador": {"tipo": "arma", "cuerpo": 0.5, "canon": 0.85, "radioCanon": 0.03, "mira": true, "culata": 0.32, "c": {"hoja": "#4a5040", "guarda": "#2a2a2e", "mango": "#3a3a30", "madera": "#4a5040", "detalle": "#7a8a6a", "gema": "#ff3a3a"}},
+  "fantasma": {"tipo": "arco", "largo": 1.45, "curva": 0.36, "adorno": "alas", "c": {"madera": "#6a3ad8", "mango": "#2a1a5a", "cuerda": "#e0d0ff", "gema": "#d0b0ff", "filo": "#b08aff", "brillo": "#9a6aff"}},
+  "sdmg": {"tipo": "arma", "cuerpo": 0.6, "alto": 0.18, "ancho": 0.13, "canon": 0.5, "aleta": true, "adorno": "tubos", "mira": true, "culata": 0.2, "c": {"hoja": "#c8c8e0", "guarda": "#6a6a8a", "mango": "#5a5a7a", "madera": "#c8c8e0", "detalle": "#3ad8ff", "gema": "#3ad8ff", "brillo": "#3ad8ff"}},
+  "vortice": {"tipo": "arma", "cuerpo": 0.5, "alto": 0.17, "canon": 0.45, "adorno": "espiral", "culata": 0.2, "c": {"hoja": "#1a5a5a", "guarda": "#2a8a8a", "mango": "#123a3a", "madera": "#1a5a5a", "detalle": "#5affe0", "gema": "#5affe0", "brillo": "#3affd0"}},
+  "varita_chispas": {"tipo": "varita", "cabeza": "chispa", "c": {"madera": "#6b4a2a", "guarda": "#b08a4a", "gema": "#ff8a2a", "brillo": "#ff7a1a"}},
+  "baculo_amatista": {"tipo": "baston", "cabeza": "gema", "c": {"madera": "#5a3a26", "guarda": "#8a7a6a", "gema": "#b06aff"}},
+  "espina_vil": {"tipo": "varita", "cabeza": "espinas", "c": {"madera": "#4a2a3a", "guarda": "#3a2030", "gema": "#8a3a8a"}},
+  "rayo_agua": {"tipo": "libro", "emblema": "gota", "c": {"hoja": "#2a5ad8", "guarda": "#c8d8f0", "gema": "#8ad0ff", "brillo": "#4aa6ff"}},
+  "misil_magico": {"tipo": "baston", "cabeza": "orbe", "c": {"madera": "#4a3a6a", "guarda": "#8a8ab0", "gema": "#4aa6ff", "brillo": "#4aa6ff"}},
+  "pistola_espacial": {"tipo": "arma", "cuerpo": 0.3, "alto": 0.16, "canon": 0.22, "radioCanon": 0.045, "boca": "anillo", "c": {"hoja": "#3ad84a", "guarda": "#2a8a3a", "mango": "#1e5a2a", "detalle": "#c8ffc8", "gema": "#6aff6a", "brillo": "#6aff6a"}},
+  "guadana_demoniaca": {"tipo": "libro", "emblema": "guadana", "c": {"hoja": "#5a1a2a", "guarda": "#2a1a1a", "gema": "#ff3a6a", "brillo": "#ff2a5a"}},
+  "flor_fuego": {"tipo": "baston", "cabeza": "flor", "c": {"madera": "#3a6a2a", "guarda": "#2a4a1a", "gema": "#ff6a2a", "detalle": "#ffd84a", "brillo": "#ff7a2a"}},
+  "tormenta_cristal": {"tipo": "libro", "emblema": "cristal", "c": {"hoja": "#b8d8f0", "guarda": "#e8a0d0", "gema": "#ff8ad8", "brillo": "#ff8ad8"}},
+  "lluvia_dorada": {"tipo": "libro", "emblema": "gota", "c": {"hoja": "#d8a82a", "guarda": "#8a5a1a", "gema": "#ffe08a", "brillo": "#ffd84a"}},
+  "varita_arcoiris": {"tipo": "baston", "cabeza": "estrella", "arcoiris": true, "c": {"madera": "#e0e0e8", "guarda": "#c0c0d0", "gema": "#ff8ad8", "brillo": "#ffffff"}},
+  "tifon_cuchillas": {"tipo": "libro", "emblema": "cuchillas", "c": {"hoja": "#2a6a8a", "guarda": "#c8e0e8", "gema": "#8af0ff", "brillo": "#5ae0ff"}},
+  "rayo_calorico": {"tipo": "arma", "cuerpo": 0.4, "alto": 0.17, "canon": 0.32, "radioCanon": 0.04, "boca": "anillo", "culata": 0.15, "c": {"hoja": "#c8a82a", "guarda": "#8a6a1a", "mango": "#5a4210", "madera": "#c8a82a", "detalle": "#ff5a2a", "gema": "#ff5a2a", "brillo": "#ff4a1a"}},
+  "esfera_magnetica": {"tipo": "libro", "emblema": "orbe", "c": {"hoja": "#3a3a6a", "guarda": "#9a9ac0", "gema": "#6ad0ff", "brillo": "#6ad0ff"}},
+  "ultimo_prisma": {"tipo": "prisma", "escala": 1.3, "c": {"hoja": "#e8f8ff", "brillo": "#c8e8ff"}},
+  "llamarada_lunar": {"tipo": "libro", "emblema": "luna", "c": {"hoja": "#22304e", "guarda": "#c8e0ff", "gema": "#c8e0ff", "brillo": "#9ac8ff"}},
+  "llamarada_nebulosa": {"tipo": "baston", "cabeza": "nebulosa", "c": {"madera": "#5a2a6a", "guarda": "#c88ae0", "gema": "#ff5ad8", "detalle": "#ff8ae8", "brillo": "#ff4ad0"}},
+  "baston_pinzon": {"tipo": "baston", "cabeza": "pajaro", "c": {"madera": "#8a6a3a", "guarda": "#6a4a2a", "gema": "#ffd84a", "detalle": "#e8b830"}},
+  "latigo_cuero": {"tipo": "latigo", "c": {"hoja": "#8a5a32", "mango": "#4a2e1c", "guarda": "#8a7a6a", "gema": "#6a4428"}},
+  "baston_avispon": {"tipo": "baston", "cabeza": "aguijon", "c": {"madera": "#6a4a1a", "guarda": "#3a2a10", "gema": "#ffc82a", "rayas": "#2a2a2a"}},
+  "snapthorn": {"tipo": "latigo", "espinas": true, "c": {"hoja": "#5aa03a", "filo": "#c8e88a", "mango": "#3a5a2a", "guarda": "#2a3a1a", "gema": "#8ad04a"}},
+  "golpe_espinal": {"tipo": "latigo", "vertebras": true, "c": {"hoja": "#e0d4b4", "mango": "#b8a888", "guarda": "#8a7a5a", "gema": "#c83a3a"}},
+  "baston_diablillo": {"tipo": "baston", "cabeza": "cuernos", "c": {"madera": "#3a1a1a", "guarda": "#5a2a1a", "gema": "#ff4a2a", "brillo": "#ff5a1a"}},
+  "baston_arana": {"tipo": "baston", "cabeza": "arana", "c": {"madera": "#2a2a2a", "guarda": "#4a3a3a", "gema": "#8a2a2a"}},
+  "baston_optico": {"tipo": "baston", "cabeza": "ojo", "c": {"madera": "#6a6a7a", "guarda": "#4a4a5a", "gema": "#3a8aff"}},
+  "petardo": {"tipo": "latigo", "punta": "petardo", "c": {"hoja": "#c82a2a", "mango": "#7a1a1a", "guarda": "#ffd84a", "gema": "#ff3a2a"}},
+  "baston_cuervo": {"tipo": "baston", "cabeza": "pluma", "c": {"madera": "#2a2a3a", "guarda": "#5a5a7a", "gema": "#3a2a6a", "brillo": "#6a3ad8"}},
+  "baston_tempestad": {"tipo": "baston", "cabeza": "aleta", "c": {"madera": "#2a5a8a", "guarda": "#8ac0e0", "gema": "#5ab8ff", "detalle": "#e0f4ff", "brillo": "#3aa8ff"}},
+  "estrella_alba": {"tipo": "latigo", "punta": "bola", "c": {"hoja": "#c8a84a", "filo": "#fff0a0", "mango": "#8a6a2a", "guarda": "#e0c060", "gema": "#ffd84a", "brillo": "#ffd84a"}},
+  "caleidoscopio": {"tipo": "latigo", "arcoiris": true, "c": {"hoja": "#ffffff", "mango": "#e0e0ff", "guarda": "#c0c0e0", "gema": "#ffffff", "brillo": "#ffffff"}},
+  "terraprisma": {"tipo": "baston", "cabeza": "espada", "arcoiris": true, "c": {"madera": "#e8e8ff", "guarda": "#c0c0e0", "hoja": "#ff8ad8", "filo": "#ffffff", "gema": "#ff8ad8", "mango": "#c0c0e0", "brillo": "#ff8ad8"}},
+  "dragon_polvo_estelar": {"tipo": "baston", "cabeza": "dragon", "c": {"madera": "#2a3a8a", "guarda": "#8ac0ff", "gema": "#4a7ae0", "detalle": "#e0f0ff", "brillo": "#6ad0ff"}}
+ }
+}
